@@ -121,7 +121,11 @@ function findLayoutProblems(): string[] {
   if (Math.max(page.scrollHeight, document.body.scrollHeight) > innerHeight + 1) found.push('the page scrolls')
   const content = document.querySelector('.content')
   const mustFit = document.querySelector('.question-form, .final-category')
-  if (content && mustFit && content.scrollHeight > content.clientHeight + 1) {
+  // The very longest questions and options may scroll, once the question can't
+  // get smaller or its box is down to the least height (78px in styles.css).
+  const heading = document.querySelector<HTMLElement>('h1.question')
+  const isVeryLong = heading !== null && (parseFloat(heading.style.fontSize) <= 21 || heading.clientHeight <= 79)
+  if (content && mustFit && !isVeryLong && content.scrollHeight > content.clientHeight + 1) {
     found.push(`${content.scrollHeight - content.clientHeight}px does not fit`)
   }
 
@@ -223,10 +227,15 @@ async function scoreOf(viewer: Player, name: string): Promise<number> {
 async function playFinal(all: Player[], host: Player) {
   await Promise.all(all.map((player) => player.see('How hard should it be?')))
   await look('vote', all)
+  // Votes show up live as faces, and can be changed.
+  await all[0].button('Easy').click()
   await all[0].button('Hard').click()
   await all[1].button('Hard').click()
-  await look('vote-waiting', [all[0]])
+  await all[2].page.locator('.vote-option', { hasText: 'Hard' }).locator('.vote-faces .avatar').nth(1).waitFor()
+  assert.equal(await all[2].page.locator('.vote-option', { hasText: 'Easy' }).locator('.avatar').count(), 0, 'a changed vote moves')
+  await look('vote-live', [all[0], all[2]])
   for (const player of all.slice(2)) await player.button('Easy').click()
+  await all[0].page.locator('.vote-option', { hasText: 'Easy' }).locator('.avatar').nth(2).waitFor()
 
   await Promise.all(all.map((player) => player.see(/ it is!/)))
   await look('final-wager', all)
@@ -285,6 +294,8 @@ async function typedGame(all: Player[]) {
   const tonesBefore = await cat.quackTones()
   await answer(cat, false, 3)
   for (const player of all.slice(3)) await answer(player, true, 3)
+  await Promise.all(all.map((player) => player.page.locator('.calculating').waitFor()))
+  await look('calculating', [ann, bob])
 
   await Promise.all(all.map((player) => player.see('Scores')))
   await bob.see('Quack!')
@@ -399,6 +410,13 @@ async function choiceGame(all: Player[]) {
   const [bob] = others
   await ann.button('Change the game options').click()
   await ann.see('Game options')
+  // The invitation is folded away after the first game, and opens with a tap.
+  const invite = ann.page.getByRole('button', { name: `Room code ${code}` })
+  assert.equal(await invite.getAttribute('aria-expanded'), 'false')
+  assert.equal(await ann.page.locator('.qr-code').count(), 0)
+  await look('invite-folded', [ann, bob])
+  await invite.click()
+  await ann.page.locator('.qr-code').waitFor()
   const heckles = ann.page.getByRole('switch', { name: /Heckles/ })
   assert.equal(await heckles.getAttribute('aria-checked'), 'true')
   await heckles.click()
@@ -424,6 +442,27 @@ async function choiceGame(all: Player[]) {
   for (const player of others) await answer(player, true, 6)
   await Promise.all(others.map((player) => player.see('Scores')))
   assert.equal(await scoreOf(bob, 'Bob'), 11)
+
+  // Ann comes back to the same room, and is the host again.
+  await ann.page.goto(`${server}/join/${code}`)
+  await enterName(ann, 'Join the game')
+  await ann.button('Wait').waitFor()
+  await bob.see('Ann is the host now')
+  await look('host-is-back', [ann, bob])
+
+  // She presses Wait, changes a result, and then does nothing for a minute.
+  await ann.button('Wait').click()
+  await ann.button('Waiting').waitFor()
+  await ann.button('Next question').click()
+  await Promise.all(all.map((player) => player.see('Question 3 of 10')))
+  for (const player of all) await answer(player, true, 7)
+  await Promise.all(all.map((player) => player.see('Scores')))
+  const shownAt = Date.now()
+  await bob.page.getByText(/^Going on in \d+$/).waitFor({ timeout: 60_000 })
+  await look('going-on', [ann, bob])
+  await Promise.all(all.map((player) => player.page.getByText('Question 4 of 10').waitFor({ timeout: 20_000 })))
+  const seconds = Math.round((Date.now() - shownAt) / 1000)
+  assert(seconds >= 57 && seconds <= 64, `the game went on after ${seconds} seconds`)
 }
 
 /** Shows pretend rooms at a few sizes, with the longest questions and 20 players. */
@@ -492,6 +531,34 @@ async function worstCases(browser: Browser, name: string, viewport: Size) {
   await context.close()
 }
 
+/** An iPhone opened from the home screen, where the page thinks it's too short. */
+async function iphoneApp(browser: Browser) {
+  const [width, height, clock] = [393, 852, 59]
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
+  const page = await context.newPage()
+  await page.addInitScript(
+    ({ height, clock }) => {
+      Object.defineProperty(navigator, 'standalone', { value: true })
+      Object.defineProperty(window, 'innerHeight', { value: height - clock })
+      Object.defineProperty(window.visualViewport!, 'height', { value: height - clock })
+      Object.defineProperty(screen, 'height', { value: height })
+      document.addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--safe-top', `${clock}px`))
+    },
+    { height, clock },
+  )
+  await page.goto(server)
+  await page.getByRole('button', { name: 'Start a game' }).click()
+  await page.getByLabel('Your name').fill('Zoë')
+  await page.getByRole('button', { name: 'Create the room' }).click()
+  await page.getByRole('button', { name: 'Start the game' }).waitFor()
+  const bottom = await page.locator('.bottom').evaluate((element) => element.getBoundingClientRect().bottom)
+  if (Math.abs(bottom - height) > 1) problems.add(`home screen iPhone: the bottom bar ends at ${bottom}, not ${height}`)
+  await page.screenshot({ path: `${screens}/00-iphone-app.png` })
+  await page.getByRole('button', { name: 'Leave the game' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Leave the/ }).click()
+  await context.close()
+}
+
 const PORTRAIT = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200"><rect width="900" height="1200" fill="#7a9"/><circle cx="450" cy="560" r="260" fill="#e8b98a"/><circle cx="360" cy="520" r="26"/><circle cx="540" cy="520" r="26"/><path d="M340 660q110 90 220 0" fill="none" stroke="#000" stroke-width="18"/></svg>`
 
 rmSync(screens, { recursive: true, force: true })
@@ -509,6 +576,7 @@ try {
   await worstCases(chrome, 'small', { width: 360, height: 560 })
   await worstCases(safari, 'iphone-se', { width: 375, height: 550 })
   await worstCases(safari, 'iphone', { width: 390, height: 664 })
+  await iphoneApp(safari)
   await typedGame(all)
   await choiceGame(all)
 } catch (error) {

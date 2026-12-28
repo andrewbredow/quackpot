@@ -11,7 +11,7 @@
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { FINAL_ROUND, NORMAL_ROUNDS } from '../shared/config.ts'
+import { FINAL_ROUND, NORMAL_ROUNDS, PING_MS } from '../shared/config.ts'
 import { CLOSE } from '../shared/types.ts'
 import type { ClientMessage, Difficulty, Question, RoomView, ServerMessage } from '../shared/types.ts'
 import { getTestServer } from './test-server.ts'
@@ -43,6 +43,9 @@ class Phone {
     this.room = null
     this.socket = new WebSocket(`${server.replace(/^http/, 'ws')}/api/rooms/${code}/socket`)
     this.socket.onmessage = (event) => this.receive(String(event.data))
+    const socket = this.socket
+    const pings = setInterval(() => socket.readyState === WebSocket.OPEN && socket.send('ping'), PING_MS) // or we'd count as gone
+    socket.onclose = () => clearInterval(pings)
     await new Promise((resolve, reject) => {
       this.socket.onopen = resolve
       this.socket.onerror = () => reject(new Error(`${this.name} could not connect to ${server}`))
@@ -52,6 +55,7 @@ class Phone {
   }
 
   receive(data: string) {
+    if (data === 'pong') return
     const message: ServerMessage = JSON.parse(data)
     if (message.type === 'error') throw new Error(`${this.name} got an error: ${message.message}`)
     if (message.type === 'photo') this.photosReceived.add(message.playerId)
@@ -73,6 +77,10 @@ class Phone {
 /** Before the reveal, the answer may only appear as one of the options or in this player's own answer. */
 function checkForLeaks(room: RoomView, raw: string) {
   assert(!raw.includes('simulated-'), 'a secret player token was sent out')
+  if (room.phase === 'calculating') {
+    assert.deepEqual([room.correctAnswer, room.results, room.question, room.yourBadge], [null, null, null, null])
+    messagesChecked++
+  }
   if (room.phase !== 'question') return
   assert.equal(room.correctAnswer, null)
   assert.equal(room.results, null)

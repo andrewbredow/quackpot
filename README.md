@@ -36,7 +36,9 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 - No answer uses up your lowest wager.
 - A tied vote is settled at random.
 - The final is never true or false.
-- The host is replaced after being gone for a minute.
+- The host is replaced after being gone for a minute, and gets the role back on returning.
+- If the host doesn't go on after the results, the game does it after a minute. **Wait** stops that.
+- There are three seconds of suspense before the results.
 - Heckles are on, and show up about one time in three.
 - The family mix starts on easy; the host can raise it.
 

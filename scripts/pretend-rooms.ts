@@ -29,7 +29,7 @@ function roomAsking(question: Question, mode: 'typed' | 'choice', isFinal: boole
   if (isFinal) {
     room.round!.number = 11
     room.history = Array.from({ length: 10 }, () => [])
-    room.final = { category: question.category, choices: ['easy', 'medium', 'hard'], votes: {}, difficulty: question.difficulty, wagers: { [room.hostId!]: 20 } }
+    room.final = { category: question.category, choices: ['easy', 'medium', 'hard'], votes: {}, isClosed: false, wasTie: true, difficulty: question.difficulty, wagers: { [room.hostId!]: 20 } }
   }
   return { room, tools }
 }
@@ -56,16 +56,21 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
 
   room.phase = 'vote'
   room.final!.difficulty = null
+  // All 20 have voted, most of them for the same.
+  room.final!.votes = Object.fromEntries(room.players.map((player, index) => [player.id, index < 14 ? 'medium' : index < 17 ? 'easy' : 'hard']))
   screens.push({ name: 'vote', view: view(), canScroll: false })
   room.phase = 'finalWager'
   room.final!.difficulty = 'medium'
   room.final!.votes = Object.fromEntries(room.players.map((player, index) => [player.id, (['easy', 'medium', 'hard'] as const)[index % 3]]))
+  const longestWait = [...humor.calculating].sort((a, b) => b.text.length - a.text.length)[0]
+  screens.push({ name: 'calculating', view: { ...view(), phase: 'calculating', heckle: longestWait }, canScroll: false })
   screens.push({ name: 'final-wager', view: view(), canScroll: false })
 
   const long = roomAsking(longestTyped, 'typed', false)
   for (const player of long.room.players.slice(1)) {
     long.room.round!.submissions[player.id] = { answer: 'Something rather long to type', wager: 10, timeMs: 9000 }
   }
+  finishPhase(long.room, long.tools) // calculating
   finishPhase(long.room, long.tools)
   const resultLine = longestLine('wrong', 'wrongTyped', 'onlyOneMissedIt', 'everybodyMissedIt', 'ranOutOfTime')
   const yourBadge = [...humor.streakBadges.wrong].sort((a, b) => b.name.length - a.name.length)[0]
@@ -73,10 +78,12 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
   screens.push({ name: 'skipped', view: { ...showQuestion(longestTyped, 'typed', false), heckle: longestLine('hostSkipped') }, canScroll: false })
 
   room.phase = 'question'
+  finishPhase(room, tools) // calculating
   finishPhase(room, tools)
   handleAction(room, room.hostId!, { type: 'next' }, tools)
   screens.push({ name: 'awards', view: view(), canScroll: true })
   room.phase = 'lobby'
+  room.gamesStarted = 0
   screens.push({ name: 'lobby', view: { ...view(), heckle: longestLine('waitingInLobby') }, canScroll: true })
   return screens
 }
