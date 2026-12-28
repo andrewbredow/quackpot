@@ -1,11 +1,19 @@
+import { VoteFaces } from '../components/VoteFaces.tsx'
 import { PotDuck } from '../components/Duck.tsx'
 import { WaitingFor } from '../components/WaitingFor.tsx'
+import type { Difficulty } from '../../shared/types.ts'
 import { DIFFICULTY_LABELS } from '../labels.ts'
 import type { GameScreenProps } from './RoomScreen.tsx'
 
 /** The final, part 1: everyone votes on how hard the last question is. */
 export function VoteScreen({ room, send }: GameScreenProps) {
   const final = room.final!
+  const yourVote = final.votes[room.youId]
+  // In the order they voted.
+  const votersFor = (difficulty: Difficulty) =>
+    Object.keys(final.votes)
+      .filter((id) => final.votes[id] === difficulty)
+      .flatMap((id) => room.players.find((player) => player.id === id) ?? [])
 
   return (
     <div className="content">
@@ -21,14 +29,16 @@ export function VoteScreen({ room, send }: GameScreenProps) {
           <button
             key={difficulty}
             type="button"
-            aria-pressed={final.yourVote === difficulty}
+            className="vote-option"
+            aria-pressed={yourVote === difficulty}
             onClick={() => send({ type: 'vote', difficulty })}
           >
             {DIFFICULTY_LABELS[difficulty]}
+            <VoteFaces players={votersFor(difficulty)} />
           </button>
         ))}
       </div>
-      {final.yourVote && <WaitingFor players={room.players} showDucks={false} />}
+      {yourVote && <WaitingFor players={room.players} showDucks={false} />}
     </div>
   )
 }

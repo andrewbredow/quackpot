@@ -44,9 +44,13 @@ export function onHomeScreenChange(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
+/** Opened from the home screen of an iPhone or iPad. Only Apple has this setting. */
+export function isIphoneApp(): boolean {
+  return 'standalone' in navigator && navigator.standalone === true
+}
+
 export function isOpenedFromHomeScreen(): boolean {
-  const isOnIphone = 'standalone' in navigator && navigator.standalone === true
-  return isOnIphone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+  return isIphoneApp() || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
 }
 
 function isIphoneOrIpad(): boolean {

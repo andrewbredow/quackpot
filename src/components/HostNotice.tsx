@@ -7,6 +7,7 @@ const SHOW_TO_OTHERS_MS = 8000
 const NEXT_STEP: Record<Phase, string> = {
   lobby: 'Pick the game options and start when everyone is here.',
   question: 'After this question you decide when to go on.',
+  calculating: 'After the results you decide when to go on.',
   reveal: 'Tap the button below when everyone is ready to go on.',
   vote: 'The game goes on by itself. After the last question it’s your turn.',
   finalWager: 'The game goes on by itself. After the last question it’s your turn.',

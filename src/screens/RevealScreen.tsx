@@ -64,9 +64,14 @@ export function RevealScreen({ room, isHost, send }: GameScreenProps) {
 
       <div className="bottom">
         {isHost ? (
-          <button type="button" className="button" onClick={() => send({ type: 'next' })}>
-            {nextLabel}
-          </button>
+          <div className="next-row">
+            <button type="button" className="button" onClick={() => send({ type: 'next' })}>
+              {nextLabel}
+            </button>
+            <button type="button" className="button secondary wait" disabled={room.isOnHold} onClick={() => send({ type: 'wait' })}>
+              {room.isOnHold ? 'Waiting' : 'Wait'}
+            </button>
+          </div>
         ) : (
           <p className="bottom-note">Waiting for {host?.name ?? 'the host'} to go on</p>
         )}

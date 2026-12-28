@@ -14,7 +14,7 @@ export function FinalWagerScreen({ room, you, send }: GameScreenProps) {
   return (
     <div className="content">
       <div className="final-category">
-        <p>{votes ? `The votes: ${votes}` : 'Nobody voted, so we picked'}</p>
+        <p>{final.wasTie ? 'A tie! A duck picked at random.' : votes ? `The votes: ${votes}` : 'Nobody voted, so we picked'}</p>
         <h1>{DIFFICULTY_LABELS[final.difficulty!]} it is!</h1>
         <p>A question about {final.category}</p>
       </div>

@@ -4,6 +4,7 @@ import type { CategoryInfo, PlayerView } from '../../shared/types.ts'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { Heckle } from '../components/Heckle.tsx'
 import { HomeScreenTip } from '../components/HomeScreenTip.tsx'
+import { InviteCard } from '../components/InviteCard.tsx'
 import { PlayerGrid } from '../components/PlayerGrid.tsx'
 import { QrCode } from '../components/QrCode.tsx'
 import { SettingsForm } from '../components/SettingsForm.tsx'
@@ -25,15 +26,13 @@ export function LobbyScreen({ room, isHost, send, categories }: GameScreenProps 
   return (
     <>
       <div className="content">
-        <section className="card invite">
-          <div>
-            <p>Room code</p>
-            <p className="room-code">{room.code}</p>
+        <InviteCard code={room.code} startsOpen={room.gamesStarted === 0}>
+          <div className="invite-details">
+            <p>Point a phone camera at the square to join.</p>
+            <QrCode text={link} />
+            <ShareButton link={link} />
           </div>
-          <QrCode text={link} />
-          <p className="invite-hint">Point a phone camera at the square to join.</p>
-          <ShareButton link={link} />
-        </section>
+        </InviteCard>
 
         <FullScreenButton />
         <HomeScreenTip canExplain={false} />
