@@ -1,0 +1,62 @@
+// The front door. Everything under /api/ comes here; the app's own files are
+// served by Cloudflare directly.
+
+import { listCategories } from '../shared/questions.ts'
+import type { AppInfo } from '../shared/types.ts'
+import { checkAccessCode, hasAccess } from './access.ts'
+import { questions } from './questions.ts'
+
+export { OpenRoomsObject } from './OpenRoomsObject.ts'
+export { RoomObject } from './RoomObject.ts'
+
+// No vowels, so a code never spells a word. No look-alikes either.
+const CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'
+const categories = listCategories(questions)
+
+function randomCode(): string {
+  const numbers = crypto.getRandomValues(new Uint32Array(4))
+  return [...numbers].map((number) => CODE_LETTERS[number % CODE_LETTERS.length]).join('')
+}
+
+async function createRoom(ctx: ExecutionContext): Promise<Response> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = randomCode()
+    const isNew = await ctx.exports.RoomObject.getByName(code).create(code)
+    if (isNew) return Response.json({ code })
+  }
+  return Response.json({ message: 'Could not find a free room code. Please try again.' }, { status: 503 })
+}
+
+async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const { pathname } = new URL(request.url)
+  const route = `${request.method} ${pathname}`
+
+  if (route === 'POST /api/access') return checkAccessCode(request, env)
+
+  const isAllowed = await hasAccess(request, env)
+  if (route === 'GET /api/info') {
+    const info: AppInfo = { needsAccessCode: !isAllowed, categories }
+    return Response.json(info)
+  }
+  if (!isAllowed) return Response.json({ message: 'Please enter the access code first.' }, { status: 401 })
+
+  if (route === 'GET /api/rooms') return Response.json(await ctx.exports.OpenRoomsObject.getByName('list').list())
+  if (route === 'POST /api/rooms') return createRoom(ctx)
+
+  const socketRoute = pathname.match(/^\/api\/rooms\/([A-Z]{4})\/socket$/)
+  if (socketRoute && request.headers.get('Upgrade') === 'websocket') {
+    return ctx.exports.RoomObject.getByName(socketRoute[1]).fetch(request)
+  }
+  return Response.json({ message: 'Not found' }, { status: 404 })
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    try {
+      return await handleApi(request, env, ctx)
+    } catch (error) {
+      console.error(error)
+      return Response.json({ message: 'Something went wrong. Please try again.' }, { status: 500 })
+    }
+  },
+} satisfies ExportedHandler<Env>

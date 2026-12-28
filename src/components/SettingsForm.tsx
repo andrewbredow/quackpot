@@ -1,0 +1,76 @@
+import { ANSWER_SECONDS_CHOICES, FAMILY, FINAL_ROUND } from '../../shared/config.ts'
+import type { CategoryInfo, Settings } from '../../shared/types.ts'
+import { CategorySelect } from './CategorySelect.tsx'
+import { Choice, Switch } from './Choice.tsx'
+
+type Props = {
+  settings: Settings
+  questionCount: number
+  categories: CategoryInfo[]
+  onChange: (changes: Partial<Settings>) => void
+}
+
+/** The host's game options. Every change goes to the server right away. */
+export function SettingsForm({ settings, questionCount, categories, onChange }: Props) {
+  const isFamilyPreset = settings.category === FAMILY && settings.difficulty === 'easy'
+  return (
+    <section className="panel settings">
+      <h2>Game options</h2>
+
+      {!isFamilyPreset && (
+        <button type="button" className="button secondary" onClick={() => onChange({ category: FAMILY, difficulty: 'easy' })}>
+          Easy family game
+        </button>
+      )}
+
+      <CategorySelect categories={categories} value={settings.category} onChange={(category) => onChange({ category })} />
+
+      <Choice
+        label="Difficulty"
+        value={settings.difficulty}
+        onChange={(difficulty) => onChange({ difficulty })}
+        options={[
+          { value: 'easy', label: 'Easy' },
+          { value: 'medium', label: 'Medium' },
+          { value: 'hard', label: 'Hard' },
+          { value: 'mixed', label: 'Mixed' },
+        ]}
+      />
+      <Choice
+        label="Answers"
+        value={settings.mode}
+        onChange={(mode) => onChange({ mode })}
+        options={[
+          { value: 'typed', label: 'Typed' },
+          { value: 'choice', label: 'Multiple choice' },
+        ]}
+      />
+
+      <label className="field">
+        <span className="field-label">Time to answer</span>
+        <select value={settings.answerSeconds} onChange={(event) => onChange({ answerSeconds: Number(event.target.value) })}>
+          {ANSWER_SECONDS_CHOICES.map((seconds) => (
+            <option key={seconds} value={seconds}>
+              {seconds} seconds
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <Switch label="True or false questions" isOn={settings.trueFalse} onChange={(trueFalse) => onChange({ trueFalse })} />
+      <Switch label="Winner picks the next category" isOn={settings.winnerPicks} onChange={(winnerPicks) => onChange({ winnerPicks })} />
+      <Switch
+        label="Open room"
+        hint="Anyone can see it on the home screen"
+        isOn={settings.isPublic}
+        onChange={(isPublic) => onChange({ isPublic })}
+      />
+
+      <p className="hint">
+        {questionCount >= FINAL_ROUND
+          ? `${questionCount.toLocaleString('en')} questions fit these options.`
+          : `Only ${questionCount} questions fit these options, so others will be mixed in.`}
+      </p>
+    </section>
+  )
+}

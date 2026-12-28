@@ -1,0 +1,110 @@
+import { useState } from 'react'
+import { MAX_PLAYERS } from '../../shared/config.ts'
+import type { CategoryInfo } from '../../shared/types.ts'
+import { PlayerGrid } from '../components/PlayerGrid.tsx'
+import { QrCode } from '../components/QrCode.tsx'
+import { SettingsForm } from '../components/SettingsForm.tsx'
+import { describeSettings } from '../labels.ts'
+import type { GameScreenProps } from './RoomScreen.tsx'
+
+function joinLink(code: string): string {
+  const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+  const host = isLocal && __NETWORK_ADDRESS__ ? `${__NETWORK_ADDRESS__}:${location.port}` : location.host
+  return `${location.protocol}//${host}/join/${code}`
+}
+
+export function LobbyScreen({ room, isHost, send, categories }: GameScreenProps & { categories: CategoryInfo[] }) {
+  const link = joinLink(room.code)
+  const host = room.players.find((player) => player.id === room.hostId)
+
+  return (
+    <>
+      <section className="card invite">
+        <div>
+          <p>Room code</p>
+          <p className="room-code">{room.code}</p>
+        </div>
+        <QrCode text={link} />
+        <p className="invite-hint">Point a phone camera at the square to join.</p>
+        <ShareButton link={link} />
+      </section>
+
+      <section>
+        <h2>
+          {room.players.length} of {MAX_PLAYERS} ducks in the pond
+        </h2>
+        <PlayerGrid players={room.players} hostId={room.hostId}>
+          {(player) =>
+            isHost &&
+            player.id !== room.youId && (
+              <button type="button" className="link-button" onClick={() => send({ type: 'remove', playerId: player.id })} aria-label={`Remove ${player.name}`}>
+                Remove
+              </button>
+            )
+          }
+        </PlayerGrid>
+      </section>
+
+      {isHost ? (
+        <SettingsForm
+          settings={room.settings}
+          questionCount={room.questionCount}
+          categories={categories}
+          onChange={(settings) => send({ type: 'settings', settings })}
+        />
+      ) : (
+        <section className="panel">
+          <h2>This game</h2>
+          <ul className="plain-list">
+            {describeSettings(room.settings).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="bottom">
+        {isHost ? (
+          <button type="button" className="button" onClick={() => send({ type: 'start' })}>
+            Start the game
+          </button>
+        ) : (
+          <p className="bottom-note">Waiting for {host?.name ?? 'the host'} to start</p>
+        )}
+      </div>
+    </>
+  )
+}
+
+function ShareButton({ link }: { link: string }) {
+  const [isCopied, setIsCopied] = useState(false)
+
+  async function share() {
+    // Phones have a share menu, but only on https pages. On a home network
+    // (plain http) we copy the link the old-fashioned way.
+    if (navigator.share) {
+      await navigator.share({ title: 'Quackpot', text: 'Come play Quackpot!', url: link }).catch(() => {}) // closed the menu
+      return
+    }
+    setIsCopied(copyText(link))
+  }
+
+  return (
+    <div className="share">
+      <p className="link-text">{link.replace(/^https?:\/\//, '')}</p>
+      <button type="button" className="button teal small" onClick={share}>
+        {isCopied ? 'Copied!' : 'Share the link'}
+      </button>
+    </div>
+  )
+}
+
+function copyText(text: string): boolean {
+  const field = document.createElement('textarea')
+  field.value = text
+  document.body.append(field)
+  field.select()
+  const isCopied = document.execCommand('copy')
+  field.remove()
+  return isCopied
+}

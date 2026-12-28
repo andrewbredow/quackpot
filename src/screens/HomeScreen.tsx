@@ -1,0 +1,94 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import type { OpenRoom } from '../../shared/types.ts'
+import { getOpenRooms } from '../api.ts'
+import { PotDuck } from '../components/Duck.tsx'
+
+type Props = { message?: string; onStart: () => void; onJoin: (code: string) => void }
+
+const REFRESH_MS = 10_000
+
+export function HomeScreen({ message, onStart, onJoin }: Props) {
+  const [code, setCode] = useState('')
+  const [openRooms, setOpenRooms] = useState<OpenRoom[]>([])
+
+  useEffect(() => {
+    // If this fails the list just stays as it was; joining by code still works.
+    const refresh = () => {
+      if (document.visibilityState === 'visible') getOpenRooms().then(setOpenRooms, () => {})
+    }
+    refresh()
+    const timer = setInterval(refresh, REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [])
+
+  function join(event: FormEvent) {
+    event.preventDefault()
+    if (code.length === 4) onJoin(code)
+  }
+
+  return (
+    <main className="screen home">
+      <h1 className="logo">Quackpot</h1>
+      <PotDuck />
+      {message && <p className="error">{message}</p>}
+
+      <button type="button" className="button" onClick={onStart}>
+        Start a game
+      </button>
+
+      <form className="panel join-form" onSubmit={join}>
+        <label htmlFor="code">Got a room code?</label>
+        <div className="join-row">
+          <input
+            id="code"
+            className="code-input"
+            value={code}
+            onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))}
+            placeholder="ABCD"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+          />
+          <button className="button small" disabled={code.length !== 4}>
+            Join
+          </button>
+        </div>
+      </form>
+
+      {openRooms.length > 0 && (
+        <section>
+          <h2>Open rooms</h2>
+          <ul className="room-list">
+            {openRooms.map((room) => (
+              <li key={room.code}>
+                <button type="button" className="card room-row" onClick={() => onJoin(room.code)}>
+                  <span>
+                    <strong>{room.hostName}’s room</strong>
+                    <small>
+                      {room.playerCount === 1 ? '1 player' : `${room.playerCount} players`}
+                      {room.isPlaying && ', playing now'}
+                    </small>
+                  </span>
+                  <span className="room-row-code">{room.code}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <footer className="credit">
+        Questions from{' '}
+        <a href="https://opentdb.com" target="_blank" rel="noreferrer">
+          Open Trivia DB
+        </a>
+        , licensed{' '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
+          CC BY-SA 4.0
+        </a>
+        .
+      </footer>
+    </main>
+  )
+}

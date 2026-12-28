@@ -1,0 +1,79 @@
+import { useEffect, useState } from 'react'
+import type { AppInfo } from '../shared/types.ts'
+import { createRoom, getInfo } from './api.ts'
+import { AccessScreen } from './screens/AccessScreen.tsx'
+import { HomeScreen } from './screens/HomeScreen.tsx'
+import { MessageScreen } from './screens/MessageScreen.tsx'
+import { ProfileScreen } from './screens/ProfileScreen.tsx'
+import { RoomScreen } from './screens/RoomScreen.tsx'
+import { unlockSound } from './sound.ts'
+import { load, save } from './storage.ts'
+
+/** Where the player is. "profile" asks for a name before joining or starting. */
+type Place =
+  | { at: 'home'; message?: string }
+  | { at: 'profile'; code: string | null } // null: start a new room
+  | { at: 'room'; code: string }
+
+function placeFromAddress(): Place {
+  const code = location.pathname.match(/^\/join\/([a-z]{4})\/?$/i)?.[1].toUpperCase()
+  if (!code) return { at: 'home' }
+  // After a reload, go straight back into the game.
+  const wasInThisRoom = load('room') === code && load('name')
+  return wasInThisRoom ? { at: 'room', code } : { at: 'profile', code }
+}
+
+export function App() {
+  const [info, setInfo] = useState<AppInfo | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [place, setPlace] = useState<Place>(placeFromAddress)
+
+  function loadInfo() {
+    setError(null)
+    getInfo().then(setInfo, (problem: Error) => setError(problem.message))
+  }
+  useEffect(loadInfo, [])
+
+  useEffect(() => {
+    // The browser's back button.
+    const onBack = () => setPlace(placeFromAddress())
+    window.addEventListener('popstate', onBack)
+    // After a reload there is no join tap, so let any tap allow sound.
+    window.addEventListener('pointerdown', unlockSound)
+    return () => {
+      window.removeEventListener('popstate', onBack)
+      window.removeEventListener('pointerdown', unlockSound)
+    }
+  }, [])
+
+  function goHome(message?: string) {
+    history.pushState(null, '', '/')
+    setPlace({ at: 'home', message })
+  }
+
+  async function enterRoom(code: string | null) {
+    unlockSound()
+    const roomCode = code ?? (await createRoom()).code
+    save('room', roomCode)
+    if (location.pathname !== `/join/${roomCode}`) history.pushState(null, '', `/join/${roomCode}`)
+    setPlace({ at: 'room', code: roomCode })
+  }
+
+  if (error) return <MessageScreen text={error} button="Try again" onButton={loadInfo} />
+  if (!info) return <MessageScreen text="Waking the ducks…" />
+  if (info.needsAccessCode) return <AccessScreen onDone={loadInfo} />
+
+  if (place.at === 'room') {
+    return <RoomScreen key={place.code} code={place.code} categories={info.categories} onExit={goHome} />
+  }
+  if (place.at === 'profile') {
+    return <ProfileScreen code={place.code} onReady={() => enterRoom(place.code)} onBack={() => goHome()} />
+  }
+  return (
+    <HomeScreen
+      message={place.message}
+      onStart={() => setPlace({ at: 'profile', code: null })}
+      onJoin={(code) => setPlace({ at: 'profile', code })}
+    />
+  )
+}

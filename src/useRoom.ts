@@ -1,0 +1,136 @@
+// The live connection to a room. The server sends the whole room after every
+// change; React draws whatever came last. The phone never works out rules or
+// scores by itself.
+
+import { useEffect, useRef, useState } from 'react'
+import { PING_MS } from '../shared/config.ts'
+import { CLOSE } from '../shared/types.ts'
+import type { Action, JoinMessage, RoomView, ServerMessage } from '../shared/types.ts'
+import { getToken, load } from './storage.ts'
+
+const PONG_TIMEOUT_MS = 4000
+
+const GOODBYES: Record<number, string> = {
+  [CLOSE.noRoom]: 'There is no room with that code. It may have closed.',
+  [CLOSE.full]: 'This room is full.',
+  [CLOSE.removed]: 'The host removed you from the room.',
+  [CLOSE.left]: '',
+}
+
+export type RoomConnection = {
+  room: RoomView | null
+  /** When the current countdown ends, on this phone's own clock. */
+  endsAt: number | null
+  photos: Record<string, string>
+  isConnected: boolean
+  /** Set when we're out of the room for good. Empty text means the player chose to leave. */
+  goodbye: string | null
+  error: string | null
+  send: (action: Action) => void
+}
+
+export function useRoom(code: string): RoomConnection {
+  const [room, setRoom] = useState<RoomView | null>(null)
+  const [endsAt, setEndsAt] = useState<number | null>(null)
+  const [photos, setPhotos] = useState<Record<string, string>>({})
+  const [isConnected, setIsConnected] = useState(false)
+  const [goodbye, setGoodbye] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const socketRef = useRef<WebSocket | null>(null)
+
+  useEffect(() => {
+    let socket: WebSocket | null = null
+    let isDone = false
+    let failures = 0
+    let reconnectTimer = 0
+    let pongTimer = 0
+
+    function connect() {
+      const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
+      const mySocket = new WebSocket(`${protocol}://${location.host}/api/rooms/${code}/socket`)
+      socket = mySocket
+      socketRef.current = mySocket
+
+      mySocket.onopen = () => {
+        const join: JoinMessage = { type: 'join', token: getToken(), name: load('name') ?? '', photo: load('photo') }
+        mySocket.send(JSON.stringify(join))
+      }
+      mySocket.onmessage = (event) => {
+        clearTimeout(pongTimer) // any message proves the connection works
+        if (event.data === 'pong') return
+        const message: ServerMessage = JSON.parse(event.data)
+        if (message.type === 'room') {
+          failures = 0
+          setRoom(message.room)
+          const { timeLeftMs } = message.room
+          setEndsAt(timeLeftMs === null ? null : performance.now() + timeLeftMs)
+          setIsConnected(true)
+          setError(null)
+        } else if (message.type === 'photo') {
+          setPhotos((photos) => ({ ...photos, [message.playerId]: message.photo }))
+        } else {
+          setError(message.message)
+        }
+      }
+      mySocket.onclose = (event) => {
+        // Ignore a socket we have already replaced.
+        if (isDone || socket !== mySocket) return
+        setIsConnected(false)
+        if (event.code in GOODBYES) {
+          isDone = true
+          setGoodbye(GOODBYES[event.code])
+          return
+        }
+        failures++
+        reconnectTimer = window.setTimeout(connect, Math.min(500 * failures, 4000))
+      }
+    }
+
+    function reconnectNow() {
+      clearTimeout(reconnectTimer)
+      clearTimeout(pongTimer)
+      const old = socket
+      socket = null
+      old?.close()
+      setIsConnected(false)
+      connect()
+    }
+
+    /** After a phone wakes up, a dead socket can still look open. A ping finds out. */
+    function checkConnection() {
+      if (isDone || socket?.readyState === WebSocket.CONNECTING) return
+      if (socket?.readyState !== WebSocket.OPEN) return reconnectNow()
+      socket.send('ping')
+      clearTimeout(pongTimer)
+      pongTimer = window.setTimeout(reconnectNow, PONG_TIMEOUT_MS)
+    }
+    function onVisible() {
+      if (document.visibilityState === 'visible') checkConnection()
+    }
+
+    // Wait a tick: in development React runs every effect twice, and this
+    // way the first run is cancelled before it opens a socket.
+    reconnectTimer = window.setTimeout(connect, 0)
+    const pingTimer = setInterval(() => {
+      if (socket?.readyState === WebSocket.OPEN) checkConnection()
+    }, PING_MS)
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', checkConnection)
+
+    return () => {
+      isDone = true
+      clearTimeout(reconnectTimer)
+      clearTimeout(pongTimer)
+      clearInterval(pingTimer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', checkConnection)
+      socket?.close()
+    }
+  }, [code])
+
+  function send(action: Action) {
+    if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify(action))
+  }
+
+  return { room, endsAt, photos, isConnected, goodbye, error, send }
+}
