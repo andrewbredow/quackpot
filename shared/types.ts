@@ -10,6 +10,7 @@ export type Question = {
   text: string
   answer: string
   wrong: string[]
+  person?: boolean // the answer is a person, so a last name is enough
 }
 
 export type Settings = {

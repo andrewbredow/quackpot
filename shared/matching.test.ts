@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { lastNamesOf } from './lastNames.ts'
 import { editDistance, isTypedAnswerRight } from './matching.ts'
 
 const right = (guess: string, answer: string, wrong: string[] = []) => isTypedAnswerRight(guess, answer, wrong)
@@ -64,4 +65,43 @@ describe('refuses', () => {
 test('editDistance counts a swap as one edit', () => {
   expect(editDistance('pairs', 'paris')).toBe(1)
   expect(editDistance('kitten', 'sitting')).toBe(3)
+})
+
+describe('last names', () => {
+  const rightPerson = (guess: string, answer: string, wrong: string[] = []) => isTypedAnswerRight(guess, answer, wrong, true)
+
+  test.each([
+    ['Lincoln', 'Abraham Lincoln'],
+    ['lincon', 'Abraham Lincoln'],
+    ['King', 'Martin Luther King Jr.'],
+    ['van Gogh', 'Vincent van Gogh'],
+    ['Gogh', 'Vincent van Gogh'],
+    ['Da Vinci', 'Leonardo da Vinci'],
+    ['De Niro', 'Robert De Niro'],
+    ['oneal', "Shaquille O'Neal"],
+    ['Abraham Lincoln', 'Abraham Lincoln'],
+  ])('%s for %s', (guess, answer) => expect(rightPerson(guess, answer)).toBe(true))
+
+  test('only when the answer is a person', () => {
+    expect(right('Lincoln', 'Abraham Lincoln')).toBe(false)
+    expect(right('Ocean', 'Pacific Ocean')).toBe(false)
+    expect(right('War', 'Cold War')).toBe(false)
+  })
+
+  test('not a first name, nor a short name with a typo', () => {
+    expect(rightPerson('Abraham', 'Abraham Lincoln')).toBe(false)
+    expect(rightPerson('Les', 'Bruce Lee')).toBe(false)
+  })
+
+  test('not when a wrong option shares it, or is closer', () => {
+    const wrong = ['Theodore Roosevelt', 'George Washington']
+    expect(rightPerson('Roosevelt', 'Franklin Roosevelt', wrong)).toBe(false)
+    expect(rightPerson('Franklin Roosevelt', 'Franklin Roosevelt', wrong)).toBe(true)
+    expect(rightPerson('Bush', 'George H. W. Bush', ['George W. Bush'])).toBe(false)
+    expect(rightPerson('Manet', 'Claude Monet', ['Édouard Manet'])).toBe(false)
+  })
+
+  test('people with one name have no last name', () => {
+    expect(['Madonna', 'Henry VIII', 'Charles XII', 'Malcolm X'].flatMap(lastNamesOf)).toEqual([])
+  })
 })

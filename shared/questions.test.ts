@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import data from '../data/questions.json' with { type: 'json' }
 import { DEFAULT_SETTINGS, FAMILY, FAMILY_CATEGORIES } from './config.ts'
+import { lastNamesOf } from './lastNames.ts'
 import { isTypedAnswerRight } from './matching.ts'
 import { countQuestions, listCategories, needsChoices, pickQuestion } from './questions.ts'
 import type { Question } from './types.ts'
@@ -23,9 +24,26 @@ test('every question accepts its own answer and none of its wrong options', () =
     expect(isTypedAnswerRight(answer, answer, wrong), text).toBe(true)
   }
   const wronglyAccepted = questions.filter(
-    (question) => !needsChoices(question) && question.wrong.some((option) => isTypedAnswerRight(option, question.answer, question.wrong)),
+    (question) => !needsChoices(question) && question.wrong.some((option) => isTypedAnswerRight(option, question.answer, question.wrong, question.person)),
   )
   expect(wronglyAccepted.map((question) => [question.text, question.answer, question.wrong])).toEqual([])
+})
+
+test('last names count for people, not for places, bands, clubs or things', () => {
+  const isPerson = (answer: string) => questions.filter((question) => question.answer === answer).some((question) => question.person)
+  for (const name of ['Vincent van Gogh', 'Charles Dickens', 'Theresa May', 'Yuri Gagarin', 'Lewis Hamilton', 'Jonas Salk', 'Fred Flintstone']) {
+    expect(isPerson(name), name).toBe(true)
+  }
+  for (const name of ['Indian Ocean', 'New Zealand', 'Manchester United', 'Pet Shop Boys', 'Black Sabbath', 'United Kingdom', 'Boston Bruins', 'Richard III']) {
+    expect(questions.some((question) => question.answer === name), name).toBe(true)
+    expect(isPerson(name), name).toBe(false)
+  }
+})
+
+test('a last name that is already in the question is not enough', () => {
+  for (const { text, answer, person } of questions) {
+    if (person) expect(text.split(/[^\p{L}'’-]+/u), text).not.toContain(lastNamesOf(answer).at(-1))
+  }
 })
 
 test('typed games leave out questions that need their options', () => {

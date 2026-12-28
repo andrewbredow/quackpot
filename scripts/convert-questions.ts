@@ -7,6 +7,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import type { Question } from '../shared/types.ts'
+import { markPeople } from './find-people.ts'
 
 type ExportedQuestion = {
   type: 'multiple' | 'boolean'
@@ -66,7 +67,7 @@ if (!source) {
 
 const exported: ExportedQuestion[] = JSON.parse(readFileSync(source, 'utf8')).results
 const seen = new Set<string>()
-const questions = exported.map(convert).filter((question) => {
+const unique = exported.map(convert).filter((question) => {
   // The same wording can be a different question ("Which of these is a fruit?"),
   // so a duplicate must match on its answer too.
   const key = `${question.text}|${question.answer}`.toLowerCase()
@@ -74,6 +75,7 @@ const questions = exported.map(convert).filter((question) => {
   seen.add(key)
   return true
 })
+const questions = markPeople(unique)
 
 // One question per line keeps the file small but still readable in a diff.
 const lines = questions.map((question) => JSON.stringify(question)).join(',\n')
@@ -81,3 +83,4 @@ writeFileSync(new URL('../data/questions.json', import.meta.url), `[\n${lines}\n
 
 const categories = new Set(questions.map((question) => question.category))
 console.log(`Wrote ${questions.length} questions in ${categories.size} categories (${exported.length - questions.length} duplicates dropped).`)
+console.log(`${questions.filter((question) => question.person).length} answers are people, so their last name is enough.`)

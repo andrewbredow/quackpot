@@ -183,7 +183,7 @@ export function wagersLeft(room: Room, playerId: string): number[] {
 function isRight(room: Room, answer: string): boolean {
   const { question, options } = room.round!
   if (options) return answer === question.answer
-  return isTypedAnswerRight(answer, question.answer, question.wrong)
+  return isTypedAnswerRight(answer, question.answer, question.wrong, question.person)
 }
 
 function finishRound(room: Room): void {

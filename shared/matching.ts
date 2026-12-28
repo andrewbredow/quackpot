@@ -4,6 +4,8 @@
 // how many letters differ. A few typos are fine in a long answer, none in a
 // short one. Numbers must be exactly right.
 
+import { lastNamesOf } from './lastNames.ts'
+
 const SPECIAL_LETTERS: Record<string, string> = { æ: 'ae', œ: 'oe', ø: 'o', ß: 'ss', ð: 'd', þ: 'th', ł: 'l', đ: 'd' }
 
 const NUMBER_WORDS: Record<string, string> = {
@@ -106,15 +108,22 @@ function shortForms(answer: string): string[] {
   return forms.map(normalize).filter(Boolean)
 }
 
-/** Is this typed guess right? `wrong` are the question's wrong options. */
-export function isTypedAnswerRight(guess: string, answer: string, wrong: string[]): boolean {
+/**
+ * Is this typed guess right? `wrong` are the question's wrong options. When
+ * the answer is a person, their last name is enough.
+ */
+export function isTypedAnswerRight(guess: string, answer: string, wrong: string[], isPerson = false): boolean {
   if (guess.trim() && guess.trim() === answer) return true // for answers like "+"
   const cleanGuess = normalize(guess)
   if (!cleanGuess) return false
 
   if (isSameText(guess, answer)) return true
 
-  const targets = [normalize(answer), ...shortForms(answer)]
+  const formsOf = (text: string) => {
+    const lastNames = isPerson ? lastNamesOf(text).map(normalize) : []
+    return [normalize(text), ...shortForms(text), ...lastNames]
+  }
+  const targets = formsOf(answer)
   const matches = targets
     .map((target) => ({ distance: distanceBetween(cleanGuess, target), allowed: typosAllowed(withoutSpaces(target).length) }))
     .filter(({ distance, allowed }) => distance <= Math.max(allowed, 0.5))
@@ -122,6 +131,7 @@ export function isTypedAnswerRight(guess: string, answer: string, wrong: string[
   const distanceToAnswer = Math.min(...matches.map((match) => match.distance))
 
   // A guess at least as close to a wrong option is a wrong guess, not a typo.
-  const wrongTargets = wrong.flatMap((option) => [normalize(option), ...shortForms(option)])
+  // This also turns down "Roosevelt" when two Roosevelts are among the options.
+  const wrongTargets = wrong.flatMap(formsOf)
   return wrongTargets.every((target) => distanceBetween(cleanGuess, target) > distanceToAnswer)
 }

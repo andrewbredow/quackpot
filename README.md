@@ -23,6 +23,8 @@ One person taps **Start a game**. The others scan the QR code, open the link, or
 - Then The Quackpot: see the category, vote on the difficulty, wager 0, 10 or 20, and answer. Right adds the wager, wrong takes it away.
 - After each question the host can change anyone's result, or skip a bad question so that nobody loses a wager.
 
+Typed answers may have small typos, and a last name is enough for a person ("Lincoln"), unless a wrong option has the same one.
+
 Some details that are easy to change, mostly in `shared/config.ts`:
 
 - Scores never drop below zero.
@@ -77,6 +79,6 @@ With an access code set, everyone has to type it once per browser before they ca
 
 ## Questions
 
-The questions come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened. It is shared under the same license.
+The questions come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened, and answers that are people marked with `person` (see `scripts/find-people.ts`). It is shared under the same license.
 
 The game reads that copy and never contacts Open Trivia DB. Typed games leave out questions that only make sense with the choices in view, like "Which of these...".
