@@ -57,7 +57,7 @@ const heckle = (player: Player) => viewFor(room, player.id, time).heckle
 const badge = (player: Player) => viewFor(room, player.id, time).yourBadge
 const isFrom = (player: Player, ...groups: HeckleGroup[]) => {
   const line = heckle(player)
-  return line !== null && groups.some((group) => humor.heckles[group].some(({ text }) => text === line.text))
+  return line !== null && groups.some((group) => humor.heckles[group].some(({ text }) => text.replace('{wager}', String(room.settings.rounds)) === line.text))
 }
 
 describe('each trigger', () => {
@@ -88,6 +88,19 @@ describe('each trigger', () => {
     round([false, 10], [false, 6], [true, 10])
     expect(isFrom(ann, 'wrongWithTopWager')).toBe(true)
     expect(heckle(cat)).toBeNull()
+  })
+
+  test('the highest wager is 5 or 15 in other games, and the line says so', () => {
+    for (const rounds of [5, 15]) {
+      room.phase = 'lobby'
+      act(ann, { type: 'settings', settings: { rounds } })
+      start()
+      round([false, rounds], [false, 3], [true, 1])
+      expect(isFrom(ann, 'wrongWithTopWager')).toBe(true)
+      expect(heckle(ann)!.text).toContain(String(rounds))
+      expect(heckle(ann)!.text).not.toContain('{')
+      expect(isFrom(bob, 'wrong', 'wrongTyped')).toBe(true)
+    }
   })
 
   test('right with the 1', () => {

@@ -33,7 +33,6 @@ export function createRoom(code: string, tools: Tools): Room {
     hostId: null,
     hostTokens: [],
     deadline: null,
-    isOnHold: false,
     gamesStarted: 0,
     round: null,
     history: [],
@@ -55,6 +54,8 @@ export function upgradeRoom(saved: Room, tools: Tools): Room {
   return {
     ...fresh,
     ...saved,
+    // The results used to go on by themselves.
+    deadline: saved.phase === 'reveal' ? null : saved.deadline,
     hostTokens: saved.hostTokens ?? (hostToken ? [hostToken] : []),
     settings: { ...fresh.settings, ...saved.settings },
   }
@@ -75,7 +76,7 @@ export function join(room: Room, token: string, name: string, hasPhoto: boolean,
   if (returning) {
     returning.hasPhoto = hasPhoto
     setConnected(room, returning.id, true, tools)
-    giveHostBack(room, returning, tools)
+    giveHostBack(room, returning)
     return returning
   }
 
@@ -96,9 +97,8 @@ export function join(room: Room, token: string, name: string, hasPhoto: boolean,
   }
   room.players.push(player)
   // The first one in created the room.
-  if (room.hostId === null) makeHost(room, player, tools)
-  else giveHostBack(room, player, tools)
-  if (room.phase === 'reveal' && room.deadline === null) startAutoNext(room, tools)
+  if (room.hostId === null) makeHost(room, player)
+  else giveHostBack(room, player)
   if (room.phase === 'lobby') heckleLobby(room.heckles, tools.random)
   return player
 }
@@ -129,8 +129,6 @@ export function setConnected(room: Room, playerId: string, connected: boolean, t
   if (!player || player.connected === connected) return
   player.connected = connected
   player.disconnectedAt = connected ? null : tools.now()
-  // Nobody was here, so the results were waiting.
-  if (connected && room.phase === 'reveal' && room.deadline === null) startAutoNext(room, tools)
   // The others may have been waiting only for this player.
   if (!connected) moveOnIfEveryoneIsReady(room, tools)
 }
@@ -139,35 +137,30 @@ export function removePlayer(room: Room, playerId: string, tools: Tools): void {
   room.players = room.players.filter((player) => player.id !== playerId)
   if (room.hostId === playerId) room.hostId = null
   if (room.pickerId === playerId) room.pickerId = null
-  if (room.hostId === null) handOverHost(room, tools)
+  if (room.hostId === null) handOverHost(room)
   moveOnIfEveryoneIsReady(room, tools)
 }
 
-function makeHost(room: Room, player: Player, tools: Tools): void {
+function makeHost(room: Room, player: Player): void {
   room.hostId = player.id
   if (!room.hostTokens.includes(player.token)) room.hostTokens.push(player.token)
-  // The old host may have pressed Wait and walked away.
-  if (room.phase === 'reveal') {
-    room.isOnHold = false
-    startAutoNext(room, tools)
-  }
 }
 
-function handOverHost(room: Room, tools: Tools): void {
+function handOverHost(room: Room): void {
   const next = room.players.find((player) => player.connected && player.id !== room.hostId)
-  if (next) makeHost(room, next, tools)
+  if (next) makeHost(room, next)
   else if (!findPlayer(room, room.hostId ?? '')) {
     // Everyone else is away. Someone has to be it until one of them returns.
-    if (room.players.length > 0) makeHost(room, room.players[0], tools)
+    if (room.players.length > 0) makeHost(room, room.players[0])
   }
 }
 
 /** Whoever was host first gets it back on returning, also after leaving. */
-function giveHostBack(room: Room, player: Player, tools: Tools): void {
+function giveHostBack(room: Room, player: Player): void {
   const host = findPlayer(room, room.hostId ?? '')
   const place = room.hostTokens.indexOf(player.token)
   if (host === player || place === -1) return
-  if (!host || place < room.hostTokens.indexOf(host.token)) makeHost(room, player, tools)
+  if (!host || place < room.hostTokens.indexOf(host.token)) makeHost(room, player)
 }
 
 /** When the host counts as gone for good, or null while they are here. */
@@ -179,6 +172,11 @@ export function hostGoneAt(room: Room): number | null {
 }
 
 // ---------- Rounds ----------
+
+/** The final comes after the normal questions. */
+export function isFinalRound(room: Room, number: number): boolean {
+  return number > room.settings.rounds
+}
 
 function startGame(room: Room, tools: Tools): void {
   room.gamesStarted++
@@ -195,7 +193,7 @@ function startGame(room: Room, tools: Tools): void {
 }
 
 function startRound(room: Room, number: number, tools: Tools): void {
-  const isFinal = number === config.FINAL_ROUND
+  const isFinal = isFinalRound(room, number)
   const { settings } = room
   const wanted = {
     category: isFinal ? room.final!.category : settings.category,
@@ -222,11 +220,11 @@ function makeOptions(question: Question, settings: Settings, tools: Tools): stri
 
 export function wagersLeft(room: Room, playerId: string): number[] {
   const used = room.history
-    .slice(0, config.NORMAL_ROUNDS)
+    .slice(0, room.settings.rounds)
     .flat()
     .filter((record) => record.playerId === playerId)
     .map((record) => record.wager)
-  return config.WAGERS.filter((wager) => !used.includes(wager))
+  return config.wagersFor(room.settings.rounds).filter((wager) => !used.includes(wager))
 }
 
 /** 0 for exactly right, more for typos we let through, null for wrong. */
@@ -245,7 +243,7 @@ function startCalculating(room: Room, tools: Tools): void {
 
 function finishRound(room: Room, tools: Tools): void {
   const round = room.round!
-  const isFinal = round.number === config.FINAL_ROUND
+  const isFinal = isFinalRound(room, round.number)
 
   const records = room.players.map((player): PlayerRecord => {
     const submission = round.submissions[player.id]
@@ -273,13 +271,7 @@ function finishRound(room: Room, tools: Tools): void {
   updateScores(room)
   heckleResults(room, true, tools.random)
   room.phase = 'reveal'
-  room.isOnHold = false
-  startAutoNext(room, tools)
-}
-
-/** The host decides when to go on, but a sleepy host shouldn't stop the game. */
-function startAutoNext(room: Room, tools: Tools): void {
-  if (!room.isOnHold) room.deadline = tools.now() + config.AUTO_NEXT_MS
+  room.deadline = null // the host decides when to go on
 }
 
 export function pointsFor(record: PlayerRecord, isFinal: boolean): number {
@@ -291,7 +283,7 @@ export function pointsFor(record: PlayerRecord, isFinal: boolean): number {
 function updateScores(room: Room): void {
   const scores: Record<string, number> = {}
   room.history.forEach((records, index) => {
-    const isFinal = index + 1 === config.FINAL_ROUND
+    const isFinal = isFinalRound(room, index + 1)
     for (const record of records) {
       record.score = Math.max(0, (scores[record.playerId] ?? 0) + pointsFor(record, isFinal))
       scores[record.playerId] = record.score
@@ -309,8 +301,9 @@ export function currentScore(room: Room, playerId: string): number {
 
 function goOn(room: Room, tools: Tools): void {
   const { number } = room.round!
-  if (number < config.NORMAL_ROUNDS) startRound(room, number + 1, tools)
-  else if (number === config.NORMAL_ROUNDS) startVote(room, tools)
+  const { rounds } = room.settings
+  if (number < rounds) startRound(room, number + 1, tools)
+  else if (number === rounds) startVote(room, tools)
   else finishGame(room, tools)
 }
 
@@ -352,6 +345,7 @@ function finishGame(room: Room, tools: Tools): void {
     room.history,
     room.players.map((player) => player.id),
     room.hostId,
+    room.settings.rounds,
     tools.random,
   )
   room.awards = shared
@@ -388,9 +382,8 @@ function moveOnIfEveryoneIsReady(room: Room, tools: Tools): void {
 export function finishPhase(room: Room, tools: Tools): void {
   if (room.phase === 'question') startCalculating(room, tools)
   else if (room.phase === 'calculating') finishRound(room, tools)
-  else if (room.phase === 'reveal') goOn(room, tools)
   else if (room.phase === 'vote') finishVote(room, tools)
-  else if (room.phase === 'finalWager') startRound(room, config.FINAL_ROUND, tools)
+  else if (room.phase === 'finalWager') startRound(room, room.settings.rounds + 1, tools)
 }
 
 /** When the current countdown ends for the server, or null if there is none. */
@@ -403,14 +396,9 @@ export function dueAt(room: Room): number | null {
 /** Does whatever is due by now: ends a countdown, or replaces a host who left. */
 export function checkClock(room: Room, tools: Tools): void {
   const due = dueAt(room)
-  if (due !== null && tools.now() >= due) {
-    const isNobodyHere = room.players.every((player) => !player.connected)
-    // Don't play on without anyone. setConnected starts the countdown again.
-    if (room.phase === 'reveal' && isNobodyHere) room.deadline = null
-    else finishPhase(room, tools)
-  }
+  if (due !== null && tools.now() >= due) finishPhase(room, tools)
   const goneAt = hostGoneAt(room)
-  if (goneAt !== null && tools.now() >= goneAt) handOverHost(room, tools)
+  if (goneAt !== null && tools.now() >= goneAt) handOverHost(room)
 }
 
 // ---------- What players can do ----------
@@ -458,7 +446,6 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
       record.gotHostHelp = isRight && !wasRight && record.playerId !== room.hostId
       updateScores(room)
       heckleResults(room, false, tools.random)
-      startAutoNext(room, tools) // time to look at the change
       return
     }
 
@@ -470,13 +457,6 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
     case 'next':
       needHost()
       if (room.phase === 'reveal') goOn(room, tools)
-      return
-
-    case 'wait':
-      needHost()
-      if (room.phase !== 'reveal') return
-      room.isOnHold = true
-      room.deadline = null
       return
 
     case 'vote':
@@ -518,12 +498,13 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
 
 function changeSettings(room: Room, changes: Partial<Settings>, tools: Tools): void {
   const settings = room.settings
-  const { mode, trueFalse, answerSeconds, category, difficulty, winnerPicks, heckles, isPublic } = changes ?? {}
+  const { rounds, mode, trueFalse, answerSeconds, category, difficulty, winnerPicks, heckles, isPublic } = changes ?? {}
 
   if ((mode === 'typed' || mode === 'choice') && mode !== settings.mode) {
     settings.mode = mode
     settings.answerSeconds = mode === 'typed' ? config.DEFAULT_TYPED_SECONDS : config.DEFAULT_CHOICE_SECONDS
   }
+  if (rounds && config.ROUNDS_CHOICES.includes(rounds)) settings.rounds = rounds
   if (typeof trueFalse === 'boolean') settings.trueFalse = trueFalse
   if (answerSeconds && config.ANSWER_SECONDS_CHOICES.includes(answerSeconds)) settings.answerSeconds = answerSeconds
   if (typeof winnerPicks === 'boolean') settings.winnerPicks = winnerPicks

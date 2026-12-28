@@ -17,6 +17,7 @@ export type Question = {
 }
 
 export type Settings = {
+  rounds: number // questions before the final
   mode: 'typed' | 'choice'
   trueFalse: boolean
   answerSeconds: number
@@ -30,7 +31,7 @@ export type Settings = {
 export type Phase =
   | 'lobby'
   | 'question'
-  | 'calculating' // a few seconds of suspense, nobody knows the results yet
+  | 'calculating' // answers are closed, a few seconds of suspense before the results
   | 'reveal'
   | 'vote' // the group votes on the final question's difficulty
   | 'finalWager'
@@ -76,7 +77,7 @@ export type PlayerRecord = {
 export type Submission = { answer: string; wager: number | null; timeMs: number }
 
 export type Round = {
-  number: number // 1-11
+  number: number // from 1; the final comes after settings.rounds
   questionId: number // position in the questions list
   question: Question
   options: string[] | null // shuffled buttons, or null when the answer is typed
@@ -104,7 +105,6 @@ export type Room = {
   hostId: string | null
   hostTokens: string[] // everyone who has been host, the first one first
   deadline: number | null // when the current countdown ends
-  isOnHold: boolean // the host pressed Wait on these results
   gamesStarted: number
   round: Round | null
   history: PlayerRecord[][] // one list per finished question
@@ -147,7 +147,6 @@ export type RoomView = {
   questionCount: number // how many questions fit the settings
   players: PlayerView[]
   hostId: string | null
-  isOnHold: boolean
   gamesStarted: number
   youId: string
   timeLeftMs: number | null
@@ -195,7 +194,6 @@ export type Action =
   | { type: 'correct'; playerId: string; correct: boolean }
   | { type: 'skip' }
   | { type: 'next' }
-  | { type: 'wait' }
   | { type: 'vote'; difficulty: Difficulty }
   | { type: 'finalWager'; wager: number }
   | { type: 'pickCategory'; category: string }

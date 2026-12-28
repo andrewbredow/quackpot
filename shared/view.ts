@@ -2,16 +2,16 @@
 // the other players' answers are only added during the reveal, so a curious
 // player can't find them in the browser's developer tools.
 
-import { FINAL_ROUND } from './config.ts'
 import { heckleOnScreen, streakBadge } from './heckles.ts'
-import { countVotes, currentScore, isReady, pointsFor, wagersLeft } from './game.ts'
+import { countVotes, currentScore, isFinalRound, isReady, pointsFor, wagersLeft } from './game.ts'
 import type { PlayerView, Room, RoomView } from './types.ts'
 
 export function viewFor(room: Room, youId: string, now: number): RoomView {
   const { phase, round, final } = room
   const isReveal = phase === 'reveal'
-  const showQuestion = phase === 'question' || isReveal
-  const isFinal = phase === 'vote' || phase === 'finalWager' || ((showQuestion || phase === 'calculating') && round!.number === FINAL_ROUND)
+  // Still there during the suspense, but without anything about the result.
+  const showQuestion = phase === 'question' || phase === 'calculating' || isReveal
+  const isFinal = phase === 'vote' || phase === 'finalWager' || (showQuestion && isFinalRound(room, round!.number))
   const yourSubmission = showQuestion ? round!.submissions[youId] : undefined
 
   const scores = room.players.map((player) => currentScore(room, player.id))
@@ -35,12 +35,11 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
     questionCount: room.questionCount,
     players,
     hostId: room.hostId,
-    isOnHold: room.isOnHold,
     gamesStarted: room.gamesStarted,
     youId,
     // How long is left, not the time it ends: phone clocks can't be trusted.
     timeLeftMs: room.deadline === null || (phase === 'vote' && final!.isClosed) ? null : Math.max(0, room.deadline - now),
-    roundNumber: isFinal ? FINAL_ROUND : (round?.number ?? 0),
+    roundNumber: isFinal ? room.settings.rounds + 1 : (round?.number ?? 0),
     isFinal,
     question: showQuestion
       ? {

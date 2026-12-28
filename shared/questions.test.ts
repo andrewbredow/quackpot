@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import data from '../data/questions.json' with { type: 'json' }
-import { DEFAULT_SETTINGS, FAMILY, FAMILY_CATEGORIES } from './config.ts'
+import { DEFAULT_SETTINGS, ROUNDS_CHOICES, FAMILY, FAMILY_CATEGORIES } from './config.ts'
 import { lastNamesOf } from './lastNames.ts'
 import { isTypedAnswerRight } from './matching.ts'
 import { countQuestions, listCategories, needsChoices, pickQuestion } from './questions.ts'
@@ -64,6 +64,16 @@ test('typed games leave out questions that need their options', () => {
   expect(needsChoices(make('Which animal does not fly?'))).toBe(true)
   expect(needsChoices(make('What bird says quack?'))).toBe(false)
   expect(needsChoices(make('What bird says quack?', 'All of the above'))).toBe(true)
+})
+
+test('with mixed difficulty, every category lasts for the longest game', () => {
+  const needed = Math.max(...ROUNDS_CHOICES) + 1
+  for (const { name } of listCategories(questions)) {
+    for (const mode of ['typed', 'choice'] as const) {
+      const settings = { ...DEFAULT_SETTINGS, category: name, mode, trueFalse: false }
+      expect(countQuestions(questions, settings), `${name}, ${mode}`).toBeGreaterThanOrEqual(needed)
+    }
+  }
 })
 
 test('all settings have questions to ask', () => {

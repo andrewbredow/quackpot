@@ -1,6 +1,5 @@
 // Streak badges and heckles: who gets one, and which.
 
-import { NORMAL_ROUNDS } from './config.ts'
 import { humor, type HeckleGroup, type HeckleLine, type StreakBadge } from './humor.ts'
 import { pickRandom } from './questions.ts'
 import type { PlayerRecord, Room } from './types.ts'
@@ -54,17 +53,18 @@ export function pickCalculatingLine(state: HeckleState, random: () => number): v
 
 /** The most specific group that fits this player's result. */
 function groupFor(room: Room, records: PlayerRecord[], record: PlayerRecord): HeckleGroup | null {
-  const isFinal = room.round!.number > NORMAL_ROUNDS
+  const { rounds } = room.settings
+  const isFinal = room.round!.number > rounds
   // Someone whose phone is off didn't "miss" the question.
   const playing = records.filter((other) => other.connected || other.answered)
   const missed = playing.filter((other) => !other.correct)
 
-  // These are about the wagers 1 and 10, which mean something else in the final.
+  // These are about the lowest and highest wager, which the final doesn't have.
   if (record.correct) return record.wager === 1 && !isFinal ? 'rightWithLowestWager' : null
   if (playing.length >= 2 && missed.length === playing.length) return 'everybodyMissedIt'
   if (playing.length >= 3 && missed.length === 1) return 'onlyOneMissedIt'
   if (!record.answered) return 'ranOutOfTime'
-  if (record.wager === 10 && !isFinal) return 'wrongWithTopWager'
+  if (record.wager === rounds && !isFinal) return 'wrongWithTopWager'
   return 'wrong'
 }
 
@@ -83,11 +83,12 @@ export function heckleResults(room: Room, isNewRound: boolean, random: () => num
     const who = group === 'everybodyMissedIt' ? EVERYONE : record.playerId
     if (!state.isTurn[who] || state.lines[`${who} ${group}`]) continue
     const wasTyped = group === 'wrong' && room.round!.options === null
-    state.lines[`${who} ${group}`] = pickLine(
+    const line = pickLine(
       state,
       wasTyped ? [...humor.heckles.wrongTyped, ...humor.heckles.wrong] : humor.heckles[group],
       random,
     )
+    state.lines[`${who} ${group}`] = { ...line, text: line.text.replace('{wager}', String(record.wager)) }
   }
 }
 

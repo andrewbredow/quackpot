@@ -3,10 +3,9 @@
 import type { Settings } from './types.ts'
 
 export const MAX_PLAYERS = 20
-export const NORMAL_ROUNDS = 10
-export const FINAL_ROUND = NORMAL_ROUNDS + 1
+// How many questions a game can have, before the final.
+export const ROUNDS_CHOICES = [5, 10, 15]
 
-export const WAGERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 export const FINAL_WAGERS = [0, 10, 20]
 
 export const ANSWER_SECONDS_CHOICES = [15, 20, 30, 45, 60, 90]
@@ -19,9 +18,6 @@ export const FINAL_WAGER_SECONDS = 25
 export const CALCULATING_MS = 3000
 // Once everyone has voted, the votes stay on screen this long.
 export const VOTE_HOLD_MS = 2000
-// If the host doesn't go on after the results, the game does it by itself.
-export const AUTO_NEXT_MS = 60_000
-export const AUTO_NEXT_WARNING_SECONDS = 10 // from here on everyone sees the countdown
 
 // Phones send whatever is on screen when their own timer hits zero.
 // The server waits this much longer so those answers still arrive in time.
@@ -49,6 +45,7 @@ export const FAMILY = 'family'
 export const FAMILY_CATEGORIES = ['Animals', 'Geography', 'Cartoon & Animations', 'General Knowledge']
 
 export const DEFAULT_SETTINGS: Settings = {
+  rounds: 10,
   mode: 'typed',
   trueFalse: true,
   answerSeconds: DEFAULT_TYPED_SECONDS,
@@ -57,4 +54,9 @@ export const DEFAULT_SETTINGS: Settings = {
   winnerPicks: true,
   heckles: true, // a new room asks data/humor.json instead
   isPublic: true, // the access code already keeps strangers out
+}
+
+/** The wagers of a game: one for each question. */
+export function wagersFor(rounds: number): number[] {
+  return Array.from({ length: rounds }, (_, index) => index + 1)
 }

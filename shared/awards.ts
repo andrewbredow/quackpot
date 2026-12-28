@@ -4,7 +4,6 @@
 // Each award turns one player's game into a number ("strength"). The highest
 // strength wins it. Zero means the player doesn't qualify.
 
-import { FINAL_ROUND, NORMAL_ROUNDS } from './config.ts'
 import { humor, type AwardId } from './humor.ts'
 import { shuffle } from './questions.ts'
 import type { Award, PlayerRecord } from './types.ts'
@@ -139,10 +138,11 @@ function helpedByHost(id: string, mine: PlayerRecord[], hostId: string | null): 
   return { id: 'friendOfTheHost', playerId: id, strength: count, detail: `The host changed ${count} answers to right` }
 }
 
-/** Big wagers lost, small wagers won. */
-function badInvestor(id: string, normal: PlayerRecord[]): Claim | null {
-  const bigLosses = normal.filter((record) => !record.correct && record.wager >= 8)
-  const smallWins = normal.filter((record) => record.correct && record.wager <= 3)
+/** Big wagers lost, small wagers won: the top and bottom 30%, so 8-10 and 1-3 of ten. */
+function badInvestor(id: string, normal: PlayerRecord[], rounds: number): Claim | null {
+  const howMany = Math.ceil(rounds * 0.3)
+  const bigLosses = normal.filter((record) => !record.correct && record.wager > rounds - howMany)
+  const smallWins = normal.filter((record) => record.correct && record.wager <= howMany)
   if (bigLosses.length < 2 || smallWins.length < 2) return null
   const lost = bigLosses.reduce((sum, record) => sum + record.wager, 0)
   const won = smallWins.reduce((sum, record) => sum + record.wager, 0)
@@ -168,10 +168,11 @@ export function giveAwards(
   history: PlayerRecord[][],
   playerIds: string[],
   hostId: string | null,
+  rounds: number,
   random: () => number,
 ): { shared: Award[]; personal: Record<string, Award> } {
   const last = history[history.length - 1] ?? []
-  const finalRound = history[FINAL_ROUND - 1]
+  const finalRound = history[rounds]
   // Someone who joined after the last question has nothing to be judged on.
   const present = playerIds.filter((id) => last.some((record) => record.playerId === id))
   const finals = last.filter((record) => present.includes(record.playerId))
@@ -184,7 +185,7 @@ export function giveAwards(
   const claims: Claim[] = []
   for (const id of present) {
     const mine = history.flat().filter((record) => record.playerId === id)
-    const normal = history.slice(0, NORMAL_ROUNDS).flat().filter((record) => record.playerId === id)
+    const normal = history.slice(0, rounds).flat().filter((record) => record.playerId === id)
     const inFinal = finalRound?.find((record) => record.playerId === id)
     const scoreBefore = normal[normal.length - 1]?.score ?? 0
     const totalTime = mine.reduce((sum, record) => sum + record.timeMs, 0)
@@ -211,7 +212,7 @@ export function giveAwards(
       worstSpelling(id, mine),
       asleep(id, mine),
       helpedByHost(id, mine, hostId),
-      badInvestor(id, normal),
+      badInvestor(id, normal, rounds),
     ]
     claims.push(...others.filter((claim) => claim !== null))
   }

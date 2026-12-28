@@ -31,6 +31,8 @@ export const humor = data as unknown as Humor
 
 export const LONGEST_LINE = 60 // heckles and taglines
 export const LONGEST_NAME = 28 // badges and awards
+/** What the game fills in, and where. */
+const PLACEHOLDERS: Record<string, string> = { '{lead}': 'awards, lameDuck', '{wager}': 'heckles, wrongWithTopWager' }
 const LONGEST_EMOJI = 12 // some emoji are made of several characters
 
 /** Lists everything that's wrong with a joke file, naming each bad entry. */
@@ -41,9 +43,10 @@ export function findHumorMistakes(file: unknown): string[] {
   const checkText = (where: string, field: string, value: unknown, longest: number) => {
     if (typeof value !== 'string' || !value.trim()) return void mistakes.push(`${where}: "${field}" is missing or empty`)
     if (value.length > longest) mistakes.push(`${where}: "${value}" is ${value.length} characters, ${longest} is the most that fits`)
-    const placeholder = value.match(/\{.*?\}/)?.[0]
-    if (placeholder && !(placeholder === '{lead}' && where === 'awards, lameDuck')) {
-      mistakes.push(`${where}: ${placeholder} is not filled in here, only {lead} in the lameDuck award is`)
+    for (const placeholder of value.match(/\{.*?\}/g) ?? []) {
+      const place = PLACEHOLDERS[placeholder]
+      if (!place) mistakes.push(`${where}: the game doesn't know ${placeholder}, only ${Object.keys(PLACEHOLDERS).join(' and ')}`)
+      else if (!where.startsWith(place)) mistakes.push(`${where}: ${placeholder} is only filled in under "${place}"`)
     }
   }
   const checkEmoji = (where: string, value: unknown) => checkText(where, 'emoji', value, LONGEST_EMOJI)

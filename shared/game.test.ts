@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import * as config from './config.ts'
 import { DUCKS } from './ducks.ts'
-import { checkClock, createRoom, currentScore, handleAction, join, setConnected, wagersLeft, type Tools } from './game.ts'
+import { checkClock, createRoom, currentScore, handleAction, join, setConnected, upgradeRoom, wagersLeft, type Tools } from './game.ts'
 import type { Action, Difficulty, Player, Question, Room } from './types.ts'
 import { viewFor } from './view.ts'
 
@@ -191,7 +191,7 @@ describe('the host', () => {
     expect(room.round!.number).toBe(1)
     expect(room.round!.questionId).not.toBe(first)
     expect(score(ann)).toBe(0)
-    expect(wagersLeft(room, ann.id)).toEqual(config.WAGERS)
+    expect(wagersLeft(room, ann.id)).toEqual(config.wagersFor(10))
   })
 
   test('is replaced after being gone for a minute, but not sooner', () => {
@@ -484,80 +484,83 @@ describe('a host who comes back', () => {
   })
 })
 
-describe('when the host does not go on', () => {
-  const toReveal = () => {
+test('only the host moves the results on, however long it takes', () => {
+  act(ann, { type: 'start' })
+  timeOut()
+  expect(room.deadline).toBeNull()
+  time += 24 * 60 * 60_000
+  checkClock(room, tools)
+  expect(room.phase).toBe('reveal')
+  expect(() => act(bob, { type: 'next' })).toThrow('Only the host')
+  act(ann, { type: 'next' })
+  expect(room.round!.number).toBe(2)
+})
+
+describe('the number of questions', () => {
+  for (const rounds of [5, 10, 15]) {
+    test(`${rounds}: as many wagers, then the final`, () => {
+      act(ann, { type: 'settings', settings: { rounds } })
+      act(ann, { type: 'start' })
+      for (let number = 1; number <= rounds; number++) {
+        expect(room.round!.number).toBe(number)
+        expect(wagersLeft(room, ann.id)).toHaveLength(rounds - number + 1)
+        expect(viewFor(room, ann.id, time).isFinal).toBe(false)
+        for (const player of [ann, bob, cat]) answer(player, player === ann, number)
+        act(ann, { type: 'next' })
+      }
+      expect(score(ann)).toBe((rounds * (rounds + 1)) / 2)
+      expect(room.phase).toBe('vote')
+      timeOut()
+      act(ann, { type: 'finalWager', wager: 20 })
+      timeOut()
+      expect(viewFor(room, ann.id, time)).toMatchObject({ isFinal: true, roundNumber: rounds + 1, yourWager: 20 })
+      answer(ann, false, null)
+      timeOut()
+      expect(score(ann)).toBe(Math.max(0, (rounds * (rounds + 1)) / 2 - 20))
+      act(ann, { type: 'next' })
+      expect(room.phase).toBe('awards')
+      expect(room.askedThisGame).toHaveLength(rounds + 1)
+    })
+  }
+
+  test('is ten unless the host changes it, and only to a number we offer', () => {
+    expect(room.settings.rounds).toBe(10)
+    for (const rounds of [0, 7, 1000, -5]) act(ann, { type: 'settings', settings: { rounds } })
+    expect(room.settings.rounds).toBe(10)
+  })
+
+  test('a late joiner has a wager for every question, and skips only the lowest', () => {
+    act(ann, { type: 'settings', settings: { rounds: 15 } })
     act(ann, { type: 'start' })
     timeOut()
-    expect(room.phase).toBe('reveal')
-  }
-  const wait = (ms: number) => {
-    time += ms
-    checkClock(room, tools)
-  }
-
-  test('the game does it by itself after a minute, not sooner', () => {
-    toReveal()
-    wait(config.AUTO_NEXT_MS - 1)
-    expect(room.phase).toBe('reveal')
-    wait(1)
-    expect(room.phase).toBe('question')
-    expect(room.round!.number).toBe(2)
-  })
-
-  test('Wait stops that, but only for these results', () => {
-    toReveal()
-    expect(() => act(bob, { type: 'wait' })).toThrow('Only the host')
-    act(ann, { type: 'wait' })
-    wait(10 * config.AUTO_NEXT_MS)
-    expect(room.phase).toBe('reveal')
     act(ann, { type: 'next' })
+    const dan = join(room, 'token-dan', 'Dan', false, tools)
+    expect(wagersLeft(room, dan.id)).toEqual(config.wagersFor(15))
     timeOut()
-    expect(room.isOnHold).toBe(false)
-    wait(config.AUTO_NEXT_MS)
-    expect(room.round!.number).toBe(3)
+    expect(wagersLeft(room, dan.id)).toEqual(config.wagersFor(15).slice(1))
   })
 
-  test('changing a result starts the minute again', () => {
-    toReveal()
-    wait(config.AUTO_NEXT_MS - 5000)
-    act(ann, { type: 'correct', playerId: bob.id, correct: true })
-    wait(config.AUTO_NEXT_MS - 1)
-    expect(room.phase).toBe('reveal')
-    wait(1)
-    expect(room.phase).toBe('question')
+  test('the winner picking a category keeps it', () => {
+    act(ann, { type: 'settings', settings: { rounds: 5 } })
+    act(ann, { type: 'start' })
+    for (let number = 1; number <= 5; number++) {
+      for (const player of [ann, bob, cat]) answer(player, player === ann, number)
+      act(ann, { type: 'next' })
+    }
+    timeOut()
+    timeOut()
+    timeOut()
+    act(ann, { type: 'next' })
+    act(ann, { type: 'pickCategory', category: 'Music' })
+    expect(room.settings).toMatchObject({ rounds: 5, category: 'Music' })
   })
+})
 
-  test('a new host is not stuck with the old one having pressed Wait', () => {
-    toReveal()
-    act(ann, { type: 'wait' })
-    act(ann, { type: 'leave' })
-    expect(room.isOnHold).toBe(false)
-    wait(config.AUTO_NEXT_MS)
-    expect(room.phase).toBe('question')
-  })
-
-  test('nothing happens while nobody is there', () => {
-    toReveal()
-    for (const player of [ann, bob, cat]) setConnected(room, player.id, false, tools)
-    wait(20 * config.AUTO_NEXT_MS)
-    expect(room.phase).toBe('reveal')
-    join(room, 'token-bob', 'Bob', false, tools)
-    wait(0) // Ann is long gone, so Bob becomes the host and gets his own minute
-    expect(room.hostId).toBe(bob.id)
-    wait(config.AUTO_NEXT_MS - 1)
-    expect(room.phase).toBe('reveal')
-    wait(1)
-    expect(room.phase).toBe('question')
-  })
-
-  test('it reaches the awards alone, and never starts a new game', () => {
-    toReveal()
-    for (let i = 0; i < 100; i++) wait(config.AUTO_NEXT_MS + config.GRACE_MS)
-    expect(room.phase).toBe('awards')
-    act(ann, { type: 'toLobby' })
-    for (let i = 0; i < 100; i++) wait(config.AUTO_NEXT_MS + config.GRACE_MS)
-    expect(room.phase).toBe('lobby')
-  })
+test('a room whose results used to go on by themselves now waits', () => {
+  act(ann, { type: 'start' })
+  timeOut()
+  room.deadline = time + 60_000
+  expect(upgradeRoom(room, tools).deadline).toBeNull()
 })
 
 describe('the suspense before the results', () => {
@@ -568,7 +571,7 @@ describe('the suspense before the results', () => {
   }
   const secretsIn = (player: Player) => {
     const view = viewFor(room, player.id, time)
-    return [view.correctAnswer, view.results, view.question, view.yourBadge].filter((value) => value !== null)
+    return [view.correctAnswer, view.results, view.yourBadge].filter((value) => value !== null)
   }
 
   test('lasts three seconds after the last answer, and gives nothing away', () => {
@@ -577,6 +580,8 @@ describe('the suspense before the results', () => {
     answerAll()
     expect(room.phase).toBe('calculating')
     expect(secretsIn(bob)).toEqual([])
+    // The question and Bob's own answer stay on his screen.
+    expect(viewFor(room, bob.id, time)).toMatchObject({ yourAnswer: 'Nonsense', yourWager: 5, question: { text: room.round!.question.text } })
     expect(JSON.stringify(viewFor(room, bob.id, time))).not.toContain(rightAnswer())
     expect(viewFor(room, bob.id, time).players.map((player) => player.score)).toEqual([0, 0, 0])
     expect(viewFor(room, bob.id, time).heckle).toBeTruthy() // the line shows with heckles off too

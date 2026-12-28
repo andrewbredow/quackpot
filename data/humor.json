@@ -4,7 +4,8 @@
     "To add a line, copy one in the same list and keep the comma between lines. To remove one, delete it.",
     "Leave the id, streak and rule values alone unless the code changes too.",
     "The calculating lines show while the answers are checked, also with heckles off.",
-    "{lead} is replaced with the size of the lead that was lost.",
+    "{lead} is replaced with the size of the lead that was lost. It only works in lameDuck.",
+    "{wager} is replaced with the points that were bet. It only works in wrongWithTopWager.",
     "House rule: mock the play, never the person. Kids, grandparents and coworkers all play."
   ],
   "heckleSettings": { "onByDefault": true, "showAboutOneIn": 3 },
@@ -37,7 +38,7 @@
     { "id": "insideJob", "emoji": "🕵", "name": "Inside Job", "tagline": "No further questions.", "rule": "The host wins. Shown as an extra next to Top Duck" },
     { "id": "decoy", "emoji": "🪵", "name": "Decoy", "tagline": "Looks like a player. Floats like a player.", "rule": "Most unanswered questions while connected, at least 3" },
     { "id": "friendOfTheHost", "emoji": "🤝", "name": "Friend of the Host", "tagline": "It's who you know.", "rule": "Most answers the host changed to right, at least 2. Never the host" },
-    { "id": "financialAdviser", "emoji": "💸", "name": "Financial Adviser", "tagline": "Please do not manage anyone's money.", "rule": "At least two wagers of 8 to 10 lost and two wagers of 1 to 3 won" },
+    { "id": "financialAdviser", "emoji": "💸", "name": "Financial Adviser", "tagline": "Please do not manage anyone's money.", "rule": "At least two wagers from the top 30% lost (8 to 10 of ten) and two from the bottom 30% won (1 to 3 of ten)" },
     { "id": "gooseEgg", "emoji": "🥚", "name": "Goose Egg", "tagline": "It was a bold plan. It was not a good plan.", "rule": "Bet 20 on the final and lost" },
     { "id": "silverDuck", "emoji": "🥈", "name": "Silver Duck", "tagline": "The best of everyone who lost.", "rule": "Second place, with 4 or more players" },
     { "id": "participationDuck", "emoji": "🎗", "name": "Participation Duck", "tagline": "You were here. Our records confirm it.", "rule": "Anyone left without another award" }
@@ -64,9 +65,9 @@
       { "emoji": "🦆", "text": "Even the duck knew that one." }
     ],
     "wrongWithTopWager": [
-      { "emoji": "🔥", "text": "Ten points. On that." },
-      { "emoji": "👋", "text": "Say goodbye to your 10." },
-      { "emoji": "🧠", "text": "You saved your 10 for this. Interesting." }
+      { "emoji": "🔥", "text": "{wager} points. On that." },
+      { "emoji": "👋", "text": "Say goodbye to your {wager}." },
+      { "emoji": "🧠", "text": "You saved your {wager} for this. Interesting." }
     ],
     "rightWithLowestWager": [
       { "emoji": "🪙", "text": "Correct! Enjoy your point." },

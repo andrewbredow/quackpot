@@ -31,7 +31,7 @@ function winnerOf(id: AwardId, history: PlayerRecord[][]): string | undefined {
   const players = [...new Set(history.flat().map((record) => record.playerId))]
   const counts = new Map<string, number>()
   for (let i = 0; i < 400; i++) {
-    for (const award of giveAwards(history, players, null, Math.random).shared) {
+    for (const award of giveAwards(history, players, null, 10, Math.random).shared) {
       if (award.id === id) counts.set(award.playerIds.join(), (counts.get(award.playerIds.join()) ?? 0) + 1)
     }
   }
@@ -93,7 +93,7 @@ test('a big game: 4 shared awards for 4 different ducks, and one for every playe
   for (let game = 0; game < 50; game++) {
     const rounds = Array.from({ length: 11 }, (_, round): Play[] =>
       players.map((id) => [id, Math.random() < 0.5, round + 1, Math.random() * 30000]))
-    const { shared, personal } = giveAwards(play(rounds, ['A', 'B', 'C', 'D', 'E']), players, null, Math.random)
+    const { shared, personal } = giveAwards(play(rounds, ['A', 'B', 'C', 'D', 'E']), players, null, 10, Math.random)
     expect(shared).toHaveLength(4)
     const holders = shared.flatMap((award) => award.playerIds)
     expect(new Set(holders).size).toBe(holders.length)
@@ -102,7 +102,7 @@ test('a big game: 4 shared awards for 4 different ducks, and one for every playe
 })
 
 test('someone who joined after the last question gets no award', () => {
-  const { personal } = giveAwards(play([[['a', true, 5], ['b', false, 5]]]), ['a', 'b', 'late'], null, Math.random)
+  const { personal } = giveAwards(play([[['a', true, 5], ['b', false, 5]]]), ['a', 'b', 'late'], null, 10, Math.random)
   expect(personal.late).toBeUndefined()
 })
 
@@ -112,9 +112,9 @@ test('ordinal', () => {
 
 // ---------- The newer awards ----------
 
-const personalAwards = (history: PlayerRecord[][], hostId: string | null = null) => {
+const personalAwards = (history: PlayerRecord[][], hostId: string | null = null, rounds = 10) => {
   const players = [...new Set(history.flat().map((record) => record.playerId))]
-  return giveAwards(history, players, hostId, Math.random)
+  return giveAwards(history, players, hostId, rounds, Math.random)
 }
 
 /** Ten rounds where only `win` scores much, plus a final you describe. */
@@ -217,5 +217,31 @@ test('participation duck is for a player with nothing else', () => {
   for (const [id, award] of Object.entries(personal)) {
     const isSharedByOther = shared.some((other) => other.id === award.id && !other.playerIds.includes(id))
     expect(isSharedByOther, `${id} has someone else's award`).toBe(false)
+  }
+})
+
+test('financial adviser scales with the number of questions', () => {
+  const wins = (rounds: number, bigs: number[], smalls: number[]) => {
+    const history = play([
+      ...bigs.map((wager): Play[] => [['win', true, rounds], ['adv', false, wager], ['b', false, 3]]),
+      ...smalls.map((wager): Play[] => [['win', true, rounds], ['adv', true, wager], ['b', false, 3]]),
+    ])
+    const all = Array.from({ length: 200 }, () => personalAwards(history, null, rounds).shared).flat()
+    return all.some((award) => award.id === 'financialAdviser')
+  }
+  expect(wins(15, [11, 15], [1, 5])).toBe(true) // the top five and the bottom five
+  expect(wins(15, [10, 15], [1, 5])).toBe(false)
+  expect(wins(15, [11, 15], [1, 6])).toBe(false)
+  expect(wins(5, [4, 5], [1, 2])).toBe(true)
+  expect(wins(5, [3, 5], [1, 2])).toBe(false)
+})
+
+test('the final is found after five or fifteen questions too', () => {
+  for (const rounds of [5, 15]) {
+    const normal = Array.from({ length: rounds }, (_, index): Play[] => [['win', true, index + 1], ['chick', false, index + 1], ['c', false, 1]])
+    const history = play([...normal, [['win', true, 20], ['chick', false, 0], ['c', false, 20]]])
+    const ids = Array.from({ length: 200 }, () => personalAwards(history, null, rounds).shared).flat()
+    expect(ids.find((award) => award.id === 'chicken')?.playerIds).toEqual(['chick'])
+    expect(ids.find((award) => award.id === 'gooseEgg')?.playerIds).toEqual(['c'])
   }
 })

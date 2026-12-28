@@ -30,7 +30,9 @@ describe('a mistake is explained by naming the entry', () => {
   test('an empty group, two badges for one streak, a placeholder in the wrong place', () => {
     expect(broken((file) => (file.heckles.hostSkipped = []))).toBe('heckles, hostSkipped: needs a list with at least one entry')
     expect(broken((file) => (file.streakBadges.right[1].streak = 3))).toContain('already a badge for a streak of 3')
-    expect(broken((file) => (file.heckles.wrong[0].text = 'You lost {lead}.'))).toContain('heckles, wrong, number 1: {lead}')
+    expect(broken((file) => (file.heckles.wrong[0].text = 'You lost {lead}.'))).toContain('heckles, wrong, number 1: {lead} is only filled in under')
+    expect(broken((file) => (file.heckles.wrong[0].text = 'Bye, {wager}.'))).toContain('{wager} is only filled in under "heckles, wrongWithTopWager"')
+    expect(broken((file) => (file.heckles.wrong[0].text = 'Hi {name}.'))).toContain("the game doesn't know {name}")
   })
   test('a file with nothing in it', () => {
     expect(findHumorMistakes({}).length).toBeGreaterThan(5)
