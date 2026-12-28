@@ -2,6 +2,7 @@
 
 import type { HeckleState } from './heckles.ts'
 import type { AwardId, HeckleLine, StreakBadge } from './humor.ts'
+import type { Reaction, ReactionCounts } from './reactions.ts'
 
 export type Difficulty = 'easy' | 'medium' | 'hard'
 export const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard']
@@ -175,6 +176,8 @@ export type RoomView = {
   yourWagersLeft: number[]
   // Everyone's answers so far, but only for players who can't answer any more:
   answers: AnswerRow[] | null
+  hasRemarkSpace: boolean
+  remark: HeckleLine | null // about those answers
   // Only during the reveal:
   correctAnswer: string | null
   results: ResultView[] | null
@@ -215,11 +218,19 @@ export type Action =
   | { type: 'leave' }
 
 export type JoinMessage = { type: 'join'; token: string; name: string; photo: string | null }
-export type ClientMessage = JoinMessage | Action
+/** Heckling an answer. Not an Action: it changes nothing in the room. */
+export type ReactMessage = { type: 'react'; answerId: string; reaction: Reaction | null }
+export type ClientMessage = JoinMessage | ReactMessage | Action
 
 export type ServerMessage =
   | { type: 'room'; room: RoomView }
   | { type: 'photo'; playerId: string; photo: string }
+  | {
+      type: 'reactions'
+      counts: ReactionCounts
+      yours: Record<string, Reaction>
+      heard: Reaction | null // someone just heckled this player's own answer
+    }
   | { type: 'error'; message: string }
 
 /** Why the server hung up, as WebSocket close codes. The phone does not reconnect after these. */

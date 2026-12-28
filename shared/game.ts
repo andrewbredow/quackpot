@@ -5,7 +5,7 @@
 import { giveAwards } from './awards.ts'
 import * as config from './config.ts'
 import { DUCKS } from './ducks.ts'
-import { heckleLobby, heckleResults, heckleSkip, noHeckles, pickCalculatingLine } from './heckles.ts'
+import { heckleLobby, heckleResults, heckleSkip, noHeckles, pickCalculatingLine, startRemarks, updateRemark } from './heckles.ts'
 import { humor } from './humor.ts'
 import { countTypos } from './matching.ts'
 import { difficultyOf, isEveryday, mixFor } from './ratings.ts'
@@ -60,6 +60,7 @@ export function upgradeRoom(saved: Room, tools: Tools): Room {
     deadline: saved.phase === 'reveal' ? null : saved.deadline,
     hostTokens: saved.hostTokens ?? (hostToken ? [hostToken] : []),
     settings: { ...fresh.settings, ...saved.settings },
+    heckles: { ...fresh.heckles, ...saved.heckles },
   }
 }
 
@@ -220,6 +221,7 @@ function startRound(room: Room, number: number, tools: Tools): void {
 
   room.askedThisGame.push(questionId)
   room.heckles.skipped = null
+  startRemarks(room.heckles, tools.random)
   room.phase = 'question'
   room.round = {
     number,
@@ -451,6 +453,7 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
       const wager = wagersLeft(room, playerId).find((value) => value === action.wager) ?? null
       const timeMs = Math.min(tools.now() - startedAt, room.settings.answerSeconds * 1000)
       room.round!.submissions[playerId] = { answer, wager, timeMs }
+      updateRemark(room, tools.random)
       moveOnIfEveryoneIsReady(room, tools)
       return
     }

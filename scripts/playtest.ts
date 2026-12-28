@@ -38,8 +38,9 @@ const testRatings: Ratings = Object.fromEntries(
     return [question.text, { typed, choice: question.kind === 'truefalse' ? typed : DIFFICULTIES[(index + 1) % 3] }]
   }),
 )
-const ratingsFile = `${root}.cloudflare/test-ratings.json`
-mkdirSync(`${root}.cloudflare`, { recursive: true })
+// Not in .cloudflare, because the server refuses to read files from there.
+const ratingsFile = `${root}node_modules/.test-ratings/ratings.json`
+mkdirSync(`${root}node_modules/.test-ratings`, { recursive: true })
 writeFileSync(ratingsFile, JSON.stringify(testRatings))
 
 const testServer = await getTestServer(process.argv[2], ratingsFile)
@@ -337,17 +338,28 @@ async function typedGame(all: Player[]) {
   const tonesBefore = await cat.quackTones()
   await answer(cat, false, 3)
   for (const player of all.slice(3, -1)) await answer(player, true, 3)
+  // Ann heckles Bob's answer: he hears it, and everyone who has answered sees it.
+  const heard = await cat.quackTones()
+  await ann.page.locator('.answer-button').first().click()
+  await ann.page.getByRole('button', { name: 'Quack', exact: true }).click()
+  await cat.page.locator('.answer-counts', { hasText: '1' }).waitFor()
+  await look('heckled', [ann, cat])
+  assert((await cat.quackTones()) > heard, 'Cat gave the same answer as Bob, and hears the heckle')
+  assert.equal(await dot.page.locator('.answer-counts > *').count(), 1, 'Dot sees it too')
+  assert.equal(await all.at(-1)!.page.locator('.answer-row').count(), 0, 'someone who is still thinking sees nothing')
+  await ann.page.locator('.answer-button').first().click()
   const before = await whereThingsAre(ann)
   await answer(all.at(-1)!, true, 3)
   await Promise.all(all.map((player) => player.page.locator('.calculating').waitFor()))
-  await look('calculating', [ann, bob])
+  // Measured first: the suspense only lasts three seconds.
   assert.equal(JSON.stringify(await whereThingsAre(ann)), JSON.stringify(before), 'nothing moves during the suspense')
+  await look('calculating', [ann])
 
   await Promise.all(all.map((player) => player.see('Scores')))
   await bob.see('Quack!')
   await look('reveal', all)
   assert((await cat.quackTones()) > tonesBefore, 'a wrong answer quacks')
-  assert.equal(await ann.quackTones(), 0, 'a right answer does not')
+  assert.equal(await ann.quackTones(), 1, 'a right answer does not: Ann only heard their own heckle')
   assert.equal(await scoreOf(ann, 'Bob'), 0)
 
   // The host changes a result.

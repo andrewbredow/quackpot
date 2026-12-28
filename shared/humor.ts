@@ -15,6 +15,10 @@ export const HECKLE_GROUPS = [
 ] as const
 export type HeckleGroup = (typeof HECKLE_GROUPS)[number]
 
+/** What the answers so far have in common. */
+export const REMARK_SITUATIONS = ['severalAgree', 'everyoneDiffers', 'oneStandsAlone'] as const
+export type RemarkSituation = (typeof REMARK_SITUATIONS)[number]
+
 export type HeckleLine = { emoji: string; text: string }
 export type StreakBadge = { streak: number; emoji: string; name: string }
 export type AwardText = { id: AwardId; emoji: string; name: string; tagline: string; rule: string }
@@ -24,6 +28,7 @@ export type Humor = {
   streakBadges: { right: StreakBadge[]; wrong: StreakBadge[] }
   awards: AwardText[]
   calculating: HeckleLine[] // always shown, also with heckles off
+  answerRemarks: Record<RemarkSituation, HeckleLine[]>
   heckles: Record<HeckleGroup, HeckleLine[]>
 }
 
@@ -32,13 +37,13 @@ export const humor = data as unknown as Humor
 export const LONGEST_LINE = 60 // heckles and taglines
 export const LONGEST_NAME = 28 // badges and awards
 /** What the game fills in, and where. */
-const PLACEHOLDERS: Record<string, string> = { '{lead}': 'awards, lameDuck', '{wager}': 'heckles, wrongWithTopWager' }
+const PLACEHOLDERS: Record<string, string> = { '{lead}': 'awards, lameDuck', '{wager}': 'heckles, wrongWithTopWager', '{count}': 'answerRemarks, severalAgree' }
 const LONGEST_EMOJI = 12 // some emoji are made of several characters
 
 /** Lists everything that's wrong with a joke file, naming each bad entry. */
 export function findHumorMistakes(file: unknown): string[] {
   const mistakes: string[] = []
-  const { heckleSettings, streakBadges, awards, calculating, heckles } = (file ?? {}) as Partial<Record<string, any>>
+  const { heckleSettings, streakBadges, awards, calculating, answerRemarks, heckles } = (file ?? {}) as Partial<Record<string, any>>
 
   const checkText = (where: string, field: string, value: unknown, longest: number) => {
     if (typeof value !== 'string' || !value.trim()) return void mistakes.push(`${where}: "${field}" is missing or empty`)
@@ -93,6 +98,7 @@ export function findHumorMistakes(file: unknown): string[] {
     })
   }
   checkLines('calculating', calculating)
+  for (const situation of REMARK_SITUATIONS) checkLines(`answerRemarks, ${situation}`, answerRemarks?.[situation])
   for (const group of HECKLE_GROUPS) checkLines(`heckles, ${group}`, heckles?.[group])
   for (const group of Object.keys(heckles ?? {})) {
     if (!HECKLE_GROUPS.includes(group as HeckleGroup)) mistakes.push(`heckles, ${group}: the game never uses this group`)

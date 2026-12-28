@@ -6,8 +6,8 @@
 // one, like npm run simulate -- http://localhost:5173).
 //
 // It keeps its own score to compare with the server's, drops one phone in the
-// middle, checks that no answer reaches a phone before the reveal, and that
-// rooms disappear once nobody is in them.
+// middle, checks that no answer reaches a phone that can still answer, that
+// heckles don't say who sent them, and that rooms disappear once nobody is in them.
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -30,6 +30,7 @@ class Phone {
   socket!: WebSocket
   room: RoomView | null = null
   photosReceived = new Set<string>()
+  reactions: Extract<ServerMessage, { type: 'reactions' }>[] = []
   expectedScore = 0
   readonly name: string
   readonly token: string
@@ -58,6 +59,10 @@ class Phone {
     if (data === 'pong') return
     const message: ServerMessage = JSON.parse(data)
     if (message.type === 'error') throw new Error(`${this.name} got an error: ${message.message}`)
+    if (message.type === 'reactions') {
+      assert.deepEqual(Object.keys(message).sort(), ['counts', 'heard', 'type', 'yours'], 'nothing about who heckled')
+      this.reactions.push(message)
+    }
     if (message.type === 'photo') this.photosReceived.add(message.playerId)
     if (message.type === 'room') {
       checkForLeaks(message.room, data)
@@ -123,6 +128,32 @@ function answerQuestion(phone: Phone, isRight: boolean, wager: number | null) {
   phone.send({ type: 'answer', answer: isRight ? question.answer : wrongAnswer, wager })
 }
 
+/** Three phones have answered, the rest are thinking. */
+async function heckleEachOther([author, heckler, third, thinking]: Phone[]) {
+  const last = (phone: Phone) => phone.reactions.at(-1)
+  const id = author.you.id
+  for (const phone of [author, heckler, third]) phone.reactions = []
+  thinking.reactions = []
+
+  heckler.send({ type: 'react', answerId: id, reaction: 'quack' })
+  await waitUntil(() => [author, heckler, third].every((phone) => last(phone)?.counts[id]?.[0] === 1), 'the heckle to arrive')
+  assert.equal(last(author)!.heard, 'quack', 'the author hears it')
+  assert.deepEqual([last(third)!.heard, last(third)!.yours], [null, {}], 'a third player only sees the count')
+  assert.deepEqual(last(heckler)!.yours, { [id]: 'quack' })
+
+  // A thinking phone can't heckle, and nobody can heckle themselves.
+  thinking.send({ type: 'react', answerId: id, reaction: 'ha' })
+  author.send({ type: 'react', answerId: id, reaction: 'bold' })
+  heckler.send({ type: 'react', answerId: id, reaction: 'ha' })
+  await waitUntil(() => last(third)?.counts[id]?.[2] === 1, 'the other heckle to arrive')
+  assert.deepEqual(last(third)!.counts, { [id]: [0, 0, 1, 0] }, 'the second replaces the first')
+  heckler.send({ type: 'react', answerId: id, reaction: null })
+  await waitUntil(() => Object.keys(last(third)!.counts).length === 0, 'the heckle to be taken back')
+  heckler.send({ type: 'react', answerId: id, reaction: 'bold' })
+  await waitUntil(() => last(third)?.counts[id]?.[3] === 1, 'the last heckle')
+  assert.equal(thinking.reactions.length, 0, 'someone who can still answer hears nothing')
+}
+
 async function playGame(mode: 'typed' | 'choice', rounds: number) {
   const finalRound = rounds + 1
   const response = await fetch(`${server}/api/rooms`, { method: 'POST' })
@@ -155,12 +186,20 @@ async function playGame(mode: 'typed' | 'choice', rounds: number) {
       console.log(`  round 5: ${dropped.name} dropped out and came back with ${scoreBefore} points`)
     }
 
-    for (const phone of phones) {
-      const isRight = Math.random() < 0.55
+    for (const [index, phone] of phones.entries()) {
+      const isRight = index === 0 ? true : index < 3 ? false : Math.random() < 0.55
       const wagers = phone.room!.yourWagersLeft
       const wager = wagers[Math.floor(Math.random() * wagers.length)]
       if (isRight) phone.expectedScore += wager
       answerQuestion(phone, isRight, wager)
+      if (index === 2 && round <= 2) {
+        await waitUntil(() => phones.slice(0, 3).every((phone) => phone.room!.answers?.length === 2), 'three answers')
+        await heckleEachOther([phones[0], phones[1], phones[2], phones[3]])
+      }
+      if (index === 3 && round === 1) {
+        await waitUntil(() => phone.reactions.length > 0, 'the earlier heckles')
+        assert.deepEqual(phone.reactions[0], { type: 'reactions', counts: { [phones[0].you.id]: [0, 0, 0, 1] }, yours: {}, heard: null })
+      }
     }
     await everyone(phones, 'reveal', round)
     assert(host.room!.correctAnswer)

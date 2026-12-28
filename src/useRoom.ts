@@ -5,7 +5,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { PING_MS } from '../shared/config.ts'
 import { CLOSE } from '../shared/types.ts'
-import type { Action, JoinMessage, RoomView, ServerMessage } from '../shared/types.ts'
+import type { Reaction, ReactionCounts } from '../shared/reactions.ts'
+import type { Action, ClientMessage, JoinMessage, RoomView, ServerMessage } from '../shared/types.ts'
 import { getToken, load } from './storage.ts'
 
 const PONG_TIMEOUT_MS = 4000
@@ -18,6 +19,10 @@ const GOODBYES: Record<number, string> = {
   [CLOSE.left]: '',
 }
 
+/** Heckles on the answers to the current question. */
+export type Reactions = { counts: ReactionCounts; yours: Record<string, Reaction> }
+const NO_REACTIONS: Reactions = { counts: {}, yours: {} }
+
 export type RoomConnection = {
   room: RoomView | null
   /** When the current countdown ends, on this phone's own clock. */
@@ -27,7 +32,9 @@ export type RoomConnection = {
   /** Set when we're out of the room for good. Empty text means the player chose to leave. */
   goodbye: string | null
   error: string | null
+  reactions: Reactions
   send: (action: Action) => void
+  react: (answerId: string, reaction: Reaction | null) => void
 }
 
 export function useRoom(code: string): RoomConnection {
@@ -37,6 +44,7 @@ export function useRoom(code: string): RoomConnection {
   const [isConnected, setIsConnected] = useState(false)
   const [goodbye, setGoodbye] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [reactions, setReactions] = useState(NO_REACTIONS)
   const socketRef = useRef<WebSocket | null>(null)
 
   useEffect(() => {
@@ -45,6 +53,7 @@ export function useRoom(code: string): RoomConnection {
     let failures = 0
     let reconnectTimer = 0
     let pongTimer = 0
+    let questionText: string | undefined
 
     function connect() {
       const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
@@ -63,6 +72,8 @@ export function useRoom(code: string): RoomConnection {
         if (message.type === 'room') {
           failures = 0
           setRoom(message.room)
+          if (message.room.question?.text !== questionText) setReactions(NO_REACTIONS) // a new question
+          questionText = message.room.question?.text
           const { timeLeftMs } = message.room
           const newEnd = timeLeftMs === null ? null : performance.now() + timeLeftMs
           // Messages take a little more or less time to arrive. Don't let the
@@ -72,6 +83,8 @@ export function useRoom(code: string): RoomConnection {
           setError(null)
         } else if (message.type === 'photo') {
           setPhotos((photos) => ({ ...photos, [message.playerId]: message.photo }))
+        } else if (message.type === 'reactions') {
+          setReactions({ counts: message.counts, yours: message.yours })
         } else {
           setError(message.message)
         }
@@ -132,9 +145,10 @@ export function useRoom(code: string): RoomConnection {
     }
   }, [code])
 
-  function send(action: Action) {
-    if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify(action))
+  function sendMessage(message: ClientMessage) {
+    if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify(message))
   }
+  const react = (answerId: string, reaction: Reaction | null) => sendMessage({ type: 'react', answerId, reaction })
 
-  return { room, endsAt, photos, isConnected, goodbye, error, send }
+  return { room, endsAt, photos, isConnected, goodbye, error, reactions, send: sendMessage, react }
 }

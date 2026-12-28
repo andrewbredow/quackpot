@@ -5,6 +5,7 @@
     "Leave the id, streak and rule values alone unless the code changes too.",
     "The calculating lines show while the answers are checked, also with heckles off.",
     "The rightWithZeroBet lines always show, instead of \"0 points\", unless heckles are off.",
+    "The answerRemarks show above everyone's answers now and then. {count} is replaced with a number, only in severalAgree.",
     "{lead} is replaced with the size of the lead that was lost. It only works in lameDuck.",
     "{wager} is replaced with the points that were bet. It only works in wrongWithTopWager.",
     "House rule: mock the play, never the person. Kids, grandparents and coworkers all play."
@@ -52,6 +53,25 @@
     { "emoji": "🌊", "text": "Paddling furiously under the surface..." },
     { "emoji": "🧮", "text": "Quacking the numbers..." }
   ],
+  "answerRemarks": {
+    "severalAgree": [
+      { "emoji": "🤝", "text": "{count} of you agree. That proves nothing." },
+      { "emoji": "🕵", "text": "{count} identical answers. Purely a coincidence." },
+      { "emoji": "🐑", "text": "{count} of you agree. Ducks do like to follow." },
+      { "emoji": "📋", "text": "{count} the same. Eyes on your own pond, please." }
+    ],
+    "everyoneDiffers": [
+      { "emoji": "🎨", "text": "No two answers alike. How creative." },
+      { "emoji": "🗺", "text": "Everyone went their own way. This is going great." },
+      { "emoji": "🎰", "text": "All different. At most one of these is right." },
+      { "emoji": "🪽", "text": "All different. We appreciate you winging it." }
+    ],
+    "oneStandsAlone": [
+      { "emoji": "🏝", "text": "One answer is standing all by itself. Very brave." },
+      { "emoji": "📭", "text": "One answer clearly didn't get the memo." },
+      { "emoji": "🐧", "text": "All in agreement. Well, nearly." }
+    ]
+  },
   "heckles": {
     "wrongTyped": [
       { "emoji": "⌨", "text": "That's certainly a thing you typed." },

@@ -8,7 +8,7 @@ import { DIFFICULTY_LABELS } from '../labels.ts'
 import type { GameScreenProps } from './RoomScreen.tsx'
 
 /** Asks the question. Stays on screen while the answers are checked. */
-export function QuestionScreen({ room, you, endsAt, send }: GameScreenProps) {
+export function QuestionScreen({ room, you, endsAt, send, reactions, react }: GameScreenProps) {
   const question = room.question!
   const [answer, setAnswer] = useState('')
   const [wager, setWager] = useState<number | null>(null)
@@ -57,7 +57,7 @@ export function QuestionScreen({ room, you, endsAt, send }: GameScreenProps) {
     return (
       <div className="content waiting">
         {header}
-        <LockedIn room={room} you={you} />
+        <LockedIn room={room} you={you} reactions={reactions} react={react} />
       </div>
     )
   }

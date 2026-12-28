@@ -1,8 +1,9 @@
 // Streak badges and heckles: who gets one, and which.
 
-import { humor, type HeckleGroup, type HeckleLine, type StreakBadge } from './humor.ts'
+import { groupAnswers, maySeeAnswers } from './answers.ts'
+import { humor, type HeckleGroup, type HeckleLine, type RemarkSituation, type StreakBadge } from './humor.ts'
 import { pickRandom } from './questions.ts'
-import type { PlayerRecord, Room } from './types.ts'
+import type { AnswerRow, PlayerRecord, Room } from './types.ts'
 
 export type HeckleState = {
   used: string[] // lines this game has already used, oldest first
@@ -13,11 +14,14 @@ export type HeckleState = {
   lobby: HeckleLine | null
   skipped: HeckleLine | null // about the question that was just skipped
   calculating: HeckleLine | null // while the answers are checked
+  // About the answers so far, above everyone's answers:
+  isRemarkTurn: boolean
+  remark: { situation: RemarkSituation; line: HeckleLine } | null
 }
 
 const EVERYONE = 'everyone'
 
-export const noHeckles = (): HeckleState => ({ used: [], isTurn: {}, lines: {}, lobby: null, skipped: null, calculating: null })
+export const noHeckles = (): HeckleState => ({ used: [], isTurn: {}, lines: {}, lobby: null, skipped: null, calculating: null, isRemarkTurn: false, remark: null })
 
 function rollTheDice(random: () => number): boolean {
   return random() < 1 / humor.heckleSettings.showAboutOneIn
@@ -47,6 +51,56 @@ export function heckleSkip(state: HeckleState, random: () => number): void {
 
 export function pickCalculatingLine(state: HeckleState, random: () => number): void {
   state.calculating = pickLine(state, humor.calculating, random)
+}
+
+// ---------- Other people's answers ----------
+
+const NUMBER_WORDS = [
+  'Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+  'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty',
+]
+
+const FEWEST_ANSWERS = 3 // with two, a remark would be about one person
+
+/** Is there something to say about these answers? */
+export function remarkSituation(rows: AnswerRow[]): RemarkSituation | null {
+  const sizes = rows.map((row) => row.playerIds.length)
+  const total = sizes.reduce((sum, size) => sum + size, 0)
+  const biggest = Math.max(0, ...sizes)
+  if (total < FEWEST_ANSWERS) return null
+  if (rows.length === 2 && biggest === total - 1) return 'oneStandsAlone'
+  if (biggest >= 3) return 'severalAgree'
+  return rows.length === total ? 'everyoneDiffers' : null
+}
+
+/** For a new question: decides whether there will be remarks about its answers. */
+export function startRemarks(state: HeckleState, random: () => number): void {
+  state.isRemarkTurn = rollTheDice(random)
+  state.remark = null
+}
+
+/** After every answer. The line stays until the situation is a different one. */
+export function updateRemark(room: Room, random: () => number): void {
+  const state = room.heckles
+  if (!state.isRemarkTurn) return
+  const situation = remarkSituation(groupAnswers(room))
+  if (situation && situation !== state.remark?.situation) {
+    state.remark = { situation, line: pickLine(state, humor.answerRemarks[situation], random) }
+  }
+}
+
+/** Is there room for a remark on this screen? Known from the start, so that nothing has to move for it. */
+export function hasRemarkSpace(room: Room, playerId: string): boolean {
+  return room.settings.heckles && room.heckles.isRemarkTurn && room.players.length >= FEWEST_ANSWERS && maySeeAnswers(room, playerId)
+}
+
+export function remarkOnScreen(room: Room, playerId: string): HeckleLine | null {
+  const { remark } = room.heckles
+  if (!remark || !hasRemarkSpace(room, playerId)) return null
+  const rows = groupAnswers(room)
+  if (remarkSituation(rows) !== remark.situation) return null // someone left
+  const count = Math.max(...rows.map((row) => row.playerIds.length))
+  return { ...remark.line, text: remark.line.text.replace('{count}', NUMBER_WORDS[count]) }
 }
 
 // ---------- Results ----------

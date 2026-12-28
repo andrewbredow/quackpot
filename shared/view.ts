@@ -4,7 +4,7 @@
 // browser's developer tools.
 
 import { groupAnswers, maySeeAnswers } from './answers.ts'
-import { heckleOnScreen, streakBadge } from './heckles.ts'
+import { hasRemarkSpace, heckleOnScreen, remarkOnScreen, streakBadge } from './heckles.ts'
 import { countVotes, currentScore, isFinalRound, isReady, pointsFor, wagersLeft } from './game.ts'
 import type { PlayerView, Room, RoomView } from './types.ts'
 
@@ -56,6 +56,8 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
     yourWager: isFinal ? (final?.wagers[youId] ?? null) : (yourSubmission?.wager ?? null),
     yourWagersLeft: wagersLeft(room, youId),
     answers: maySeeAnswers(room, youId) ? groupAnswers(room) : null,
+    hasRemarkSpace: hasRemarkSpace(room, youId),
+    remark: remarkOnScreen(room, youId),
     correctAnswer: isReveal ? round!.question.answer : null,
     results:
       records?.map((record) => ({

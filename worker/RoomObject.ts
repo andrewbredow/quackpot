@@ -9,13 +9,15 @@
 
 import { DurableObject } from 'cloudflare:workers'
 import { EMPTY_ROOM_MS, LIST_REFRESH_MS, MAX_PHOTO_LENGTH, STALE_MS } from '../shared/config.ts'
+import { groupAnswers, maySeeAnswers } from '../shared/answers.ts'
 import * as game from '../shared/game.ts'
+import { countReactions, isReaction, tap, type Reaction, type Taps } from '../shared/reactions.ts'
 import { CLOSE } from '../shared/types.ts'
-import type { ClientMessage, JoinMessage, OpenRoom, Room, ServerMessage } from '../shared/types.ts'
+import type { Action, ClientMessage, JoinMessage, OpenRoom, ReactMessage, Room, ServerMessage } from '../shared/types.ts'
 import { viewFor } from '../shared/view.ts'
 import { questions } from './questions.ts'
 
-type Attachment = { playerId: string; joinedAt: number }
+type Attachment = { playerId: string; joinedAt: number; taps?: Taps }
 
 const tools: game.Tools = { questions, now: () => Date.now(), random: Math.random }
 
@@ -59,6 +61,9 @@ export class RoomObject extends DurableObject<Env> {
     const message = parseMessage(data)
     if (!message) return
 
+    // Nothing to save or schedule for these.
+    if (message.type === 'react') return this.react(socket, message)
+
     try {
       if (message.type === 'join') await this.join(socket, message)
       else await this.act(socket, message)
@@ -69,8 +74,10 @@ export class RoomObject extends DurableObject<Env> {
       return
     }
     // The last one out closes the room.
-    if (this.room.players.length === 0) await this.deleteRoom()
-    else await this.saveAndTellEveryone()
+    if (this.room.players.length === 0) return this.deleteRoom()
+    await this.saveAndTellEveryone()
+    // Someone who has just answered, or came back, hasn't seen the heckles yet.
+    if ((message.type === 'answer' || message.type === 'join') && this.room?.round) this.sendReactions([socket])
   }
 
   async webSocketClose(socket: WebSocket): Promise<void> {
@@ -119,7 +126,7 @@ export class RoomObject extends DurableObject<Env> {
     }
   }
 
-  private async act(socket: WebSocket, action: Exclude<ClientMessage, JoinMessage>): Promise<void> {
+  private async act(socket: WebSocket, action: Action): Promise<void> {
     const playerId = playerOn(socket)
     if (!playerId || !game.findPlayer(this.room!, playerId)) return
     game.handleAction(this.room!, playerId, action, tools)
@@ -131,6 +138,48 @@ export class RoomObject extends DurableObject<Env> {
       const [code, reason] = otherId === playerId ? [CLOSE.left, 'You left'] : [CLOSE.removed, 'Removed by the host']
       other.close(code, reason)
       await this.ctx.storage.delete(`photo:${otherId}`)
+    }
+  }
+
+  // ---------- Heckling answers ----------
+
+  /**
+   * Taps live in the attachments of the sockets. Those survive when the object
+   * sleeps, unlike variables, and don't count as storage.
+   */
+  private react(socket: WebSocket, { answerId, reaction }: ReactMessage): void {
+    const room = this.room!
+    const attachment = attachmentOf(socket)
+    if (!attachment || !game.findPlayer(room, attachment.playerId)) return
+    if (!room.settings.heckles || !maySeeAnswers(room, attachment.playerId)) return
+    if (reaction !== null && !isReaction(reaction)) return
+    const row = groupAnswers(room).find(({ id }) => id === answerId)
+    if (!row || row.playerIds.includes(attachment.playerId)) return // not your own
+
+    const taps = tap(attachment.taps ?? null, roundName(room), row.id, reaction, Date.now())
+    if (!taps) return // tapped too much
+    socket.serializeAttachment({ ...attachment, taps } satisfies Attachment)
+    this.sendReactions(this.openSockets(), row.playerIds, reaction)
+  }
+
+  /** Tells phones the counts. Those of `authors` also get to hear the new one. */
+  private sendReactions(sockets: WebSocket[], authors: string[] = [], reaction: Reaction | null = null): void {
+    const room = this.room!
+    // Someone with the game open twice still counts once: their latest taps.
+    const byPlayer = new Map<string, Taps>()
+    for (const socket of this.openSockets()) {
+      const { playerId, taps } = attachmentOf(socket) ?? {}
+      if (playerId && taps && taps.at >= (byPlayer.get(playerId)?.at ?? 0)) byPlayer.set(playerId, taps)
+    }
+    const round = roundName(room)
+    const answerIds = groupAnswers(room).map(({ id }) => id)
+    const counts = countReactions([...byPlayer.values()], round, answerIds)
+    for (const socket of sockets) {
+      const playerId = playerOn(socket)
+      if (!playerId || !maySeeAnswers(room, playerId)) continue
+      const own = byPlayer.get(playerId)
+      const yours = own?.round === round ? own.byAnswer : {}
+      send(socket, { type: 'reactions', counts, yours, heard: authors.includes(playerId) ? reaction : null })
     }
   }
 
@@ -238,6 +287,11 @@ export class RoomObject extends DurableObject<Env> {
   private sendToAll(message: ServerMessage): void {
     for (const socket of this.openSockets()) if (playerOn(socket)) send(socket, message)
   }
+}
+
+/** A different one for every question, also when one is skipped. */
+function roundName(room: Room): string {
+  return `${room.gamesStarted}-${room.askedThisGame.length}`
 }
 
 function attachmentOf(socket: WebSocket): Attachment | null {

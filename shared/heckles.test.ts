@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import * as config from './config.ts'
+import { remarkSituation } from './heckles.ts'
 import { checkClock, createRoom, handleAction, join, setConnected, upgradeRoom, type Tools } from './game.ts'
 import { humor, type HeckleGroup } from './humor.ts'
 import type { Action, Player, Question, Room } from './types.ts'
@@ -344,4 +345,69 @@ test('a room saved by an older version still works', () => {
   start()
   round([false, 5], [false, 5], [true, 5])
   expect(isFrom(ann, 'wrong', 'wrongTyped')).toBe(true)
+})
+
+describe('remarks about the answers', () => {
+  const say = (player: Player, text: string) => handleAction(room, player.id, { type: 'answer', answer: text, wager: 1 }, tools)
+  const see = (player: Player) => viewFor(room, player.id, time)
+  const remarks = (situation: 'severalAgree' | 'everyoneDiffers' | 'oneStandsAlone') => humor.answerRemarks[situation].map((line) => line.text)
+  const rows = (...sizes: number[]) => sizes.map((size, index) => ({ id: `${index}`, text: `${index}`, playerIds: Array.from({ length: size }, (_, i) => `${index}-${i}`) }))
+
+  test('fit the situation', () => {
+    expect(remarkSituation(rows(1, 1))).toBeNull()
+    expect(remarkSituation(rows(2))).toBeNull()
+    expect(remarkSituation(rows(1, 1, 1))).toBe('everyoneDiffers')
+    expect(remarkSituation(rows(2, 1))).toBe('oneStandsAlone')
+    expect(remarkSituation(rows(1, 9))).toBe('oneStandsAlone')
+    expect(remarkSituation(rows(3))).toBe('severalAgree')
+    expect(remarkSituation(rows(3, 2, 1))).toBe('severalAgree')
+    expect(remarkSituation(rows(2, 2))).toBeNull()
+    expect(remarkSituation(rows(2, 1, 1))).toBeNull()
+  })
+
+  test('only reach players who have answered, and the space is there before the line', () => {
+    start()
+    say(ann, 'same')
+    expect(see(ann)).toMatchObject({ hasRemarkSpace: true, remark: null })
+    say(bob, 'other')
+    expect(see(cat)).toMatchObject({ hasRemarkSpace: false, remark: null })
+    say(cat, 'same')
+    expect(room.phase).toBe('calculating')
+    for (const player of [ann, bob, cat]) expect(remarks('oneStandsAlone')).toContain(see(player).remark!.text)
+    skipSuspense()
+    expect(see(ann)).toMatchObject({ hasRemarkSpace: false, remark: null })
+  })
+
+  test('count in words, keep up with the answers, and never quote one', () => {
+    const more = ['Dan', 'Eve', 'Fay'].map((name) => join(room, `token-${name}`, name, false, tools))
+    start()
+    for (const player of [ann, bob, cat]) say(player, 'my own words')
+    const first = see(ann).remark!.text
+    expect(first).toMatch(/^Three /)
+    expect(remarks('severalAgree').map((text) => text.replace('{count}', 'Three'))).toContain(first)
+    say(more[0], 'my own words')
+    expect(see(ann).remark!.text).toBe(first.replace('Three', 'Four'))
+    expect(first).not.toContain('my own words')
+  })
+
+  test('not with heckles off, on other turns, or with two players', () => {
+    act(ann, { type: 'settings', settings: { heckles: false } })
+    start()
+    for (const player of [ann, bob]) say(player, 'same')
+    expect(see(ann)).toMatchObject({ hasRemarkSpace: false, remark: null })
+
+    room.settings.heckles = true
+    dice = 0.99
+    timeOut()
+    next()
+    for (const player of [ann, bob]) say(player, 'same')
+    expect(see(ann).hasRemarkSpace).toBe(false)
+
+    dice = 0
+    act(ann, { type: 'remove', playerId: cat.id })
+    skipSuspense()
+    next()
+    say(ann, 'same')
+    expect(see(ann).hasRemarkSpace).toBe(false)
+  })
 })

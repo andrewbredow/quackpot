@@ -8,7 +8,7 @@ import { HostNotice } from '../components/HostNotice.tsx'
 import { SkippedBanner } from '../components/SkippedBanner.tsx'
 import { TopBar } from '../components/TopBar.tsx'
 import { save } from '../storage.ts'
-import { useRoom } from '../useRoom.ts'
+import { useRoom, type Reactions, type RoomConnection } from '../useRoom.ts'
 import { AwardsScreen } from './AwardsScreen.tsx'
 import { FinalWagerScreen } from './FinalWagerScreen.tsx'
 import { LobbyScreen } from './LobbyScreen.tsx'
@@ -24,12 +24,14 @@ export type GameScreenProps = {
   isHost: boolean
   endsAt: number | null
   send: (action: Action) => void
+  reactions: Reactions
+  react: RoomConnection['react']
 }
 
 type Props = { code: string; info: AppInfo; onExit: (message?: string) => void }
 
 export function RoomScreen({ code, info, onExit }: Props) {
-  const { room, endsAt, photos, isConnected, goodbye, error, send } = useRoom(code)
+  const { room, endsAt, photos, isConnected, goodbye, error, reactions, send, react } = useRoom(code)
   const [isLeaving, setIsLeaving] = useState(false)
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export function RoomScreen({ code, info, onExit }: Props) {
   const you = room?.players.find((player) => player.id === room.youId)
   if (!room || !you) return <MessageScreen text="Paddling over…" button="Back" onButton={() => onExit()} />
 
-  const props: GameScreenProps = { room, you, isHost: room.hostId === you.id, endsAt, send }
+  const props: GameScreenProps = { room, you, isHost: room.hostId === you.id, endsAt, send, reactions, react }
 
   return (
     <PhotosContext value={photos}>
