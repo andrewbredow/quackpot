@@ -31,7 +31,7 @@ test('every question accepts its own answer and none of its wrong options', () =
 
 test('last names count for people, not for places, bands, clubs or things', () => {
   const isPerson = (answer: string) => questions.filter((question) => question.answer === answer).some((question) => question.person)
-  for (const name of ['Vincent van Gogh', 'Charles Dickens', 'Theresa May', 'Yuri Gagarin', 'Lewis Hamilton', 'Jonas Salk', 'Fred Flintstone']) {
+  for (const name of ['Vincent van Gogh', 'Charles Dickens', 'Theresa May', 'Yuri Gagarin', 'Lewis Hamilton', 'Jonas Salk', 'Fred Flintstone', 'Joe DiMaggio', 'Mao Zedong']) {
     expect(isPerson(name), name).toBe(true)
   }
   for (const name of ['Indian Ocean', 'New Zealand', 'Manchester United', 'Pet Shop Boys', 'Black Sabbath', 'United Kingdom', 'Boston Bruins', 'Richard III']) {
@@ -43,6 +43,14 @@ test('last names count for people, not for places, bands, clubs or things', () =
 test('a last name that is already in the question is not enough', () => {
   for (const { text, answer, person } of questions) {
     if (person) expect(text.split(/[^\p{L}'’-]+/u), text).not.toContain(lastNamesOf(answer).at(-1))
+  }
+})
+
+test('"Mao" and "DiMaggio" are right for the real questions', () => {
+  for (const [guess, name] of [['Mao', 'Mao Zedong'], ['DiMaggio', 'Joe DiMaggio']]) {
+    const asked = questions.filter((question) => question.answer === name)
+    expect(asked.length).toBeGreaterThan(0)
+    for (const { answer, wrong, person } of asked) expect(isTypedAnswerRight(guess, answer, wrong, person)).toBe(true)
   }
 })
 

@@ -37,7 +37,15 @@ const COULD_BE_A_GROUP = /\bwho (won|published|owns|are)\b|\bcompany\b/i
 // same after changing the clues or the questions.
 const NOT_PEOPLE = ['New Zealand', 'Accounting Fraud', 'Major Fraud', 'Pet Shop Boys', 'Santa Clara Vanguard', 'Big Daddy', 'Strong Bad', 'Lynyrd Skynyrd']
 const ALSO_PEOPLE = [
-  'Theresa May', 'Jack Black', 'Dale Earnhardt', 'Helen Wood', 'Chloe Price', 'Karen Smith', 'Keegan-Michael Key', 'Pendleton Ward', 'Rebecca Sugar',
+  'Andrew Scott Reisse', 'Antoine de Saint-Exupéry', 'Barack Obama', 'Bear McCreary', 'Benjamin Franklin', 'Charlie Chaplin',
+  'Charlie Sheen', 'Chloe Price', 'Dale Earnhardt', 'Damian Wayne', 'Dan Marino', 'Dave Grohl', 'Dave Mustaine', 'Dennis Ritchie',
+  'Dick Grayson', 'DING Ning (China)', 'Don Cherry', 'Elton John', 'Eric Idle', 'Erwin Rommel', 'Frank Bruno', 'George Eliot',
+  'George Orwell', 'George W. Bush', 'Geri Halliwell', 'Gordon Freeman', 'Gordon Ramsay', 'Helen Wood', 'Howard Stern',
+  'Isaac Kleiner', 'Jack Black', 'Jackie Robinson', 'James Dougherty', 'Jim Stark', 'Joe DiMaggio', 'John Lennon', 'John McVie',
+  'Joseph Clarence', 'Kanye West', 'Karen Smith', 'Karl Ruprecht Kroenen', 'Keegan-Michael Key', 'Kyoko Ito', 'Lonnie Johnson',
+  'Louis Theroux', 'Ma Long (China)', 'Makoto Kino', 'Martin Sheen', 'Max Goose', 'Miranda Wright', 'Paul McCartney',
+  'Pendleton Ward', 'Peter Fleming', 'Rebecca Sugar', 'Richard Bachman', 'Richard Branson', 'Richard Neville', 'Ringo Starr',
+  'Robbie Williams', 'Roy Harper', 'Sir Alex Ferguson', 'Stefan Burnett', 'Theresa May', 'Tom Vasel', 'Wally West',
 ]
 
 export function markPeople(questions: Question[]): Question[] {
@@ -64,17 +72,17 @@ export function markPeople(questions: Question[]): Question[] {
     }
   }
 
-  const isPerson = (question: Question) => {
-    const { answer, text } = question
-    if (!asksForPerson(question) || !looksLikeName(answer) || NOT_PEOPLE.includes(answer)) return false
+  const isPerson = ({ answer, text }: Question, asksWho: boolean) => {
     const lastName = lastNamesOf(answer).at(-1)
-    if (!lastName) return false
-    const needsKnownFirstName = !ALSO_PEOPLE.includes(answer) && (isOrdinary(lastName) || COULD_BE_A_GROUP.test(text))
-    if (needsKnownFirstName && !firstNames.has(answer.split(' ')[0])) return false
+    if (!lastName || NOT_PEOPLE.includes(answer) || ASKS_FOR_FULL_NAME.test(text)) return false
     // Don't accept what the question already gives away: "Who is Luke
     // Skywalker's father?"
-    return !` ${normalize(text)} `.includes(` ${normalize(lastName)} `) && !normalize(text).includes(`${normalize(lastName)}s `)
+    if (` ${normalize(text)} `.includes(` ${normalize(lastName)} `) || normalize(text).includes(`${normalize(lastName)}s `)) return false
+    if (ALSO_PEOPLE.includes(answer)) return true
+
+    const needsKnownFirstName = isOrdinary(lastName) || COULD_BE_A_GROUP.test(text)
+    return asksWho && looksLikeName(answer) && (!needsKnownFirstName || firstNames.has(answer.split(' ')[0]))
   }
 
-  return questions.map((question) => (isPerson(question) ? { ...question, person: true } : question))
+  return questions.map((question) => (isPerson(question, asksForPerson(question)) ? { ...question, person: true } : question))
 }

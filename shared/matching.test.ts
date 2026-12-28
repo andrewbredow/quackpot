@@ -101,6 +101,16 @@ describe('last names', () => {
     expect(rightPerson('Manet', 'Claude Monet', ['Édouard Manet'])).toBe(false)
   })
 
+  test('the family name, also when it comes first', () => {
+    expect(rightPerson('Mao', 'Mao Zedong', ['Joseph Stalin', 'Kim Il Sung'])).toBe(true)
+    expect(rightPerson('Mao Zedong', 'Mao Zedong')).toBe(true)
+    expect(rightPerson('Zedong', 'Mao Zedong')).toBe(false) // a first name
+    expect(rightPerson('Xi', 'Xi Jinping')).toBe(true)
+    expect(rightPerson('Ding', 'DING Ning (China)')).toBe(true)
+    expect(rightPerson('Kim', 'Kim Jong-un', ['Xi Jinping'])).toBe(true)
+    expect(rightPerson('Kim', 'Kim Jong-un', ['Kim Il Sung'])).toBe(false)
+  })
+
   test('people with one name have no last name', () => {
     expect(['Madonna', 'Henry VIII', 'Charles XII', 'Malcolm X'].flatMap(lastNamesOf)).toEqual([])
   })
