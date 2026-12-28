@@ -255,6 +255,9 @@ async function typedGame(all: Player[]) {
   const [ann, bob, cat, dot] = all
   await ann.page.goto(server)
   await look('home', [ann])
+  await ann.button('Screen info').click()
+  await look('screen-info', [ann])
+  await ann.button('Close').click()
   await ann.button('Start a game').click()
   await look('profile', [ann])
   await enterName(ann, 'Create the room')

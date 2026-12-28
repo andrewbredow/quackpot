@@ -7,6 +7,7 @@ import { HomeScreenTip } from '../components/HomeScreenTip.tsx'
 import { InviteCard } from '../components/InviteCard.tsx'
 import { PlayerGrid } from '../components/PlayerGrid.tsx'
 import { QrCode } from '../components/QrCode.tsx'
+import { ScreenInfo } from '../components/ScreenInfo.tsx'
 import { SettingsForm } from '../components/SettingsForm.tsx'
 import { canGoFullScreen, goFullScreen } from '../fullScreen.ts'
 import { describeSettings } from '../labels.ts'
@@ -71,6 +72,7 @@ export function LobbyScreen({ room, isHost, send, categories }: GameScreenProps 
             </ul>
           </section>
         )}
+        <ScreenInfo />
       </div>
 
       <div className="bottom">

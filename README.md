@@ -61,6 +61,8 @@ How a tap travels:
 
 The game has one look and no dark mode, on purpose.
 
+If the layout looks wrong on a phone, tap **Screen info** on the home page or in the lobby. It shows what the phone says about its screen, and only exists in `npm run dev`.
+
 Good places to start: `shared/game.ts` for the rules, `src/screens/QuestionScreen.tsx` for a typical screen, `src/styles.css` for the colors.
 
 ### Changing the jokes

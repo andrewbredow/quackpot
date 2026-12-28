@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { OpenRoom } from '../../shared/types.ts'
 import { getOpenRooms } from '../api.ts'
+import { ScreenInfo } from '../components/ScreenInfo.tsx'
 import { PotDuck } from '../components/Duck.tsx'
 import { HomeScreenTip } from '../components/HomeScreenTip.tsx'
 
@@ -89,6 +90,7 @@ export function HomeScreen({ message, onStart, onJoin }: Props) {
 
         <HomeScreenTip canExplain />
 
+        <ScreenInfo />
         <footer className="credit">
           Questions from{' '}
           <a href="https://opentdb.com" target="_blank" rel="noreferrer">
