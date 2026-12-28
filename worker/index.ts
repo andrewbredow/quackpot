@@ -3,7 +3,7 @@
 
 import { listCategories } from '../shared/questions.ts'
 import type { AppInfo } from '../shared/types.ts'
-import { checkAccessCode, hasAccess } from './access.ts'
+import { checkAccessCode, closedResponse, hasAccess, isClosed } from './access.ts'
 import { questions } from './questions.ts'
 
 export { OpenRoomsObject } from './OpenRoomsObject.ts'
@@ -31,6 +31,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
   const { pathname } = new URL(request.url)
   const route = `${request.method} ${pathname}`
 
+  if (isClosed(env)) return closedResponse()
   if (route === 'POST /api/access') return checkAccessCode(request, env)
 
   const isAllowed = await hasAccess(request, env)

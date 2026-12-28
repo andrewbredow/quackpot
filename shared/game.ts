@@ -26,6 +26,7 @@ export function createRoom(code: string, tools: Tools): Room {
     phase: 'lobby',
     settings: { ...config.DEFAULT_SETTINGS },
     questionCount: countQuestions(tools.questions, config.DEFAULT_SETTINGS),
+    difficultyBeforeFamily: null,
     players: [],
     hostId: null,
     deadline: null,
@@ -413,7 +414,6 @@ function changeSettings(room: Room, changes: Partial<Settings>, tools: Tools): v
   }
   if (typeof trueFalse === 'boolean') settings.trueFalse = trueFalse
   if (answerSeconds && config.ANSWER_SECONDS_CHOICES.includes(answerSeconds)) settings.answerSeconds = answerSeconds
-  if (difficulty === 'mixed' || DIFFICULTIES.includes(difficulty as Difficulty)) settings.difficulty = difficulty!
   if (typeof winnerPicks === 'boolean') settings.winnerPicks = winnerPicks
   if (typeof isPublic === 'boolean') settings.isPublic = isPublic
 
@@ -421,7 +421,26 @@ function changeSettings(room: Room, changes: Partial<Settings>, tools: Tools): v
     category === config.MIXED ||
     category === config.FAMILY ||
     tools.questions.some((question) => question.category === category)
-  if (category && isKnownCategory) settings.category = category
+  if (category && isKnownCategory && category !== settings.category) changeCategory(room, category)
+
+  // After the category, so that a difficulty picked by hand always wins.
+  if (difficulty === 'mixed' || DIFFICULTIES.includes(difficulty as Difficulty)) {
+    settings.difficulty = difficulty!
+    room.difficultyBeforeFamily = null
+  }
 
   room.questionCount = countQuestions(tools.questions, settings)
+}
+
+/** The family mix starts on easy. Leaving it puts the old difficulty back. */
+function changeCategory(room: Room, category: string): void {
+  const { settings } = room
+  if (category === config.FAMILY) {
+    room.difficultyBeforeFamily = settings.difficulty
+    settings.difficulty = 'easy'
+  } else if (room.difficultyBeforeFamily) {
+    settings.difficulty = room.difficultyBeforeFamily
+    room.difficultyBeforeFamily = null
+  }
+  settings.category = category
 }

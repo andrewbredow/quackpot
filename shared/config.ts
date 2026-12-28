@@ -25,6 +25,9 @@ export const HOST_GONE_MS = 60_000
 // hanging up, so after STALE_MS of silence we call them disconnected.
 export const PING_MS = 8_000
 export const STALE_MS = 25_000
+// A listed room reports in this often. The open rooms list drops a room it
+// hasn't heard from for twice as long, for example after a server restart.
+export const LIST_REFRESH_MS = 60_000
 // An empty room is deleted after this long.
 export const EMPTY_ROOM_MS = 30 * 60_000
 
@@ -44,5 +47,5 @@ export const DEFAULT_SETTINGS: Settings = {
   category: MIXED,
   difficulty: 'mixed',
   winnerPicks: true,
-  isPublic: false,
+  isPublic: true, // the access code already keeps strangers out
 }

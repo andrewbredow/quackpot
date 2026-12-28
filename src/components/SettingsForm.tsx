@@ -1,4 +1,4 @@
-import { ANSWER_SECONDS_CHOICES, FAMILY, FINAL_ROUND } from '../../shared/config.ts'
+import { ANSWER_SECONDS_CHOICES, FINAL_ROUND } from '../../shared/config.ts'
 import type { CategoryInfo, Settings } from '../../shared/types.ts'
 import { CategorySelect } from './CategorySelect.tsx'
 import { Choice, Switch } from './Choice.tsx'
@@ -12,16 +12,9 @@ type Props = {
 
 /** The host's game options. Every change goes to the server right away. */
 export function SettingsForm({ settings, questionCount, categories, onChange }: Props) {
-  const isFamilyPreset = settings.category === FAMILY && settings.difficulty === 'easy'
   return (
     <section className="panel settings">
       <h2>Game options</h2>
-
-      {!isFamilyPreset && (
-        <button type="button" className="button secondary" onClick={() => onChange({ category: FAMILY, difficulty: 'easy' })}>
-          Easy family game
-        </button>
-      )}
 
       <CategorySelect categories={categories} value={settings.category} onChange={(category) => onChange({ category })} />
 

@@ -15,7 +15,7 @@ export default defineConfig({
       runWorkerFirst: ['/api/*'],
     },
     env: {
-      // Optional, see "Access code" in the README.
+      // Without this the online game stays closed, see "Access code" in the README.
       ACCESS_CODE: bindings.secret(),
     },
     exports: {

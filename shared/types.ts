@@ -97,6 +97,7 @@ export type Room = {
   phase: Phase
   settings: Settings
   questionCount: number // how many questions fit the settings
+  difficultyBeforeFamily: Settings['difficulty'] | null // to put back after the family mix
   players: Player[]
   hostId: string | null
   deadline: number | null // when the current countdown ends

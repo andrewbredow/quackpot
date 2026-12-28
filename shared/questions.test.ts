@@ -80,6 +80,15 @@ test('mixed games do not favor big categories', () => {
   expect(videoGames).toBeLessThan(200) // about 100 expected; by size it would be 500
 })
 
+test('the family mix has plenty of questions at every difficulty', () => {
+  for (const mode of ['typed', 'choice'] as const) {
+    for (const difficulty of ['easy', 'medium', 'hard'] as const) {
+      const settings = { ...DEFAULT_SETTINGS, category: FAMILY, mode, difficulty, trueFalse: false }
+      expect(countQuestions(questions, settings), `${mode} ${difficulty}`).toBeGreaterThan(50) // over four games
+    }
+  }
+})
+
 test('the family preset stays in its categories', () => {
   for (let i = 0; i < 200; i++) {
     const id = pickQuestion(questions, DEFAULT_SETTINGS, { category: FAMILY, difficulty: 'easy', ...nothingAsked }, Math.random)

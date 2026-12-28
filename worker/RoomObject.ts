@@ -8,7 +8,7 @@
 //   - who is on a socket is stored on the socket itself (its "attachment")
 
 import { DurableObject } from 'cloudflare:workers'
-import { EMPTY_ROOM_MS, GRACE_MS, MAX_PHOTO_LENGTH, STALE_MS } from '../shared/config.ts'
+import { EMPTY_ROOM_MS, GRACE_MS, LIST_REFRESH_MS, MAX_PHOTO_LENGTH, STALE_MS } from '../shared/config.ts'
 import * as game from '../shared/game.ts'
 import { CLOSE } from '../shared/types.ts'
 import type { ClientMessage, JoinMessage, OpenRoom, Room, ServerMessage } from '../shared/types.ts'
@@ -23,6 +23,7 @@ export class RoomObject extends DurableObject<Env> {
   private room: Room | null = null
   /** What the open rooms list last heard from us, to avoid repeating it. */
   private listedAs = ''
+  private listedAt = 0
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
@@ -46,10 +47,9 @@ export class RoomObject extends DurableObject<Env> {
 
   async fetch(): Promise<Response> {
     const { 0: phone, 1: server } = new WebSocketPair()
+    // Accept even if there is no such room. A browser can't see why it was
+    // refused, only why it was hung up on, so webSocketMessage does that.
     this.ctx.acceptWebSocket(server)
-    // A browser can't see why a connection was refused, only why it was
-    // closed. So accept first and then hang up with a reason.
-    if (!this.room) server.close(CLOSE.noRoom, 'No such room')
     return new Response(null, { status: 101, webSocket: phone })
   }
 
@@ -60,14 +60,16 @@ export class RoomObject extends DurableObject<Env> {
 
     try {
       if (message.type === 'join') await this.join(socket, message)
-      else this.act(socket, message)
+      else await this.act(socket, message)
     } catch (error) {
       if (!(error instanceof game.GameError)) throw error
       send(socket, { type: 'error', message: error.message })
       if (message.type === 'join') socket.close(CLOSE.full, 'Room is full')
       return
     }
-    await this.saveAndTellEveryone()
+    // The last one out closes the room.
+    if (this.room.players.length === 0) await this.deleteRoom()
+    else await this.saveAndTellEveryone()
   }
 
   async webSocketClose(socket: WebSocket): Promise<void> {
@@ -116,7 +118,7 @@ export class RoomObject extends DurableObject<Env> {
     }
   }
 
-  private act(socket: WebSocket, action: Exclude<ClientMessage, JoinMessage>): void {
+  private async act(socket: WebSocket, action: Exclude<ClientMessage, JoinMessage>): Promise<void> {
     const playerId = playerOn(socket)
     if (!playerId || !game.findPlayer(this.room!, playerId)) return
     game.handleAction(this.room!, playerId, action, tools)
@@ -127,14 +129,21 @@ export class RoomObject extends DurableObject<Env> {
       if (!otherId || game.findPlayer(this.room!, otherId)) continue
       const [code, reason] = otherId === playerId ? [CLOSE.left, 'You left'] : [CLOSE.removed, 'Removed by the host']
       other.close(code, reason)
+      await this.ctx.storage.delete(`photo:${otherId}`)
     }
   }
 
   // ---------- Time ----------
 
+  /** Called by the open rooms list when it hasn't heard from us. */
+  async checkPresence(): Promise<void> {
+    await this.alarm()
+  }
+
   async alarm(): Promise<void> {
     if (!this.room) return
     this.hangUpOnSilentPhones()
+    this.noticeMissingPhones()
 
     const lastLeftAt = Math.max(0, ...this.room.players.map((player) => player.disconnectedAt ?? 0))
     const isEmpty = !this.room.players.some((player) => player.connected)
@@ -157,6 +166,16 @@ export class RoomObject extends DurableObject<Env> {
     }
   }
 
+  /**
+   * When the server restarts, all sockets are gone but nobody told us. Anyone
+   * who is still there reconnects within seconds.
+   */
+  private noticeMissingPhones(): void {
+    for (const player of this.room!.players) {
+      if (player.connected && this.socketsOf(player.id).length === 0) game.setConnected(this.room!, player.id, false, tools)
+    }
+  }
+
   /** An object has one alarm, so set it for whatever comes first. */
   private async setAlarm(room: Room): Promise<void> {
     const times: number[] = []
@@ -164,7 +183,8 @@ export class RoomObject extends DurableObject<Env> {
     if (room.deadline !== null) times.push(room.deadline + GRACE_MS)
     if (goneAt !== null) times.push(goneAt)
     const someoneIsHere = room.players.some((player) => player.connected)
-    times.push(Date.now() + (someoneIsHere ? STALE_MS : EMPTY_ROOM_MS))
+    const lastLeftAt = Math.max(0, ...room.players.map((player) => player.disconnectedAt ?? 0))
+    times.push(someoneIsHere ? Date.now() + STALE_MS : (lastLeftAt || Date.now()) + EMPTY_ROOM_MS)
     await this.ctx.storage.setAlarm(Math.min(...times))
   }
 
@@ -202,10 +222,12 @@ export class RoomObject extends DurableObject<Env> {
           }
         : null
     const listAs = entry ? JSON.stringify(entry) : ''
-    if (listAs === this.listedAs) return
+    const isRefreshDue = entry !== null && Date.now() - this.listedAt > LIST_REFRESH_MS / 2
+    if (listAs === this.listedAs && !isRefreshDue) return
 
+    if (listAs !== this.listedAs) await this.ctx.storage.put('listedAs', listAs)
     this.listedAs = listAs
-    await this.ctx.storage.put('listedAs', listAs)
+    this.listedAt = Date.now()
     const openRooms = this.ctx.exports.OpenRoomsObject.getByName('list')
     if (entry) await openRooms.put(entry)
     else await openRooms.remove(room.code)

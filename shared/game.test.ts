@@ -200,6 +200,116 @@ describe('the host', () => {
   })
 })
 
+describe('a new host can carry on', () => {
+  // Bob takes over at different moments, and gets the game to the awards.
+  const everyoneAnswers = () => {
+    for (const player of room.players) if (room.phase === 'question') answer(player, true, null)
+  }
+  function playOnAsBob() {
+    for (let step = 0; step < 40 && room.phase !== 'awards'; step++) {
+      if (room.phase === 'lobby') act(bob, { type: 'start' })
+      else if (room.phase === 'question') everyoneAnswers()
+      else if (room.phase === 'reveal') act(bob, { type: 'next' })
+      else timeOut()
+    }
+  }
+  const moments: Record<string, () => void> = {
+    lobby: () => {},
+    question: () => act(ann, { type: 'start' }),
+    reveal: () => {
+      act(ann, { type: 'start' })
+      everyoneAnswers()
+    },
+    vote: playToVote,
+    finalWager: () => {
+      playToVote()
+      timeOut()
+    },
+    awards: () => {
+      playToVote()
+      timeOut()
+      timeOut()
+      timeOut()
+      act(ann, { type: 'next' })
+    },
+  }
+
+  for (const [phase, getThere] of Object.entries(moments)) {
+    test(`when the host leaves during: ${phase}`, () => {
+      getThere()
+      expect(room.phase).toBe(phase)
+      act(ann, { type: 'leave' })
+      expect(room.hostId).toBe(bob.id)
+      expect(room.phase).toBe(phase)
+      if (phase === 'awards') act(bob, { type: 'start' })
+      playOnAsBob()
+      expect(room.phase).toBe('awards')
+      expect(room.awards.flatMap((award) => award.playerIds)).not.toContain(ann.id)
+    })
+
+    test(`when the host drops out for a minute during: ${phase}`, () => {
+      getThere()
+      setConnected(room, ann.id, false, tools)
+      time += config.HOST_GONE_MS
+      checkClock(room, tools)
+      expect(room.hostId).toBe(bob.id)
+      if (room.phase === 'awards') act(bob, { type: 'start' })
+      playOnAsBob()
+      expect(room.phase).toBe('awards')
+    })
+  }
+
+  test('if everyone else is away, whoever returns first takes over', () => {
+    setConnected(room, bob.id, false, tools)
+    setConnected(room, cat.id, false, tools)
+    act(ann, { type: 'leave' })
+    time += config.HOST_GONE_MS
+    join(room, 'token-cat', 'Cat', false, tools)
+    checkClock(room, tools)
+    expect(room.hostId).toBe(cat.id)
+  })
+})
+
+describe('the family mix', () => {
+  const pick = (category: string) => act(ann, { type: 'settings', settings: { category } })
+  const setDifficulty = (difficulty: Difficulty) => act(ann, { type: 'settings', settings: { difficulty } })
+
+  test('starts on easy, and leaving it puts the old difficulty back', () => {
+    setDifficulty('hard')
+    pick(config.FAMILY)
+    expect(room.settings.difficulty).toBe('easy')
+    pick('Music')
+    expect(room.settings).toMatchObject({ category: 'Music', difficulty: 'hard' })
+  })
+
+  test('a difficulty picked by hand stays', () => {
+    pick(config.FAMILY)
+    setDifficulty('medium')
+    pick(config.FAMILY) // again: changes nothing
+    expect(room.settings.difficulty).toBe('medium')
+    pick('Music')
+    expect(room.settings.difficulty).toBe('medium')
+  })
+
+  test('works the same for a winner who picks it', () => {
+    playToVote()
+    timeOut()
+    timeOut()
+    timeOut()
+    act(ann, { type: 'next' })
+    act(ann, { type: 'pickCategory', category: config.FAMILY })
+    expect(room.settings).toMatchObject({ category: config.FAMILY, difficulty: 'easy' })
+    act(ann, { type: 'pickCategory', category: 'Music' })
+    expect(room.settings).toMatchObject({ category: 'Music', difficulty: 'mixed' })
+  })
+})
+
+test('new rooms are listed, and the host can turn that off', () => {
+  expect(room.settings.isPublic).toBe(true)
+  act(ann, { type: 'settings', settings: { isPublic: false } })
+  expect(room.settings.isPublic).toBe(false)
+})
+
 describe('coming and going', () => {
   test('a disconnected player does not hold up the question', () => {
     act(ann, { type: 'start' })
