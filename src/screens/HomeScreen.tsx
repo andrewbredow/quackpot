@@ -2,8 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { OpenRoom } from '../../shared/types.ts'
 import { getOpenRooms } from '../api.ts'
 import { PotDuck } from '../components/Duck.tsx'
-import { shouldSuggestHomeScreen } from '../fullScreen.ts'
-import { load, save } from '../storage.ts'
+import { HomeScreenTip } from '../components/HomeScreenTip.tsx'
 
 type Props = { message?: string; onStart: () => void; onJoin: (code: string) => void }
 
@@ -88,7 +87,7 @@ export function HomeScreen({ message, onStart, onJoin }: Props) {
           </section>
         )}
 
-        <HomeScreenTip />
+        <HomeScreenTip canExplain />
 
         <footer className="credit">
           Questions from{' '}
@@ -103,24 +102,5 @@ export function HomeScreen({ message, onStart, onJoin }: Props) {
         </footer>
       </div>
     </main>
-  )
-}
-
-/** On an iPhone, only the home screen icon gets rid of the address bar. */
-function HomeScreenTip() {
-  const [isShown, setIsShown] = useState(() => shouldSuggestHomeScreen() && load('homeScreenTip') !== 'seen')
-  if (!isShown) return null
-
-  function close() {
-    save('homeScreenTip', 'seen')
-    setIsShown(false)
-  }
-  return (
-    <aside className="panel tip">
-      <p>For a bigger screen: tap Share, then “Add to Home Screen”.</p>
-      <button type="button" className="link-button" onClick={close}>
-        Got it
-      </button>
-    </aside>
   )
 }

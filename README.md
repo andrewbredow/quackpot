@@ -19,7 +19,7 @@ One person taps **Start a game**. The others scan the QR code, open the link, or
 
 If the host leaves, another player becomes the host and the game carries on. A room leaves the list as soon as nobody is connected, or within two minutes if the server was cut off. Its data is deleted when the last player leaves, or half an hour after everyone lost their connection.
 
-For a screen without the browser's address bar, use **Full screen** in the lobby on Android. On an iPhone, open the game in Safari, tap Share and then **Add to Home Screen**.
+For a screen without the browser's address bar, add the game to the home screen; the home page shows how. On Android that button only appears once the game is online, because Chrome wants https, but the lobby always has **Full screen**.
 
 ## The rules
 

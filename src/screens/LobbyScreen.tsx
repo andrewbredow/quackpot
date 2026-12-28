@@ -3,6 +3,7 @@ import { MAX_PLAYERS } from '../../shared/config.ts'
 import type { CategoryInfo, PlayerView } from '../../shared/types.ts'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { Heckle } from '../components/Heckle.tsx'
+import { HomeScreenTip } from '../components/HomeScreenTip.tsx'
 import { PlayerGrid } from '../components/PlayerGrid.tsx'
 import { QrCode } from '../components/QrCode.tsx'
 import { SettingsForm } from '../components/SettingsForm.tsx'
@@ -35,6 +36,7 @@ export function LobbyScreen({ room, isHost, send, categories }: GameScreenProps 
         </section>
 
         <FullScreenButton />
+        <HomeScreenTip canExplain={false} />
 
         <section>
           <h2>

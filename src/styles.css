@@ -1000,6 +1000,14 @@ button.mark {
   color: #fff;
   font-weight: 700;
 }
+.tip.steps {
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 0;
+}
+.tip.steps .link-button {
+  align-self: flex-end;
+}
 .tip {
   display: flex;
   align-items: center;
