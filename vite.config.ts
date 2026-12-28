@@ -9,14 +9,20 @@ function networkAddress(): string {
   return addresses.find((address) => address.family === 'IPv4' && !address.internal)?.address ?? 'localhost'
 }
 
+// Test games run on their own server with their own storage, so they never
+// show up in the rooms you play in. See scripts/test-server.ts.
+const isTestServer = process.env.QUACKPOT_TEST_SERVER === 'yes'
+
 export default defineConfig(({ command, mode }) => ({
   // The unit tests are plain TypeScript and don't need the Cloudflare plugin.
-  plugins: mode === 'test' ? [] : [react(), cloudflare()],
+  plugins: mode === 'test' ? [] : [react(), cloudflare(isTestServer ? { persistState: { path: '.cloudflare/test-state' } } : {})],
   define: {
     // "localhost" in a QR code is useless to a phone, so the lobby swaps this in.
     __NETWORK_ADDRESS__: JSON.stringify(command === 'serve' ? networkAddress() : ''),
   },
+  cacheDir: isTestServer ? 'node_modules/.vite-test' : undefined,
   server: {
+    ...(isTestServer && { port: 5299, strictPort: true, hmr: false }),
     // Names a home network may give this computer. Its number address always works.
     allowedHosts: [hostname(), '.local', '.lan', '.home'],
     // The test browsers are big and never change.

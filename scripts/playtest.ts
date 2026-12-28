@@ -2,18 +2,19 @@
 // phone-sized browsers at once.
 //
 //   npm run playtest:setup   (once, to get the browsers)
-//   npm run dev              (in one terminal)
-//   npm run playtest         (in another)
+//   npm run playtest
 //
-// It fails on browser errors, sideways scrolling, a main button outside the
-// screen, and text or buttons that are too small or too faint. Every screen is
-// saved to playtest-screens/ to look at.
+// It starts its own server with its own storage. It fails on browser errors, a
+// page that scrolls, a main button outside the screen, and text or buttons that
+// are too small or too faint. Every screen is saved to playtest-screens/ to
+// look at. The phones are as tall as what you see with the browser's bars.
 
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
-import { networkInterfaces } from 'node:os'
 import type { Browser, Page } from 'playwright'
-import type { Question } from '../shared/types.ts'
+import type { Question, RoomView } from '../shared/types.ts'
+import { fullestScreens, showQuestion } from './pretend-rooms.ts'
+import { getTestServer } from './test-server.ts'
 
 const root = new URL('..', import.meta.url).pathname
 const screens = `${root}playtest-screens`
@@ -26,11 +27,8 @@ if (existsSync(libs)) {
 // Imported here because it reads the settings above while loading.
 const { chromium, webkit } = await import('playwright')
 
-// Use the network address like a real phone would: browsers switch some
-// features off there that do work on localhost.
-const addresses = Object.values(networkInterfaces()).flatMap((list) => list ?? [])
-const networkAddress = addresses.find((address) => address.family === 'IPv4' && !address.internal)?.address
-const server = process.argv[2] ?? `http://${networkAddress}:5173`
+const testServer = await getTestServer(process.argv[2])
+const server = testServer.address
 
 const questions: Question[] = JSON.parse(readFileSync(`${root}data/questions.json`, 'utf8'))
 const problems = new Set<string>()
@@ -53,10 +51,15 @@ class Player {
     const page = await context.newPage()
     page.setDefaultTimeout(15_000)
     page.on('console', (message) => {
+      // Safari doesn't know this setting yet, and says so. That's fine.
+      if (message.text().includes('interactive-widget')) return
       if (message.type() === 'error') problems.add(`${name}: console error: ${message.text()}`)
     })
     page.on('pageerror', (error) => problems.add(`${name}: page error: ${error.message}`))
-    page.on('dialog', (dialog) => dialog.accept())
+    page.on('dialog', (dialog) => {
+      problems.add(`${name}: the browser's own pop-up appeared: ${dialog.message()}`)
+      void dialog.accept()
+    })
     // Count the quacks, since nobody is listening.
     await page.addInitScript(() => {
       const original = AudioContext.prototype.createOscillator
@@ -92,8 +95,17 @@ async function look(screen: string, players: Player[]) {
     await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
     for (const problem of await page.evaluate(findLayoutProblems)) problems.add(`${screen} (${name}): ${problem}`)
     await page.screenshot({ path: `${screens}/${number}-${screen}-${name}.png` })
-    const isLong = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 4)
-    if (isLong) await page.screenshot({ path: `${screens}/${number}-${screen}-${name}-full.png`, fullPage: true })
+    // Lists scroll inside the screen, so scroll down for the rest.
+    const hasMore = await page.evaluate(() => {
+      const content = document.querySelector('.content')
+      if (!content || content.scrollHeight <= content.clientHeight + 4) return false
+      content.scrollTop = content.scrollHeight
+      return true
+    })
+    if (hasMore) {
+      await page.screenshot({ path: `${screens}/${number}-${screen}-${name}-end.png` })
+      await page.evaluate(() => (document.querySelector('.content')!.scrollTop = 0))
+    }
   }
 }
 
@@ -102,7 +114,14 @@ function findLayoutProblems(): string[] {
   const found: string[] = []
   const describe = (element: Element) => `"${(element.textContent || element.getAttribute('aria-label') || element.tagName).trim().slice(0, 40)}"`
 
-  if (document.documentElement.scrollWidth > innerWidth) found.push('scrolls sideways')
+  const page = document.documentElement
+  if (page.scrollWidth > innerWidth) found.push('scrolls sideways')
+  if (Math.max(page.scrollHeight, document.body.scrollHeight) > innerHeight + 1) found.push('the page scrolls')
+  const content = document.querySelector('.content')
+  const mustFit = document.querySelector('.question-form, .final-category')
+  if (content && mustFit && content.scrollHeight > content.clientHeight + 1) {
+    found.push(`${content.scrollHeight - content.clientHeight}px does not fit`)
+  }
 
   const mainButton = document.querySelector('.bottom .button, .home > .button')
   if (mainButton) {
@@ -112,6 +131,7 @@ function findLayoutProblems(): string[] {
 
   for (const element of document.querySelectorAll('button, select, input:not([type=file]), label.button')) {
     const box = element.getBoundingClientRect()
+    if (box.height === 0) continue // hidden while typing
     if (box.height < 55.5 || box.width < 55.5) found.push(`${describe(element)} is only ${Math.round(box.width)}x${Math.round(box.height)}`)
   }
 
@@ -130,7 +150,7 @@ function findLayoutProblems(): string[] {
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   while (texts.nextNode()) {
     const element = texts.currentNode.parentElement!
-    if (!texts.currentNode.textContent?.trim() || element.closest('script, style, option, .visually-hidden')) continue
+    if (!texts.currentNode.textContent?.trim() || element.getClientRects().length === 0 || element.closest('script, style, option, .visually-hidden')) continue
     const box = element.getBoundingClientRect()
     if (box.right > innerWidth + 1 || box.left < -1) found.push(`${describe(element)} is cut off`)
     const style = getComputedStyle(element)
@@ -165,6 +185,14 @@ async function answer(player: Player, isRight: boolean, wager: number | null) {
   await player.button('Lock it in').click()
 }
 
+/** Leaving always asks first, inside the game. */
+async function leave(player: Player, warning: RegExp) {
+  await player.button('Leave the game').click()
+  await player.page.getByRole('dialog').getByText(warning).waitFor()
+  await player.page.getByRole('dialog').getByRole('button', { name: /^Leave the/ }).click()
+  await player.see('Got a room code?')
+}
+
 async function enterName(player: Player, button: string) {
   await player.page.getByLabel('Your name').fill(player.name)
   await player.button(button).click()
@@ -194,7 +222,7 @@ async function playFinal(all: Player[], host: Player) {
   await look('final-wager', all)
   for (const [index, player] of all.entries()) await player.button(['20', '10', '0'][index % 3]).click()
 
-  await Promise.all(all.map((player) => player.see(/You wagered/)))
+  await Promise.all(all.map((player) => player.see(/you bet/)))
   await look('final-question', all)
   for (const [index, player] of all.entries()) await answer(player, index % 2 === 0, null)
   await Promise.all(all.map((player) => player.see('Scores')))
@@ -213,7 +241,7 @@ async function typedGame(all: Player[]) {
   await enterName(ann, 'Create the room')
   const code = await ann.page.locator('.room-code').innerText()
   console.log(`Typed game in room ${code}`)
-  await ann.page.getByRole('switch', { name: /Open room/ }).click()
+  assert.equal(await ann.page.getByRole('switch', { name: /Open room/ }).getAttribute('aria-checked'), 'true')
 
   // Bob types the code, Cat follows the link, Dot adds a photo, the rest use the open rooms list.
   await bob.page.goto(server)
@@ -264,7 +292,18 @@ async function typedGame(all: Player[]) {
   // A skipped question comes back with all wagers intact.
   const skipped = await ann.page.locator('.answer-question').innerText()
   await ann.button('Bad question? Skip it').click()
-  await Promise.all(all.map((player) => player.see('Your wager')))
+  await ann.see('Skip this question?')
+  await look('confirm-skip', [ann])
+  for (let i = 0; i < 5; i++) {
+    await ann.page.keyboard.press('Tab')
+    const isOutside = await ann.page.evaluate(() => document.activeElement !== document.body && !document.activeElement!.closest('dialog'))
+    assert(!isOutside, 'the focus stays inside the confirm window')
+  }
+  await ann.page.keyboard.press('Escape')
+  await ann.page.getByRole('dialog').waitFor({ state: 'detached' })
+  await ann.button('Bad question? Skip it').click()
+  await ann.button('Skip it').click()
+  await Promise.all(all.map((player) => player.page.locator('h1.question').waitFor()))
   assert.notEqual(await ann.page.locator('h1.question').innerText(), skipped)
   assert.equal(await ann.page.locator('.wager.used').count(), 0)
 
@@ -294,21 +333,36 @@ async function typedGame(all: Player[]) {
   assert.equal((await readQuestion(ann)).category, 'Geography')
 
   // Nobody presses the button in time: what is on screen gets sent.
-  await bob.page.getByLabel('Your answer').and(bob.page.locator('input, .options')).first().waitFor()
   await bob.page.locator('.wagers').getByRole('button', { name: '7', exact: true }).click()
-  for (const player of all.slice(2)) await player.button('Leave the game').click()
-  await cat.see('Got a room code?')
+  for (const player of all.slice(2)) await leave(player, /You will lose your score/)
   await ann.page.getByText('Scores').waitFor({ timeout: 45_000 })
   await look('reveal-timeout', [ann, bob])
 }
 
 async function choiceGame(all: Player[]) {
   const [ann, ...others] = all
-  await ann.button('Leave the game').click()
-  await ann.see('Got a room code?')
+  // Ann hosts, so Bob takes over; he closes the room as the last one out.
+  await leave(ann, /Another player becomes the host/)
+  await others[0].see('You’re the host now')
+  await leave(others[0], /the room will close/)
   const code = await createRoom(ann)
   console.log(`Multiple choice game in room ${code}`)
   await ann.button('Multiple choice').click()
+
+  // The family mix comes first, starts on easy, and gives the difficulty back.
+  const category = ann.page.getByLabel('Category')
+  const isOn = async (difficulty: string) => (await ann.button(difficulty).getAttribute('aria-pressed')) === 'true'
+  assert.equal(await category.locator('option').first().innerText(), 'Family mix')
+  await ann.button('Hard').click()
+  await category.selectOption('Family mix')
+  await ann.see(/^Mixes Animals/)
+  assert(await isOn('Easy'), 'the family mix starts on easy')
+  await category.scrollIntoViewIfNeeded()
+  await look('family-mix', [ann])
+  await category.selectOption('A bit of everything')
+  await ann.page.getByText(/^Mixes Animals/).waitFor({ state: 'detached' })
+  assert(await isOn('Hard'), 'leaving the family mix puts the difficulty back')
+  await ann.button('Mixed').click()
   for (const player of others) {
     await player.page.goto(`${server}/join/${code}`)
     await enterName(player, 'Join the game')
@@ -326,8 +380,98 @@ async function choiceGame(all: Player[]) {
     await ann.button(round === 10 ? 'On to the Quackpot' : 'Next question').click()
   }
   await playFinal(all, ann)
+
+  // The host leaves in the middle of the next game, on the results screen.
+  const [bob] = others
   await ann.button('Change the game options').click()
   await ann.see('Game options')
+  await ann.button('Remove Dot').click()
+  await ann.see('Remove Dot?')
+  await look('confirm-remove', [ann])
+  await ann.button('Keep').click()
+  await ann.button('Start the game').click()
+  await Promise.all(all.map((player) => player.see('Question 1 of 10')))
+  for (const player of all) await answer(player, true, 5)
+  await Promise.all(all.map((player) => player.see('Scores')))
+  await ann.button('Leave the game').click()
+  await look('confirm-leave-host', [ann])
+  await ann.button('Stay').click()
+  await leave(ann, /Another player becomes the host/)
+  await bob.see('You’re the host now')
+  await others[1].see('Bob is the host now')
+  await look('new-host', [bob, others[1]])
+  await bob.button('OK').click()
+  await bob.button('Next question').click()
+  await Promise.all(others.map((player) => player.see('Question 2 of 10')))
+  for (const player of others) await answer(player, true, 6)
+  await Promise.all(others.map((player) => player.see('Scores')))
+  assert.equal(await scoreOf(bob, 'Bob'), 11)
+}
+
+/** Shows pretend rooms at a few sizes, with the longest questions and 20 players. */
+async function worstCases(browser: Browser, name: string, viewport: Size) {
+  const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
+  const page = await context.newPage()
+  const player = new Player(name, page)
+  let show: (view: RoomView) => void = () => {}
+  await page.addInitScript(() => localStorage.setItem('quackpot.name', 'Me'))
+  await page.addInitScript(() => localStorage.setItem('quackpot.room', 'WXYZ'))
+  await page.routeWebSocket(/\/socket$/, (socket) => {
+    show = (view) => socket.send(JSON.stringify({ type: 'room', room: view }))
+    socket.onMessage((message) => {
+      if (message === 'ping') socket.send('pong')
+      else if (String(message).includes('"join"')) show(fullest[0].view)
+    })
+  })
+  const fullest = fullestScreens(questions)
+  await page.goto(`${server}/join/WXYZ`)
+  await player.see('How hard should it be?')
+  for (const { name: screen, view } of fullest) {
+    show(view)
+    await page.waitForTimeout(150)
+    await look(`fullest-${screen}`, [player])
+  }
+
+  // Every 12th question, and all the long ones, as each kind of question screen.
+  const sample = questions.filter((question, index) => index % 12 === 0 || question.text.length > 190)
+  const tooLong: Record<string, number> = {}
+  let smallest = 30
+  const measure = async (kind: string) => {
+    const { missing, size } = await page.evaluate(() => {
+      const content = document.querySelector('.content')!
+      const heading = document.querySelector<HTMLElement>('h1.question')!
+      const missing = Math.max(content.scrollHeight - content.clientHeight, heading.scrollHeight - heading.clientHeight)
+      return { missing, size: parseFloat(heading.style.fontSize) }
+    })
+    tooLong[kind] = (tooLong[kind] ?? 0) + (missing > 1 ? 1 : 0)
+    smallest = Math.min(smallest, size)
+  }
+  const appears = (question: Question) => page.waitForFunction((text) => document.querySelector('h1.question')?.textContent === text, question.text)
+  for (const question of sample) {
+    if (question.kind === 'choice') {
+      show(showQuestion(question, 'choice', false))
+      await appears(question)
+      await measure('options')
+      await page.locator('.options button').first().click()
+      await measure('wagers')
+    }
+    show(showQuestion({ ...question, text: `${question.text} ` }, question.kind === 'choice' ? 'typed' : 'choice', question.kind === 'choice'))
+    await page.waitForFunction((text) => document.querySelector('h1.question')?.textContent === text, `${question.text} `)
+    await measure(question.kind === 'choice' ? 'typed' : 'true or false')
+  }
+  const counts = Object.entries(tooLong).map(([kind, count]) => `${kind} ${count}`).join(', ')
+  console.log(`${viewport.width}x${viewport.height}: ${sample.length} questions, smallest text ${smallest}px, still have to scroll: ${counts}`)
+
+  // Typing, with the keyboard taking 260 pixels.
+  const typed = sample.filter((question) => question.kind === 'choice').sort((a, b) => b.text.length - a.text.length)[40]
+  show(showQuestion(typed, 'typed', false))
+  await appears(typed)
+  await page.locator('.answer-input').click()
+  await page.setViewportSize({ width: viewport.width, height: viewport.height - 260 })
+  await page.locator('.answer-input').fill('my answer')
+  await page.waitForTimeout(200)
+  await look('typing', [player])
+  await context.close()
 }
 
 const PORTRAIT = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200"><rect width="900" height="1200" fill="#7a9"/><circle cx="450" cy="560" r="260" fill="#e8b98a"/><circle cx="360" cy="520" r="26"/><circle cx="540" cy="520" r="26"/><path d="M340 660q110 90 220 0" fill="none" stroke="#000" stroke-width="18"/></svg>`
@@ -337,13 +481,16 @@ mkdirSync(screens, { recursive: true })
 const chrome = await chromium.launch()
 const safari = await webkit.launch()
 const all = [
-  await Player.create('Ann', chrome, { width: 360, height: 640 }),
-  await Player.create('Bob', safari, { width: 390, height: 844 }),
-  await Player.create('Cat', chrome, { width: 412, height: 915 }),
-  await Player.create('Dot', safari, { width: 375, height: 667 }),
+  await Player.create('Ann', chrome, { width: 360, height: 560 }),
+  await Player.create('Bob', safari, { width: 390, height: 664 }),
+  await Player.create('Cat', chrome, { width: 412, height: 750 }),
+  await Player.create('Dot', safari, { width: 375, height: 550 }),
   await Player.create('Grandma Ellie', chrome, { width: 1280, height: 800 }),
 ]
 try {
+  await worstCases(chrome, 'small', { width: 360, height: 560 })
+  await worstCases(safari, 'iphone-se', { width: 375, height: 550 })
+  await worstCases(safari, 'iphone', { width: 390, height: 664 })
   await typedGame(all)
   await choiceGame(all)
 } catch (error) {
@@ -352,6 +499,7 @@ try {
 }
 await chrome.close()
 await safari.close()
+testServer.stop()
 
 if (problems.size > 0) {
   console.error(`\n${problems.size} problems:`)
@@ -359,3 +507,4 @@ if (problems.size > 0) {
   process.exit(1)
 }
 console.log(`Both games played through on ${all.length} screens, no problems. Pictures are in playtest-screens/.`)
+process.exit(0)

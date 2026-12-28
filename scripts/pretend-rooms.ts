@@ -1,0 +1,73 @@
+// Pretend rooms for checking the layout: the longest questions, 20 players.
+// The rules run right here, so no server is involved.
+
+import { finishPhase, handleAction, join, createRoom, type Tools } from '../shared/game.ts'
+import { needsChoices } from '../shared/questions.ts'
+import type { Question, Room, RoomView } from '../shared/types.ts'
+import { viewFor } from '../shared/view.ts'
+
+const NAMES = [
+  'Wilhelmina W', 'Bartholomew JJ', 'Jo', 'Grandpa Joe', 'Maximiliana VI', 'Zoë', 'Uncle Rob', 'Pat', 'Christopher B', 'Alexandra Lee',
+  'Kim', 'Oli', 'Priya', 'Mo', 'Tess', 'Ursula', 'Sam', 'Wolfgang Amadé', 'Lee', 'MMMMMMMMMMMMMM',
+]
+
+export type PretendScreen = { name: string; view: RoomView; canScroll: boolean }
+
+/** A room with 20 players where `question` is being asked. You are the host. */
+function roomAsking(question: Question, mode: 'typed' | 'choice', isFinal: boolean): { room: Room; tools: Tools } {
+  const plain: Question = { kind: 'choice', difficulty: 'easy', category: 'Art', text: 'Who?', answer: 'Me', wrong: ['a', 'b', 'c'] }
+  const tools: Tools = { questions: [plain], now: () => 0, random: Math.random }
+  const room = createRoom('WXYZ', tools)
+  NAMES.forEach((name, index) => join(room, `pretend-${index}`, name, false, tools))
+  room.players.forEach((player, index) => (player.id = `duck-${index}`))
+  room.hostId = 'duck-0'
+  room.settings.mode = mode
+  handleAction(room, room.hostId!, { type: 'start' }, tools)
+  const options = question.kind === 'truefalse' ? ['True', 'False'] : mode === 'choice' ? [question.answer, ...question.wrong] : null
+  Object.assign(room.round!, { question, options })
+  if (isFinal) {
+    room.round!.number = 11
+    room.history = Array.from({ length: 10 }, () => [])
+    room.final = { category: question.category, choices: ['easy', 'medium', 'hard'], votes: {}, difficulty: question.difficulty, wagers: { [room.hostId!]: 20 } }
+  }
+  return { room, tools }
+}
+
+export function showQuestion(question: Question, mode: 'typed' | 'choice', isFinal: boolean): RoomView {
+  const { room } = roomAsking(question, mode, isFinal)
+  return viewFor(room, room.hostId!, 0)
+}
+
+/** Every phase at its fullest. */
+export function fullestScreens(questions: Question[]): PretendScreen[] {
+  const byLength = (list: Question[]) => [...list].sort((a, b) => b.text.length - a.text.length)
+  const longestTyped = byLength(questions.filter((question) => question.kind === 'choice' && !needsChoices(question)))[0]
+  const longestCategory = [...questions].sort((a, b) => b.category.length - a.category.length)[0]
+
+  const { room, tools } = roomAsking(longestCategory, 'choice', true)
+  const view = () => structuredClone(viewFor(room, room.hostId!, 0))
+  const screens: PretendScreen[] = []
+
+  room.phase = 'vote'
+  room.final!.difficulty = null
+  screens.push({ name: 'vote', view: view(), canScroll: false })
+  room.phase = 'finalWager'
+  room.final!.difficulty = 'medium'
+  room.final!.votes = Object.fromEntries(room.players.map((player, index) => [player.id, (['easy', 'medium', 'hard'] as const)[index % 3]]))
+  screens.push({ name: 'final-wager', view: view(), canScroll: false })
+
+  const long = roomAsking(longestTyped, 'typed', false)
+  for (const player of long.room.players.slice(1)) {
+    long.room.round!.submissions[player.id] = { answer: 'Something rather long to type', wager: 10, timeMs: 9000 }
+  }
+  finishPhase(long.room, long.tools)
+  screens.push({ name: 'reveal', view: viewFor(long.room, long.room.hostId!, 0), canScroll: true })
+
+  room.phase = 'question'
+  finishPhase(room, tools)
+  handleAction(room, room.hostId!, { type: 'next' }, tools)
+  screens.push({ name: 'awards', view: view(), canScroll: true })
+  room.phase = 'lobby'
+  screens.push({ name: 'lobby', view: view(), canScroll: true })
+  return screens
+}

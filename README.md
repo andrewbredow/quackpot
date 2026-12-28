@@ -15,7 +15,11 @@ It prints two addresses. Open the **Network** one (like `http://192.168.1.20:517
 
 ## Join a game
 
-One person taps **Start a game**. The others scan the QR code, open the link, or type the 4-letter room code. Rooms marked as open also show up on everyone's home screen. A phone that locks or reloads comes back with its score.
+One person taps **Start a game**. The others scan the QR code, open the link, or type the 4-letter room code. Open rooms, which is the default, also show up on everyone's home screen. A phone that locks or reloads comes back with its score.
+
+If the host leaves, another player becomes the host and the game carries on. A room leaves the list as soon as nobody is connected, or within two minutes if the server was cut off. Its data is deleted when the last player leaves, or half an hour after everyone lost their connection.
+
+For a screen without the browser's address bar, use **Full screen** in the lobby on Android. On an iPhone, open the game in Safari, tap Share and then **Add to Home Screen**.
 
 ## The rules
 
@@ -33,6 +37,7 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 - A tied vote is settled at random.
 - The final is never true or false.
 - The host is replaced after being gone for a minute.
+- The family mix starts on easy; the host can raise it.
 
 ## Find your way in the code
 
@@ -61,9 +66,11 @@ Good places to start: `shared/game.ts` for the rules, `src/screens/QuestionScree
 | `npm test` | Tests the rules, answer matching and awards |
 | `npm run typecheck` | Checks the types |
 | `npm run build` | Checks the types and makes the version to deploy |
-| `npm run simulate` | Plays full games with 12 pretend phones; needs `npm run dev` running |
-| `npm run playtest` | Plays full games on the real screens in five browsers and saves pictures; needs `npm run dev` running, and `npm run playtest:setup` once |
+| `npm run simulate` | Plays full games with 12 pretend phones, and crashes the server once |
+| `npm run playtest` | Plays full games on the real screens in five browsers and saves pictures; needs `npm run playtest:setup` once |
 | `npm run questions -- opentdb.json` | Rebuilds `data/questions.json` from an export |
+
+The last two start their own server with their own storage, so test rooms never show up in your games.
 
 ## Putting it online later
 
@@ -75,7 +82,7 @@ This hasn't been tried yet. The game is set up for Cloudflare Workers, in `cloud
 
 ### Access code
 
-With an access code set, everyone has to type it once per browser before they can see, join or start games. That keeps strangers from using up the free plan. At home it is off; `.env.development` shows how to try it.
+Everyone has to type the code once per browser before they can see, join or start games. That keeps strangers out of the open rooms and from using up the free plan, so online the game stays closed until a code is set. At home it is off; `.env.development` shows how to try it.
 
 ## Questions
 

@@ -1,17 +1,23 @@
-// Plays a full game with 12 pretend phones against the running dev server.
+// Plays full games with 12 pretend phones.
 //
-//   npm run dev        (in one terminal)
-//   npm run simulate   (in another; add an address to test a different server)
+//   npm run simulate
+//
+// It starts its own server with its own storage (add an address to use another
+// one, like npm run simulate -- http://localhost:5173).
 //
 // It keeps its own score to compare with the server's, drops one phone in the
-// middle, and checks that no answer reaches a phone before the reveal.
+// middle, checks that no answer reaches a phone before the reveal, and that
+// rooms disappear once nobody is in them.
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { FINAL_ROUND, NORMAL_ROUNDS } from '../shared/config.ts'
+import { CLOSE } from '../shared/types.ts'
 import type { ClientMessage, Difficulty, Question, RoomView, ServerMessage } from '../shared/types.ts'
+import { getTestServer } from './test-server.ts'
 
-const server = process.argv[2] ?? 'http://localhost:5173'
+const testServer = await getTestServer(process.argv[2])
+const server = testServer.address
 const PLAYERS = 12
 const TINY_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
@@ -114,7 +120,7 @@ async function playGame(mode: 'typed' | 'choice') {
   assert.equal(new Set(host.room!.players.map((player) => player.duck)).size, PLAYERS, 'every duck is different')
   await waitUntil(() => phones.every((phone) => phone.photosReceived.size === 1), 'the photo to reach everyone')
 
-  host.send({ type: 'settings', settings: { mode, isPublic: true } })
+  host.send({ type: 'settings', settings: { mode } })
   await waitUntil(() => phones[5].room!.settings.mode === mode, 'the settings')
   await waitForOpenRoom(code)
   host.send({ type: 'start' })
@@ -171,7 +177,44 @@ async function playGame(mode: 'typed' | 'choice') {
     const names = players.filter((player) => award.playerIds.includes(player.id)).map((player) => player.name)
     console.log(`  ${award.title}: ${names.join(', ')} (${award.detail})`)
   }
+
+  // The room closes with the last one out.
   for (const phone of phones) phone.send({ type: 'leave' })
+  await waitUntil(() => phones.every((phone) => phone.socket.readyState === WebSocket.CLOSED), 'everyone to be out')
+  assert(!(await openRooms()).some((room) => room.code === code), 'an empty room is no longer listed')
+  assert.equal(await closeCodeFor(code), CLOSE.noRoom, 'and no longer exists')
+}
+
+type ListedRoom = { code: string; playerCount: number }
+
+async function openRooms(): Promise<ListedRoom[]> {
+  return (await fetch(`${server}/api/rooms`)).json() as Promise<ListedRoom[]>
+}
+
+function closeCodeFor(code: string): Promise<number> {
+  const socket = new WebSocket(`${server.replace(/^http/, 'ws')}/api/rooms/${code}/socket`)
+  socket.onopen = () => socket.send(JSON.stringify({ type: 'join', token: 'simulated-0000000000', name: 'Nobody', photo: null }))
+  return new Promise((resolve) => (socket.onclose = (event) => resolve(event.code)))
+}
+
+/** A server crash cuts everyone off without a goodbye. Nobody returns, so the room must go. */
+async function crashWithRoomOpen() {
+  const { code } = (await (await fetch(`${server}/api/rooms`, { method: 'POST' })).json()) as { code: string }
+  const phones = [new Phone(1), new Phone(2), new Phone(3)]
+  for (const phone of phones) await phone.connect(code)
+  assert((await openRooms()).some((room) => room.code === code), 'the room is listed')
+
+  await testServer.restart()
+  const startedAt = Date.now()
+  while ((await openRooms()).some((room) => room.code === code)) {
+    assert(Date.now() - startedAt < 150_000, 'an abandoned room is still listed after 2.5 minutes')
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+  }
+  console.log(`  gone from the list ${Math.round((Date.now() - startedAt) / 1000)}s after the restart`)
+
+  // Within half an hour a phone may still come back, with its score.
+  await phones[0].connect(code)
+  assert(!phones[0].room!.players.find((player) => player.name === 'Phone 2')!.connected, 'the others show as away')
 }
 
 function checkScores(phones: Phone[]) {
@@ -181,8 +224,7 @@ function checkScores(phones: Phone[]) {
 async function waitForOpenRoom(code: string) {
   const giveUpAt = Date.now() + 5000
   while (Date.now() < giveUpAt) {
-    const rooms = (await (await fetch(`${server}/api/rooms`)).json()) as { code: string; playerCount: number }[]
-    if (rooms.some((room) => room.code === code && room.playerCount === PLAYERS)) return
+    if ((await openRooms()).some((room) => room.code === code && room.playerCount === PLAYERS)) return
   }
   throw new Error('The room did not show up in the open rooms list')
 }
@@ -194,4 +236,9 @@ for (const mode of ['typed', 'choice'] as const) {
   console.log(`  full game in ${((Date.now() - startedAt) / 1000).toFixed(1)}s, all scores match`)
 }
 console.log(`No leaks in ${messagesChecked} messages sent before a reveal.`)
+if (!process.argv[2]) {
+  console.log('Server crash with a room open')
+  await crashWithRoomOpen()
+}
+testServer.stop()
 process.exit(0)
