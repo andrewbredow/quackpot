@@ -1,6 +1,7 @@
 /* ---------- Colors ("Pond") ---------- */
 
 :root {
+  color-scheme: only light; /* one look, also when the phone is in dark mode */
   --pond: #0b5563;
   --pond-light: #0f6a7a;
   --pond-deep: #083f4a;

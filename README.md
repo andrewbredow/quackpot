@@ -57,6 +57,8 @@ How a tap travels:
 3. The server saves the room, and `shared/view.ts` makes a version for each phone, without anything that phone shouldn't know yet.
 4. `src/useRoom.ts` receives it, and React draws the screen for the current phase (see `src/screens/RoomScreen.tsx`).
 
+The game has one look and no dark mode, on purpose.
+
 Good places to start: `shared/game.ts` for the rules, `src/screens/QuestionScreen.tsx` for a typical screen, `src/styles.css` for the colors.
 
 ### Changing the jokes
