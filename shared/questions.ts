@@ -1,6 +1,6 @@
 // Choosing which questions to ask.
 
-import { FAMILY, FAMILY_CATEGORIES, MIXED } from './config.ts'
+import { FAMILY, FAMILY_CATEGORIES, MIXED, NOT_IN_MIXES } from './config.ts'
 import { isSameText } from './matching.ts'
 import type { CategoryInfo, Difficulty, Question, Settings } from './types.ts'
 
@@ -46,7 +46,7 @@ function suitsMode(question: Question, settings: Settings): boolean {
 }
 
 function inCategory(question: Question, category: string): boolean {
-  if (category === MIXED) return true
+  if (category === MIXED) return !NOT_IN_MIXES.includes(question.category)
   if (category === FAMILY) return FAMILY_CATEGORIES.includes(question.category)
   return question.category === category
 }
@@ -101,6 +101,7 @@ export function pickQuestion(questions: Question[], settings: Settings, wanted: 
     usable.filter((id) => rightCategory(id) && rightDifficulty(id) && isNew(id)),
     usable.filter((id) => rightCategory(id) && isNew(id)),
     usable.filter(rightCategory),
+    usable.filter((id) => inCategory(questions[id], MIXED)),
     usable,
   ]
   const candidates = attempts.find((ids) => ids.length > 0)

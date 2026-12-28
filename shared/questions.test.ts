@@ -1,9 +1,9 @@
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import data from '../data/questions.json' with { type: 'json' }
-import { DEFAULT_SETTINGS, ROUNDS_CHOICES, FAMILY, FAMILY_CATEGORIES } from './config.ts'
+import { DEFAULT_SETTINGS, NOT_IN_MIXES, ROUNDS_CHOICES, FAMILY, FAMILY_CATEGORIES } from './config.ts'
 import { lastNamesOf } from './lastNames.ts'
 import { isTypedAnswerRight } from './matching.ts'
-import { countQuestions, listCategories, needsChoices, pickQuestion } from './questions.ts'
+import { countQuestions, listCategories, needsChoices, pickFinalCategory, pickQuestion } from './questions.ts'
 import type { Question } from './types.ts'
 
 const questions = data as Question[]
@@ -118,4 +118,38 @@ test('a category that runs dry falls back instead of repeating in one game', () 
     asked.push(pickQuestion(small, DEFAULT_SETTINGS, { category: 'Gadgets', difficulty: 'hard', askedThisGame: asked, askedBefore: [] }, Math.random))
   }
   expect(new Set(asked).size).toBe(11)
+})
+
+describe('no video games or anime in the mixes', () => {
+  const isLeftOut = (id: number) => NOT_IN_MIXES.includes(questions[id].category)
+  const names = listCategories(questions).map(({ name }) => name)
+
+  test('both exist, can be picked by themselves, and are in neither mix', () => {
+    for (const name of NOT_IN_MIXES) {
+      expect(names).toContain(name)
+      expect(FAMILY_CATEGORIES).not.toContain(name)
+      const id = pickQuestion(questions, DEFAULT_SETTINGS, { category: name, difficulty: 'mixed', ...nothingAsked }, Math.random)
+      expect(questions[id].category).toBe(name)
+    }
+  })
+
+  test('not among the questions, nor as the category of the final', () => {
+    for (const category of ['mixed', FAMILY]) {
+      const settings = { ...DEFAULT_SETTINGS, category }
+      for (let i = 0; i < 300; i++) {
+        const id = pickQuestion(questions, settings, { category, difficulty: 'mixed', ...nothingAsked }, Math.random)
+        expect(isLeftOut(id)).toBe(false)
+        expect(NOT_IN_MIXES).not.toContain(pickFinalCategory(questions, settings, [], Math.random).category)
+      }
+    }
+  })
+
+  test('not even when a mix or a small category has run out', () => {
+    const inMix = questions.map((_, id) => id).filter((id) => !isLeftOut(id))
+    const askedThisGame = inMix.slice(5) // only five are left
+    for (const category of ['mixed', FAMILY, 'Gadgets']) {
+      const id = pickQuestion(questions, { ...DEFAULT_SETTINGS, mode: 'choice', category }, { category, difficulty: 'hard', askedThisGame, askedBefore: [] }, Math.random)
+      expect(isLeftOut(id), category).toBe(false)
+    }
+  })
 })

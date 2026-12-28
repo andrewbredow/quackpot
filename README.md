@@ -41,6 +41,7 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 - There are three seconds of suspense before the results.
 - If a category doesn't have enough questions of the chosen difficulty, others from that category fill up the game.
 - Heckles are on, and show up about one time in three.
+- "A bit of everything" leaves out Video Games and Japanese Anime & Manga. You can still pick those by themselves.
 - The family mix starts on easy; the host can raise it.
 
 ## Find your way in the code

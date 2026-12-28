@@ -41,6 +41,8 @@ export const MAX_PHOTO_LENGTH = 60_000
 // Special values for settings.category, next to the real category names.
 export const MIXED = 'mixed'
 export const FAMILY = 'family'
+/** Only when you pick them yourself: never part of a mix, nor used to fill one up. */
+export const NOT_IN_MIXES = ['Video Games', 'Japanese Anime & Manga']
 export const FAMILY_CATEGORIES = ['Animals', 'Geography', 'Cartoon & Animations', 'General Knowledge']
 
 export const DEFAULT_SETTINGS: Settings = {
