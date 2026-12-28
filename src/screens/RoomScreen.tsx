@@ -1,7 +1,10 @@
-import { useEffect } from 'react'
-import { NORMAL_ROUNDS } from '../../shared/config.ts'
+import { useEffect, useState } from 'react'
+import { FINAL_WAGER_SECONDS, NORMAL_ROUNDS, VOTE_SECONDS } from '../../shared/config.ts'
 import type { Action, CategoryInfo, PlayerView, RoomView } from '../../shared/types.ts'
 import { PhotosContext } from '../components/Avatar.tsx'
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
+import { Countdown } from '../components/Countdown.tsx'
+import { HostNotice } from '../components/HostNotice.tsx'
 import { TopBar } from '../components/TopBar.tsx'
 import { save } from '../storage.ts'
 import { useRoom } from '../useRoom.ts'
@@ -26,6 +29,7 @@ type Props = { code: string; categories: CategoryInfo[]; onExit: (message?: stri
 
 export function RoomScreen({ code, categories, onExit }: Props) {
   const { room, endsAt, photos, isConnected, goodbye, error, send } = useRoom(code)
+  const [isLeaving, setIsLeaving] = useState(false)
 
   useEffect(() => {
     if (goodbye === null) return
@@ -33,29 +37,31 @@ export function RoomScreen({ code, categories, onExit }: Props) {
     onExit(goodbye || undefined)
   }, [goodbye])
 
-  // Start each new screen at the top.
-  const screenKey = room && `${room.phase} ${room.question?.text}`
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [screenKey])
-
   const you = room?.players.find((player) => player.id === room.youId)
   if (!room || !you) return <MessageScreen text="Paddling over…" button="Back" onButton={() => onExit()} />
-
-  function leave() {
-    const isPlaying = room!.phase !== 'lobby' && room!.phase !== 'awards'
-    if (!isPlaying || confirm('Leave the game? You will lose your score.')) send({ type: 'leave' })
-  }
 
   const props: GameScreenProps = { room, you, isHost: room.hostId === you.id, endsAt, send }
 
   return (
     <PhotosContext value={photos}>
       <main className={room.isFinal ? 'screen quackpot' : 'screen'}>
-        <TopBar title={titleFor(room)} onLeave={leave} />
+        <TopBar title={titleFor(room)} onLeave={() => setIsLeaving(true)} />
         {!isConnected && <p className="banner">Connection lost. Reconnecting…</p>}
         {error && <p className="banner">{error}</p>}
+        <HostNotice room={room} />
+        <Countdown endsAt={endsAt} total={countdownSeconds(room)} />
         {renderPhase(props, categories)}
+        {isLeaving && (
+          <ConfirmDialog
+            {...leaveWarning(room)}
+            cancelLabel="Stay"
+            onConfirm={() => {
+              setIsLeaving(false)
+              send({ type: 'leave' })
+            }}
+            onCancel={() => setIsLeaving(false)}
+          />
+        )}
       </main>
     </PhotosContext>
   )
@@ -77,6 +83,30 @@ function renderPhase(props: GameScreenProps, categories: CategoryInfo[]) {
     case 'awards':
       return <AwardsScreen {...props} categories={categories} />
   }
+}
+
+function countdownSeconds(room: RoomView): number {
+  if (room.phase === 'vote') return VOTE_SECONDS
+  if (room.phase === 'finalWager') return FINAL_WAGER_SECONDS
+  return room.settings.answerSeconds
+}
+
+/** What leaving means depends on who you are. */
+function leaveWarning(room: RoomView) {
+  const isPlaying = room.phase !== 'lobby' && room.phase !== 'awards'
+  const what = isPlaying ? 'game' : 'room'
+  const title = `Leave the ${what}?`
+  const confirmLabel = `Leave the ${what}`
+  const yourLoss = isPlaying ? ' You will lose your score.' : ''
+
+  if (room.players.length === 1) {
+    return { title, confirmLabel, text: 'You are the last one here, so the room will close.' }
+  }
+  if (room.hostId === room.youId) {
+    const rest = isPlaying ? 'the game carries on' : 'the others can carry on'
+    return { title, confirmLabel, text: `Another player becomes the host and ${rest}.${yourLoss}` }
+  }
+  return { title, confirmLabel, text: isPlaying ? 'You will lose your score. The others play on.' : 'You can come back with the room code.' }
 }
 
 function titleFor(room: RoomView): string {

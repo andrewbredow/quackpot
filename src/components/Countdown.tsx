@@ -12,7 +12,8 @@ export function useSecondsLeft(endsAt: number | null): number | null {
   return endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000))
 }
 
-export function Countdown({ secondsLeft, total }: { secondsLeft: number | null; total: number }) {
+export function Countdown({ endsAt, total }: { endsAt: number | null; total: number }) {
+  const secondsLeft = useSecondsLeft(endsAt)
   if (secondsLeft === null) return null
   const share = Math.min(1, secondsLeft / total)
   return (

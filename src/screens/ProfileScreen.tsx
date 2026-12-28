@@ -44,38 +44,46 @@ export function ProfileScreen({ code, onReady, onBack }: Props) {
 
   return (
     <form className="screen" onSubmit={submit}>
-      <button type="button" className="link-button" onClick={onBack}>
-        Back
-      </button>
-      <h1>{code ? `Joining room ${code}` : 'Start a game'}</h1>
+      <div className="content">
+        <button type="button" className="link-button" onClick={onBack}>
+          Back
+        </button>
+        <h1>{code ? `Joining room ${code}` : 'Start a game'}</h1>
 
-      <label className="field">
-        <span className="field-label">Your name</span>
-        <input value={name} onChange={(event) => setName(event.target.value)} maxLength={MAX_NAME_LENGTH} autoComplete="given-name" enterKeyHint="go" />
-      </label>
+        <label className="field">
+          <span className="field-label">Your name</span>
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={MAX_NAME_LENGTH}
+            autoComplete="given-name"
+            enterKeyHint="go"
+          />
+        </label>
 
-      <div className="panel photo-picker">
-        <span className="avatar" style={{ width: 96, height: 96 }}>
-          {photo ? <img src={photo} alt="Your photo" /> : <Duck index={0} />}
-        </span>
-        <div>
-          <p>{photo ? 'Looking good!' : 'You’ll get your own duck. Or show your face:'}</p>
-          <label className="button secondary small">
-            {photo ? 'Change photo' : 'Use a photo'}
-            <input type="file" accept="image/*" onChange={choosePhoto} className="visually-hidden" />
-          </label>
-          {photo && (
-            <button type="button" className="link-button" onClick={() => setPhoto(null)}>
-              Be a duck instead
-            </button>
-          )}
+        <div className="panel photo-picker">
+          <span className="avatar" style={{ width: 96, height: 96 }}>
+            {photo ? <img src={photo} alt="Your photo" /> : <Duck index={0} />}
+          </span>
+          <div>
+            <p>{photo ? 'Looking good!' : 'You’ll get your own duck. Or show your face:'}</p>
+            <label className="button secondary small">
+              {photo ? 'Change photo' : 'Use a photo'}
+              <input type="file" accept="image/*" onChange={choosePhoto} className="visually-hidden" />
+            </label>
+            {photo && (
+              <button type="button" className="link-button" onClick={() => setPhoto(null)}>
+                Be a duck instead
+              </button>
+            )}
+          </div>
         </div>
+
+        {error && <p className="error">{error}</p>}
       </div>
 
-      {error && <p className="error">{error}</p>}
-
       <div className="bottom">
-        <button className="button" disabled={!name.trim() || isBusy}>
+        <button className="button" disabled={!name.trim() || isBusy} onMouseDown={(event) => event.preventDefault()}>
           {code ? 'Join the game' : 'Create the room'}
         </button>
       </div>

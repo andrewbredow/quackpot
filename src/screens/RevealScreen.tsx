@@ -1,12 +1,14 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { NORMAL_ROUNDS } from '../../shared/config.ts'
 import type { PlayerView, ResultView } from '../../shared/types.ts'
 import { Avatar } from '../components/Avatar.tsx'
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { quack } from '../sound.ts'
 import type { GameScreenProps } from './RoomScreen.tsx'
 
 export function RevealScreen({ room, isHost, send }: GameScreenProps) {
   const results = room.results!
+  const [isSkipping, setIsSkipping] = useState(false)
   const yours = results.find((result) => result.playerId === room.youId)
   const host = room.players.find((player) => player.id === room.hostId)
   const isWrong = yours !== undefined && !yours.correct
@@ -20,38 +22,40 @@ export function RevealScreen({ room, isHost, send }: GameScreenProps) {
 
   return (
     <>
-      {yours && <YourResult result={yours} />}
+      <div className="content">
+        {yours && <YourResult result={yours} />}
 
-      <section className="card answer-card">
-        <p className="answer-question">{room.question!.text}</p>
-        <p className="answer-label">The answer</p>
-        <p className="answer-text">{room.correctAnswer}</p>
-      </section>
+        <section className="card answer-card">
+          <p className="answer-question">{room.question!.text}</p>
+          <p className="answer-label">The answer</p>
+          <p className="answer-text">{room.correctAnswer}</p>
+        </section>
 
-      {isHost && (
-        <button type="button" className="link-button skip" onClick={() => send({ type: 'skip' })}>
-          Bad question? Skip it
-        </button>
-      )}
+        {isHost && (
+          <button type="button" className="link-button skip" onClick={() => setIsSkipping(true)}>
+            Bad question? Skip it
+          </button>
+        )}
 
-      <section>
-        <h2>Scores</h2>
-        {isHost && <p className="hint">Not fair? Tap a result to change it.</p>}
-        <ul className="results">
-          {byScore.map((player) => {
-            const result = results.find((candidate) => candidate.playerId === player.id)
-            return (
-              <ResultRow
-                key={player.id}
-                player={player}
-                result={result}
-                isYou={player.id === room.youId}
-                onToggle={isHost && result ? () => send({ type: 'correct', playerId: player.id, correct: !result.correct }) : undefined}
-              />
-            )
-          })}
-        </ul>
-      </section>
+        <section>
+          <h2>Scores</h2>
+          {isHost && <p className="hint above-list">Not fair? Tap a result to change it.</p>}
+          <ul className="results">
+            {byScore.map((player) => {
+              const result = results.find((candidate) => candidate.playerId === player.id)
+              return (
+                <ResultRow
+                  key={player.id}
+                  player={player}
+                  result={result}
+                  isYou={player.id === room.youId}
+                  onToggle={isHost && result ? () => send({ type: 'correct', playerId: player.id, correct: !result.correct }) : undefined}
+                />
+              )
+            })}
+          </ul>
+        </section>
+      </div>
 
       <div className="bottom">
         {isHost ? (
@@ -62,6 +66,17 @@ export function RevealScreen({ room, isHost, send }: GameScreenProps) {
           <p className="bottom-note">Waiting for {host?.name ?? 'the host'} to go on</p>
         )}
       </div>
+
+      {isSkipping && (
+        <ConfirmDialog
+          title="Skip this question?"
+          text="It won’t count. Everyone gets their wager back and a new question starts."
+          confirmLabel="Skip it"
+          cancelLabel="Keep it"
+          onConfirm={() => send({ type: 'skip' })}
+          onCancel={() => setIsSkipping(false)}
+        />
+      )}
     </>
   )
 }

@@ -14,14 +14,17 @@ export function AccessScreen({ onDone }: { onDone: () => void }) {
 
   return (
     <form className="screen" onSubmit={submit}>
-      <h1 className="logo">Quackpot</h1>
-      <PotDuck />
-      <label className="field">
-        <span className="field-label">Access code</span>
-        <input value={code} onChange={(event) => setCode(event.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="off" />
-      </label>
-      {error && <p className="error">{error}</p>}
-      <p className="hint">Ask whoever invited you. You only need it once.</p>
+      <div className="content">
+        <h1 className="logo">Quackpot</h1>
+        <PotDuck />
+        <label className="field">
+          <span className="field-label">Access code</span>
+          <input value={code} onChange={(event) => setCode(event.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="off" />
+        </label>
+        {error && <p className="error">{error}</p>}
+        <p className="hint">Ask whoever invited you. You only need it once.</p>
+      </div>
+
       <div className="bottom">
         <button className="button" disabled={!code.trim()}>
           Go in

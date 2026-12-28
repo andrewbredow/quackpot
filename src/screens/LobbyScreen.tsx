@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { MAX_PLAYERS } from '../../shared/config.ts'
-import type { CategoryInfo } from '../../shared/types.ts'
+import type { CategoryInfo, PlayerView } from '../../shared/types.ts'
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { PlayerGrid } from '../components/PlayerGrid.tsx'
 import { QrCode } from '../components/QrCode.tsx'
 import { SettingsForm } from '../components/SettingsForm.tsx'
+import { canGoFullScreen, goFullScreen } from '../fullScreen.ts'
 import { describeSettings } from '../labels.ts'
 import type { GameScreenProps } from './RoomScreen.tsx'
 
@@ -15,53 +17,58 @@ function joinLink(code: string): string {
 
 export function LobbyScreen({ room, isHost, send, categories }: GameScreenProps & { categories: CategoryInfo[] }) {
   const link = joinLink(room.code)
+  const [removing, setRemoving] = useState<PlayerView | null>(null)
   const host = room.players.find((player) => player.id === room.hostId)
 
   return (
     <>
-      <section className="card invite">
-        <div>
-          <p>Room code</p>
-          <p className="room-code">{room.code}</p>
-        </div>
-        <QrCode text={link} />
-        <p className="invite-hint">Point a phone camera at the square to join.</p>
-        <ShareButton link={link} />
-      </section>
-
-      <section>
-        <h2>
-          {room.players.length} of {MAX_PLAYERS} ducks in the pond
-        </h2>
-        <PlayerGrid players={room.players} hostId={room.hostId}>
-          {(player) =>
-            isHost &&
-            player.id !== room.youId && (
-              <button type="button" className="link-button" onClick={() => send({ type: 'remove', playerId: player.id })} aria-label={`Remove ${player.name}`}>
-                Remove
-              </button>
-            )
-          }
-        </PlayerGrid>
-      </section>
-
-      {isHost ? (
-        <SettingsForm
-          settings={room.settings}
-          questionCount={room.questionCount}
-          categories={categories}
-          onChange={(settings) => send({ type: 'settings', settings })}
-        />
-      ) : (
-        <section className="panel">
-          <h2>This game</h2>
-          <ul className="plain-list">
-            {describeSettings(room.settings).map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+      <div className="content">
+        <section className="card invite">
+          <div>
+            <p>Room code</p>
+            <p className="room-code">{room.code}</p>
+          </div>
+          <QrCode text={link} />
+          <p className="invite-hint">Point a phone camera at the square to join.</p>
+          <ShareButton link={link} />
         </section>
-      )}
+
+        <FullScreenButton />
+
+        <section>
+          <h2>
+            {room.players.length} of {MAX_PLAYERS} ducks in the pond
+          </h2>
+          <PlayerGrid players={room.players} hostId={room.hostId}>
+            {(player) =>
+              isHost &&
+              player.id !== room.youId && (
+                <button type="button" className="link-button" onClick={() => setRemoving(player)} aria-label={`Remove ${player.name}`}>
+                  Remove
+                </button>
+              )
+            }
+          </PlayerGrid>
+        </section>
+
+        {isHost ? (
+          <SettingsForm
+            settings={room.settings}
+            questionCount={room.questionCount}
+            categories={categories}
+            onChange={(settings) => send({ type: 'settings', settings })}
+          />
+        ) : (
+          <section className="panel">
+            <h2>This game</h2>
+            <ul className="plain-list">
+              {describeSettings(room.settings).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
 
       <div className="bottom">
         {isHost ? (
@@ -72,7 +79,37 @@ export function LobbyScreen({ room, isHost, send, categories }: GameScreenProps 
           <p className="bottom-note">Waiting for {host?.name ?? 'the host'} to start</p>
         )}
       </div>
+
+      {removing && (
+        <ConfirmDialog
+          title={`Remove ${removing.name}?`}
+          text="They can come back with the room code."
+          confirmLabel="Remove"
+          cancelLabel="Keep"
+          onConfirm={() => {
+            send({ type: 'remove', playerId: removing.id })
+            setRemoving(null)
+          }}
+          onCancel={() => setRemoving(null)}
+        />
+      )}
     </>
+  )
+}
+
+/** Only on phones that can hide the address bar this way, so not on an iPhone. */
+function FullScreenButton() {
+  const [isShown, setIsShown] = useState(canGoFullScreen)
+  if (!isShown) return null
+
+  async function tap() {
+    await goFullScreen()
+    setIsShown(false) // it worked, or the phone refused and asking again won't help
+  }
+  return (
+    <button type="button" className="button secondary small" onClick={tap}>
+      Full screen
+    </button>
   )
 }
 

@@ -1,6 +1,6 @@
 // What this browser remembers between visits.
 
-type Key = 'token' | 'name' | 'photo' | 'room' | 'sound'
+type Key = 'token' | 'name' | 'photo' | 'room' | 'sound' | 'homeScreenTip'
 
 export function load(key: Key): string | null {
   try {

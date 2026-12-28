@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { MAX_ANSWER_LENGTH } from '../../shared/config.ts'
-import { Countdown, useSecondsLeft } from '../components/Countdown.tsx'
+import { useSecondsLeft } from '../components/Countdown.tsx'
+import { FitText } from '../components/FitText.tsx'
 import { WagerPicker } from '../components/WagerPicker.tsx'
 import { WaitingFor } from '../components/WaitingFor.tsx'
 import { DIFFICULTY_LABELS } from '../labels.ts'
@@ -10,92 +11,121 @@ export function QuestionScreen({ room, endsAt, send }: GameScreenProps) {
   const question = room.question!
   const [answer, setAnswer] = useState('')
   const [wager, setWager] = useState<number | null>(null)
-  const secondsLeft = useSecondsLeft(endsAt)
+  const isOutOfTime = useSecondsLeft(endsAt) === 0
   const wagersRef = useRef<HTMLElement>(null)
 
   const isLockedIn = room.yourAnswer !== null
+  const hasAnswer = answer.trim() !== ''
   const hasWager = room.isFinal || wager !== null
-  const canLockIn = answer.trim() !== '' && hasWager
+  // Four options and ten wagers don't fit on a small phone together, so the
+  // wagers take the place of the options once you have picked one.
+  const hasTwoSteps = question.options?.length === 4 && !room.isFinal
 
   function lockIn() {
     send({ type: 'answer', answer, wager })
   }
+
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (canLockIn) lockIn()
-    else if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur() // hides the keyboard
-  }
-  function chooseOption(option: string) {
-    setAnswer(option)
-    // On small phones the wagers are below the options.
-    if (wager === null) wagersRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    if (hasAnswer && hasWager) return lockIn()
+    // Close the keyboard, which covers the wagers, and point them out.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    if (hasAnswer) wagersRef.current?.querySelector<HTMLButtonElement>('button:enabled')?.focus()
   }
 
   // Out of time: send whatever is there.
   useEffect(() => {
-    if (secondsLeft === 0 && !isLockedIn) lockIn()
-  }, [secondsLeft === 0])
+    if (isOutOfTime && !isLockedIn) lockIn()
+  }, [isOutOfTime])
 
-  const buttonText = !answer.trim() ? 'Give your answer' : !hasWager ? 'Pick your wager' : 'Lock it in'
-
-  return (
+  const header = (
     <>
-      <Countdown secondsLeft={secondsLeft} total={room.settings.answerSeconds} />
       <p className="category">
-        {question.category} <span>{DIFFICULTY_LABELS[question.difficulty]}</span>
+        {question.category}
+        <span>
+          {DIFFICULTY_LABELS[question.difficulty]}
+          {room.isFinal && `, you bet ${room.yourWager ?? 0}`}
+        </span>
       </p>
-      <h1 className={question.text.length > 110 ? 'question long' : 'question'}>{question.text}</h1>
+      <FitText text={question.text} />
+    </>
+  )
 
-      {isLockedIn ? (
+  if (isLockedIn) {
+    return (
+      <div className="content">
+        {header}
         <section className="panel locked-in">
           <h2>Locked in!</h2>
           <p className="big-text">{room.yourAnswer || 'No answer'}</p>
-          {room.yourWager !== null && <p>Wager: {room.yourWager}</p>}
+          {!room.isFinal && room.yourWager !== null && <p>Wager: {room.yourWager}</p>}
           <WaitingFor players={room.players} />
         </section>
-      ) : (
-        <form onSubmit={submit} className="answer-form">
-          {question.options ? (
-            <Options options={question.options} chosen={answer} onChoose={chooseOption} />
-          ) : (
-            <input
-              className="answer-input"
-              value={answer}
-              onChange={(event) => setAnswer(event.target.value)}
-              maxLength={MAX_ANSWER_LENGTH}
-              placeholder="Type your answer"
-              aria-label="Your answer"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              enterKeyHint="done"
-            />
-          )}
+      </div>
+    )
+  }
 
-          {room.isFinal ? (
-            <p className="final-stake">You wagered {room.yourWager ?? 0}</p>
-          ) : (
-            <section ref={wagersRef} className="wager-section">
-              <h2>Your wager</h2>
-              <WagerPicker left={room.yourWagersLeft} chosen={wager} onChoose={setWager} />
-            </section>
-          )}
+  const wagers = (
+    <section ref={wagersRef} className="wager-section">
+      <h2>Your wager</h2>
+      <WagerPicker left={room.yourWagersLeft} chosen={wager} onChoose={setWager} />
+    </section>
+  )
 
-          <div className="bottom">
-            <button className="button" disabled={!canLockIn}>
-              {buttonText}
+  return (
+    <form onSubmit={submit} className="question-form">
+      <div className="content">
+        {header}
+
+        {!question.options && (
+          <input
+            className="answer-input"
+            value={answer}
+            onChange={(event) => setAnswer(event.target.value)}
+            maxLength={MAX_ANSWER_LENGTH}
+            placeholder="Type your answer"
+            aria-label="Your answer"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
+          />
+        )}
+        {question.options && !(hasTwoSteps && hasAnswer) && (
+          <Options options={question.options} chosen={answer} onChoose={setAnswer} />
+        )}
+        {hasTwoSteps && hasAnswer && (
+          <div className="card chosen-answer">
+            <p>
+              Your answer <strong>{answer}</strong>
+            </p>
+            <button type="button" className="link-button" onClick={() => setAnswer('')}>
+              Change
             </button>
           </div>
-        </form>
-      )}
-    </>
+        )}
+        {!room.isFinal && (!hasTwoSteps || hasAnswer) && wagers}
+      </div>
+
+      <div className="bottom">
+        <button
+          className="button"
+          disabled={!hasAnswer}
+          // Keep the keyboard open until the tap is done. If it closed right
+          // away, the button would move out from under the finger.
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          {!hasAnswer ? 'Give your answer' : !hasWager ? 'Pick your wager' : 'Lock it in'}
+        </button>
+      </div>
+    </form>
   )
 }
 
 type OptionsProps = { options: string[]; chosen: string; onChoose: (option: string) => void }
 
 function Options({ options, chosen, onChoose }: OptionsProps) {
-  // Short options fit next to each other, which saves scrolling.
+  // Short options fit next to each other.
   const areShort = options.every((option) => option.length <= 12)
   return (
     <div className={areShort ? 'options side-by-side' : 'options'} role="group" aria-label="Your answer">

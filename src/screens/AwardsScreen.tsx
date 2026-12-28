@@ -12,35 +12,37 @@ export function AwardsScreen({ room, isHost, send, categories }: GameScreenProps
 
   return (
     <>
-      <section className="awards">
-        {awards.map((award) => (
-          <AwardCard key={award.id} award={award} players={room.players} />
-        ))}
-      </section>
-
-      {yourAward && !isAlreadyShown && (
-        <section className="panel your-award">
-          <h2>Just for you</h2>
-          <p className="award-title">{yourAward.title}</p>
-          <p>{yourAward.detail}</p>
-        </section>
-      )}
-
-      <section>
-        <h2>Final scores</h2>
-        <ol className="standings">
-          {byScore.map((player) => (
-            <li key={player.id} className={player.id === room.youId ? 'you' : ''}>
-              <span className="rank">{player.rank}</span>
-              <Avatar player={player} size={44} />
-              <span className="standing-name">{player.name}</span>
-              <span className="score">{player.score}</span>
-            </li>
+      <div className="content">
+        <section className="awards">
+          {awards.map((award) => (
+            <AwardCard key={award.id} award={award} players={room.players} />
           ))}
-        </ol>
-      </section>
+        </section>
 
-      <NextCategory room={room} categories={categories} send={send} />
+        {yourAward && !isAlreadyShown && (
+          <section className="panel your-award">
+            <h2>Just for you</h2>
+            <p className="award-title">{yourAward.title}</p>
+            <p>{yourAward.detail}</p>
+          </section>
+        )}
+
+        <section>
+          <h2>Final scores</h2>
+          <ol className="standings">
+            {byScore.map((player) => (
+              <li key={player.id} className={player.id === room.youId ? 'you' : ''}>
+                <span className="rank">{player.rank}</span>
+                <Avatar player={player} size={44} />
+                <span className="standing-name">{player.name}</span>
+                <span className="score">{player.score}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <NextCategory room={room} categories={categories} send={send} />
+      </div>
 
       <div className="bottom">
         {isHost ? (
@@ -88,11 +90,7 @@ function NextCategory({ room, categories, send }: Pick<GameScreenProps, 'room' |
     return (
       <section className="panel">
         <h2>You pick the next category</h2>
-        <CategorySelect
-          categories={categories}
-          value={room.settings.category}
-          onChange={(category) => send({ type: 'pickCategory', category })}
-        />
+        <CategorySelect categories={categories} value={room.settings.category} onChange={(category) => send({ type: 'pickCategory', category })} />
       </section>
     )
   }

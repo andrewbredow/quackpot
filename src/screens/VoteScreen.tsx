@@ -1,18 +1,14 @@
-import { VOTE_SECONDS } from '../../shared/config.ts'
-import { Countdown, useSecondsLeft } from '../components/Countdown.tsx'
 import { PotDuck } from '../components/Duck.tsx'
 import { WaitingFor } from '../components/WaitingFor.tsx'
 import { DIFFICULTY_LABELS } from '../labels.ts'
 import type { GameScreenProps } from './RoomScreen.tsx'
 
 /** The final, part 1: everyone votes on how hard the last question is. */
-export function VoteScreen({ room, endsAt, send }: GameScreenProps) {
+export function VoteScreen({ room, send }: GameScreenProps) {
   const final = room.final!
-  const secondsLeft = useSecondsLeft(endsAt)
 
   return (
-    <>
-      <Countdown secondsLeft={secondsLeft} total={VOTE_SECONDS} />
+    <div className="content">
       <PotDuck />
       <div className="final-category">
         <p>One last question, about</p>
@@ -32,7 +28,7 @@ export function VoteScreen({ room, endsAt, send }: GameScreenProps) {
           </button>
         ))}
       </div>
-      {final.yourVote && <WaitingFor players={room.players} />}
-    </>
+      {final.yourVote && <WaitingFor players={room.players} showDucks={false} />}
+    </div>
   )
 }
