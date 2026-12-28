@@ -18,6 +18,7 @@ export type Question = {
   originalCategory?: string // if we play it as part of a bigger one, see groups.ts
   accept?: string[] // other typed answers that are just as right
   isOmitted?: boolean // left out by us, see fixes.ts
+  onlyChoice?: boolean // makes no sense when typed, see triviaApi.ts
   everyday?: { typed?: Difficulty; choice: Difficulty } // our own rating, see ratings.ts
 }
 

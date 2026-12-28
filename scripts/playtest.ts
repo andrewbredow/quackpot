@@ -367,7 +367,7 @@ async function typedGame(all: Player[]) {
   const isPressed = async (name: string) => (await ann.button(name).getAttribute('aria-pressed')) === 'true'
   assert(await isPressed('Everyday'), 'our own ratings are the default')
   await ann.button('Original').click()
-  await ann.see('As rated by Open Trivia DB.')
+  await ann.see('As rated by the sites the questions come from.')
   await ann.button('Original').scrollIntoViewIfNeeded()
   await look('ratings', [ann])
   await ann.button('Everyday').click()

@@ -100,7 +100,15 @@ export function HomeScreen({ hasRatings, message, onStart, onJoin }: Props) {
           <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
             CC BY-SA 4.0
           </a>
-          .{hasRatings && ' Difficulty ratings added by us, under the same license.'}
+          , and{' '}
+          <a href="https://the-trivia-api.com" target="_blank" rel="noreferrer">
+            The Trivia API
+          </a>
+          , licensed{' '}
+          <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">
+            CC BY-NC 4.0
+          </a>
+          . We corrected some questions and left some out.{hasRatings && ' Difficulty ratings added by us, under the same licenses.'}
         </footer>
       </div>
     </main>

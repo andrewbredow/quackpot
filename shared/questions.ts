@@ -29,6 +29,7 @@ function checkNeedsChoices(question: Question): boolean {
   if (question.kind === 'truefalse') return false // always shown as two buttons
   const { text, answer, wrong } = question
   return (
+    question.onlyChoice ||
     MENTIONS_OPTIONS.test(text) ||
     ASKS_FOR_THE_ODD_ONE_OUT.test(text) ||
     WHICH_IS_NOT.test(text) ||

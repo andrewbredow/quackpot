@@ -55,7 +55,7 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 | `shared/` | The rules, with tests. Plain TypeScript that knows nothing about screens or servers. |
 | `worker/` | The server. `RoomObject.ts` is one game room, `OpenRoomsObject.ts` the list of open rooms, `AccessTriesObject.ts` counts wrong access codes. |
 | `src/` | The React app: `screens/` has one file per screen, `components/` the pieces they share. |
-| `data/` | The questions. |
+| `data/` | The questions of Open Trivia DB, and in `the-trivia-api/` those of The Trivia API. |
 | `scripts/` | Converting questions and playing test games. |
 
 How a tap travels:
@@ -100,6 +100,27 @@ Then run `npm run ratings`, which names any mistake. A mixed game with our ratin
 
 `change` holds only what differs. It can also have an `accept` list: other typed answers that are just as right, like `["Canadiens"]` for Montreal Canadiens. Add a `rating` if the question became easier or harder. Then run `npm run fixes`, which names any mistake, and any entry that no longer matches a question. The game skips entries with a mistake.
 
+### The second source: The Trivia API
+
+`data/the-trivia-api/` has everything about the questions from The Trivia API, by their id. The question's text in these files is only there to read. `questions.json` holds the questions exactly as they came; what we think of them is in the other files:
+
+| File | What's in it |
+| --- | --- |
+| `categories.json` | Our category for each of theirs, and for single questions |
+| `choice-only.json` | Questions that make no sense without the choices, never asked in typed games |
+| `people.json` | Questions whose answer is a person, so a last name is enough |
+| `ratings.json` | Our difficulty ratings, typed and multiple choice; correct them right here |
+| `fixes.json` | Corrections, and other typed answers that are just as right (`accept`) |
+| `skipped.json` | Questions we leave out and why, with the question they repeat |
+
+`npm run trivia-api` checks them. To get more questions, a limited number at a time:
+
+```
+npm run trivia-api:fetch -- food_and_drink=350 film_and_tv:topic:sitcoms=60
+```
+
+The numbers are how many to have in total. A new question isn't asked until it has a rating. Look for repeats of what we have, too: the check only finds the same words.
+
 ### Combining categories
 
 Some categories of Open Trivia DB are too small to play on their own, so `data/category-groups.json` plays them together:
@@ -126,11 +147,13 @@ Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json
 | `npm run playtest` | Plays full games on the real screens in five browsers and saves pictures; needs `npm run playtest:setup` once |
 | `npm run ratings` | Checks the difficulty ratings and your corrections |
 | `npm run fixes` | Checks the corrected and left out questions |
+| `npm run trivia-api` | Checks our files about the questions of The Trivia API |
+| `npm run trivia-api:fetch -- music=300` | Gets more questions from The Trivia API |
 | `npm run categories` | Checks the combined categories and counts their questions |
 | `npm run humor` | Checks `data/humor.json` after you change the jokes |
 | `npm run questions -- opentdb.json` | Rebuilds `data/questions.json` from an export |
 
-The last two start their own server with their own storage, so test rooms never show up in your games.
+`simulate` and `playtest` start their own server with their own storage, so test rooms never show up in your games.
 
 ## Putting it online later
 
@@ -146,6 +169,10 @@ Everyone has to type the code once per browser before they can see, join or star
 
 ## Questions
 
-The questions come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened, and answers that are people marked with `person` (see `scripts/find-people.ts`). Some questions were corrected and some left out, listed with the reasons in `data/question-fixes.json`. All of it is shared under CC BY-SA 4.0. The difficulty ratings in `data/difficulty-ratings.json` were added by us and are also shared under CC BY-SA 4.0.
+The questions come from two sources, kept in separate files because their licenses differ.
 
-The game reads that copy and never contacts Open Trivia DB. Typed games leave out questions that only make sense with the choices in view, like "Which of these...".
+Most come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened, and answers that are people marked with `person` (see `scripts/find-people.ts`). Some questions were corrected and some left out, listed with the reasons in `data/question-fixes.json`. All of it is shared under CC BY-SA 4.0. The difficulty ratings in `data/difficulty-ratings.json` were added by us and are also shared under CC BY-SA 4.0.
+
+The files in `data/the-trivia-api/` hold questions from [The Trivia API](https://the-trivia-api.com), licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): they may not be used commercially. Some were corrected and some left out, listed with the reasons in `fixes.json` and `skipped.json`. Our ratings and other notes about them are shared under CC BY-NC 4.0 too.
+
+The game reads these copies and never contacts either site. Typed games leave out questions that only make sense with the choices in view, like "Which of these...".

@@ -2,9 +2,9 @@
 
 import { checkGroups } from '../shared/groups.ts'
 import { listCategories } from '../shared/questions.ts'
-import { askedQuestions, groups, original } from './data.ts'
+import { askedQuestions, groups, original, triviaApi } from './data.ts'
 
-const { mistakes, notes } = checkGroups(original, groups)
+const { mistakes, notes } = checkGroups([...original, ...triviaApi], groups)
 if (notes.length > 0) {
   console.log('Good to know:')
   for (const note of notes) console.log(`- ${note}`)

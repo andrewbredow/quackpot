@@ -49,7 +49,7 @@ export function SettingsForm({ settings, questionCount, categories, hasRatings, 
             ]}
           />
           <p className="hint field-note">
-            {settings.ratings === 'everyday' ? 'Easy means most people would know it.' : 'As rated by Open Trivia DB.'}
+            {settings.ratings === 'everyday' ? 'Easy means most people would know it.' : 'As rated by the sites the questions come from.'}
           </p>
         </div>
       )}

@@ -10,8 +10,9 @@
 // heckles don't say who sent them, and that rooms disappear once nobody is in them.
 
 import assert from 'node:assert/strict'
-import { finalWagersFor, PING_MS } from '../shared/config.ts'
+import { finalWagersFor, MIXED, PING_MS } from '../shared/config.ts'
 import { CLOSE } from '../shared/types.ts'
+import { needsChoices } from '../shared/questions.ts'
 import type { ClientMessage, Difficulty, RoomView, ServerMessage } from '../shared/types.ts'
 import { askedQuestions } from './data.ts'
 import { getTestServer } from './test-server.ts'
@@ -102,7 +103,9 @@ function checkForLeaks(room: RoomView, raw: string) {
   // in scores and codes.
   const { text, options: _, ...rest } = room.question!
   const withoutAllowed = JSON.stringify({ ...room, question: rest, yourAnswer: null, answers: null }).toLowerCase()
-  for (const question of findQuestion(text)) {
+  const matches = findQuestion(text)
+  if (!room.question!.options) assert(matches.some((question) => !needsChoices(question)), `"${text}" can't be typed`)
+  for (const question of matches) {
     if (question.kind === 'choice' && question.answer.length > 3 && !rest.category.includes(question.answer)) {
       assert(!withoutAllowed.includes(JSON.stringify(question.answer).toLowerCase()), `the answer to "${text}" leaked`)
     }
@@ -186,7 +189,7 @@ async function changeLooks(phones: Phone[]) {
   assert(!d.photosReceived.has(c.you.id), 'a removed photo is gone')
 }
 
-async function playGame(mode: 'typed' | 'choice', rounds: number) {
+async function playGame(mode: 'typed' | 'choice', rounds: number, category: string) {
   const finalRound = rounds + 1
   const response = await fetch(`${server}/api/rooms`, { method: 'POST' })
   const { code } = (await response.json()) as { code: string }
@@ -200,6 +203,7 @@ async function playGame(mode: 'typed' | 'choice', rounds: number) {
 
   await changeLooks(phones)
 
+  host.send({ type: 'settings', settings: { category } })
   host.send({ type: 'settings', settings: { mode, rounds } })
   await waitUntil(() => phones[5].room!.settings.mode === mode && phones[5].room!.settings.rounds === rounds, 'the settings')
   await waitForOpenRoom(code)
@@ -211,6 +215,7 @@ async function playGame(mode: 'typed' | 'choice', rounds: number) {
 
   for (let round = 1; round <= rounds; round++) {
     await everyone(phones, 'question', round)
+    if (category !== MIXED) assert.equal(host.room!.question!.category, category)
 
     if (round === 5) {
       const dropped = phones[7]
@@ -323,10 +328,10 @@ async function waitForOpenRoom(code: string) {
   throw new Error('The room did not show up in the open rooms list')
 }
 
-for (const [mode, rounds] of [['typed', 10], ['choice', 5], ['typed', 15]] as const) {
-  console.log(`${PLAYERS} phones, ${mode} answers, ${rounds} questions`)
+for (const [mode, rounds, category] of [['typed', 10, MIXED], ['choice', 5, MIXED], ['typed', 15, 'Food & Drink'], ['choice', 10, 'Movies, TV & Celebrities']] as const) {
+  console.log(`${PLAYERS} phones, ${mode} answers, ${rounds} questions, ${category}`)
   const startedAt = Date.now()
-  await playGame(mode, rounds)
+  await playGame(mode, rounds, category)
   console.log(`  full game in ${((Date.now() - startedAt) / 1000).toFixed(1)}s, all scores match`)
 }
 console.log(`No leaks in ${messagesChecked} messages sent before a reveal.`)
