@@ -216,3 +216,23 @@ describe('the check of the two files', () => {
     expect(check(() => {}, { [normal.text]: {} }).join()).toContain('has no "typed" or "choice"')
   })
 })
+
+test('a category with one easy question does not repeat it in every new room', () => {
+  // One easy question in Art, a hundred in each of the other two.
+  const make = (category: string, count: number): Question[] =>
+    Array.from({ length: count }, (_, index) => ({
+      kind: 'choice', difficulty: 'easy', category, text: `${category} ${index}`, answer: 'Yes', wrong: ['a', 'b', 'c'], everyday: { typed: 'easy', choice: 'easy' },
+    }))
+  const list = [...make('Art', 1), ...make('History', 100), ...make('Music', 100)]
+  const timesArt = (ratings: Settings['ratings']) => {
+    const picks = Array.from({ length: 1000 }, () => pickQuestion(list, { ...config.DEFAULT_SETTINGS, ratings }, { category: 'mixed', difficulty: 'easy', askedThisGame: [], askedBefore: [] }, Math.random))
+    return picks.filter((id) => id === 0).length
+  }
+  expect(timesArt('everyday')).toBeLessThan(40) // about 5
+  expect(timesArt('original')).toBeGreaterThan(250) // still a third
+
+  // And still a new category for as long as there is one.
+  const asked: number[] = []
+  for (let i = 0; i < 3; i++) asked.push(pickQuestion(list, config.DEFAULT_SETTINGS, { category: 'mixed', difficulty: 'easy', askedThisGame: asked, askedBefore: [] }, Math.random))
+  expect(new Set(asked.map((id) => list[id].category)).size).toBe(3)
+})

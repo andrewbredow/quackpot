@@ -2,7 +2,7 @@
 
 import { FAMILY, FAMILY_CATEGORIES, MIXED, NOT_IN_MIXES } from './config.ts'
 import { isSameText } from './matching.ts'
-import { difficultyOf, hasRatings, NEAREST } from './ratings.ts'
+import { difficultyOf, hasRatings, isEveryday, NEAREST } from './ratings.ts'
 import type { CategoryInfo, Difficulty, Question, Settings } from './types.ts'
 
 const MENTIONS_OPTIONS =
@@ -112,13 +112,19 @@ export function pickQuestion(questions: Question[], settings: Settings, wanted: 
   const candidates = attempts.find((ids) => ids.length > 0)
   if (!candidates) throw new Error('There are no questions left to ask')
 
-  // Pick the category first, then a question in it. Otherwise Video Games,
-  // with a fifth of all questions, would turn up all the time.
+  // Rather a category this game hasn't had yet.
   const categoriesAsked = new Set(wanted.askedThisGame.map((id) => questions[id].category))
-  const categories = [...new Set(candidates.map((id) => questions[id].category))]
-  const freshCategories = categories.filter((category) => !categoriesAsked.has(category))
-  const category = pickRandom(freshCategories.length > 0 ? freshCategories : categories, random)
-  return pickRandom(candidates.filter((id) => questions[id].category === category), random)
+  const fresh = candidates.filter((id) => !categoriesAsked.has(questions[id].category))
+  const choices = fresh.length > 0 ? fresh : candidates
+
+  // By our ratings some categories have only one or two easy questions. Giving
+  // every question the same chance keeps those from coming back in every room.
+  if (isEveryday(questions, settings)) return pickRandom(choices, random)
+
+  // Otherwise the category comes first, then a question in it, so that big
+  // categories don't turn up all the time.
+  const category = pickRandom([...new Set(choices.map((id) => questions[id].category))], random)
+  return pickRandom(choices.filter((id) => questions[id].category === category), random)
 }
 
 /** The final's category, and which difficulties the group can vote for. */
