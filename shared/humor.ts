@@ -10,7 +10,7 @@ export const AWARD_IDS = [
 export type AwardId = (typeof AWARD_IDS)[number]
 
 export const HECKLE_GROUPS = [
-  'wrongTyped', 'wrong', 'wrongWithTopWager', 'rightWithLowestWager', 'onlyOneMissedIt', 'everybodyMissedIt', 'ranOutOfTime',
+  'wrongTyped', 'wrong', 'wrongWithTopWager', 'rightWithLowestWager', 'rightWithZeroBet', 'onlyOneMissedIt', 'everybodyMissedIt', 'ranOutOfTime',
   'hostSkipped', 'waitingInLobby',
 ] as const
 export type HeckleGroup = (typeof HECKLE_GROUPS)[number]

@@ -154,6 +154,34 @@ describe('each trigger', () => {
     expect(isFrom(bob, 'wrong', 'wrongTyped')).toBe(true)
   })
 
+  test('right on the final with a bet of 0: always, unless heckles are off', () => {
+    const toFinal = () => {
+      start()
+      for (let wager = 1; wager <= 10; wager++) {
+        round([true, wager], [true, wager], [false, wager])
+        next()
+      }
+      timeOut()
+      act(ann, { type: 'finalWager', wager: 0 })
+      act(bob, { type: 'finalWager', wager: 10 })
+      act(cat, { type: 'finalWager', wager: 0 })
+    }
+    dice = 0.99 // nobody's turn to be heckled
+    toFinal()
+    round([true, 0], [true, 0], [false, 0])
+    expect(isFrom(ann, 'rightWithZeroBet')).toBe(true)
+    expect(heckle(bob)).toBeNull() // right, with points
+    expect(heckle(cat)).toBeNull() // wrong
+    act(ann, { type: 'correct', playerId: cat.id, correct: true })
+    expect(isFrom(cat, 'rightWithZeroBet')).toBe(true)
+
+    room.phase = 'lobby'
+    act(ann, { type: 'settings', settings: { heckles: false } })
+    toFinal()
+    round([true, 0], [true, 0], [false, 0])
+    expect(heckle(ann)).toBeNull()
+  })
+
   test('a skipped question: for everyone, only while the next one is asked', () => {
     start()
     expect(heckle(bob)).toBeNull()

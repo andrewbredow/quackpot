@@ -60,7 +60,8 @@ function groupFor(room: Room, records: PlayerRecord[], record: PlayerRecord): He
   const missed = playing.filter((other) => !other.correct)
 
   // These are about the lowest and highest wager, which the final doesn't have.
-  if (record.correct) return record.wager === 1 && !isFinal ? 'rightWithLowestWager' : null
+  if (record.correct && isFinal) return record.wager === 0 ? 'rightWithZeroBet' : null
+  if (record.correct) return record.wager === 1 ? 'rightWithLowestWager' : null
   if (playing.length >= 2 && missed.length === playing.length) return 'everybodyMissedIt'
   if (playing.length >= 3 && missed.length === 1) return 'onlyOneMissedIt'
   if (!record.answered) return 'ranOutOfTime'
@@ -81,7 +82,9 @@ export function heckleResults(room: Room, isNewRound: boolean, random: () => num
     const group = groupFor(room, records, record)
     if (!group) continue
     const who = group === 'everybodyMissedIt' ? EVERYONE : record.playerId
-    if (!state.isTurn[who] || state.lines[`${who} ${group}`]) continue
+    // This one stands in for the points, so it isn't left to chance.
+    const isTurn = state.isTurn[who] || group === 'rightWithZeroBet'
+    if (!isTurn || state.lines[`${who} ${group}`]) continue
     const wasTyped = group === 'wrong' && room.round!.options === null
     const line = pickLine(
       state,

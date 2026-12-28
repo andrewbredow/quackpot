@@ -4,6 +4,7 @@
     "To add a line, copy one in the same list and keep the comma between lines. To remove one, delete it.",
     "Leave the id, streak and rule values alone unless the code changes too.",
     "The calculating lines show while the answers are checked, also with heckles off.",
+    "The rightWithZeroBet lines always show, instead of \"0 points\", unless heckles are off.",
     "{lead} is replaced with the size of the lead that was lost. It only works in lameDuck.",
     "{wager} is replaced with the points that were bet. It only works in wrongWithTopWager.",
     "House rule: mock the play, never the person. Kids, grandparents and coworkers all play."
@@ -73,6 +74,11 @@
       { "emoji": "🪙", "text": "Correct! Enjoy your point." },
       { "emoji": "🎉", "text": "One whole point. Don't spend it all at once." },
       { "emoji": "🫣", "text": "You knew it. You just didn't believe in you." }
+    ],
+    "rightWithZeroBet": [
+      { "emoji": "🫥", "text": "You knew it. You bet nothing. Beautiful." },
+      { "emoji": "🐔", "text": "All of the knowledge, none of the points." },
+      { "emoji": "🏦", "text": "Your points are safe. All zero new ones." }
     ],
     "onlyOneMissedIt": [
       { "emoji": "👀", "text": "Everyone else got this one. Just mentioning it." },

@@ -26,7 +26,7 @@ export function RevealScreen({ room, isHost, send }: GameScreenProps) {
   return (
     <>
       <div className="content">
-        {yours && <YourResult result={yours} badge={room.yourBadge} />}
+        {yours && <YourResult result={yours} badge={room.yourBadge} hasHeckle={room.heckle !== null} />}
         <Heckle line={room.heckle} />
 
         <section className="card answer-card">
@@ -85,13 +85,17 @@ export function RevealScreen({ room, isHost, send }: GameScreenProps) {
   )
 }
 
-function YourResult({ result, badge }: { result: ResultView; badge: StreakBadge | null }) {
+type YourResultProps = { result: ResultView; badge: StreakBadge | null; hasHeckle: boolean }
+
+function YourResult({ result, badge, hasHeckle }: YourResultProps) {
   const points = `${result.points > 0 ? '+' : ''}${pointsLabel(result.points)}`.replace('-', '−')
   if (result.correct) {
     return (
       <div className="your-result right">
         <p className="shout">Right!</p>
-        <p>{points}</p>
+        {/* Right with a bet of 0: a heckle says it better than "0 points". */}
+        {result.points > 0 && <p>{points}</p>}
+        {result.points === 0 && !hasHeckle && <p>You bet 0, so your score stays the same.</p>}
         <Badge badge={badge} />
       </div>
     )

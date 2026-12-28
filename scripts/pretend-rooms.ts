@@ -76,6 +76,14 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
   const resultLine = longestLine('wrong', 'wrongTyped', 'onlyOneMissedIt', 'everybodyMissedIt', 'ranOutOfTime')
   const yourBadge = [...humor.streakBadges.wrong].sort((a, b) => b.name.length - a.name.length)[0]
   screens.push({ name: 'reveal', view: { ...viewFor(long.room, long.room.hostId!, 0), heckle: resultLine, yourBadge }, canScroll: true })
+  // Right on the final with a bet of 0, with and without heckles.
+  const zeroBet = roomAsking(longestTyped, 'typed', true)
+  zeroBet.room.final!.wagers = Object.fromEntries(zeroBet.room.players.map((player) => [player.id, 0]))
+  handleAction(zeroBet.room, 'duck-0', { type: 'answer', answer: longestTyped.answer, wager: null }, zeroBet.tools)
+  finishPhase(zeroBet.room, zeroBet.tools) // calculating
+  finishPhase(zeroBet.room, zeroBet.tools)
+  screens.push({ name: 'zero-bet', view: { ...viewFor(zeroBet.room, 'duck-0', 0), heckle: longestLine('rightWithZeroBet') }, canScroll: true })
+  screens.push({ name: 'zero-bet-plain', view: { ...viewFor(zeroBet.room, 'duck-0', 0), heckle: null }, canScroll: true })
   screens.push({ name: 'skipped', view: { ...showQuestion(longestTyped, 'typed', false), heckle: longestLine('hostSkipped') }, canScroll: false })
 
   room.phase = 'question'
