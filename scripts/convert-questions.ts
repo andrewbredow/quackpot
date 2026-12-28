@@ -68,9 +68,9 @@ if (!source) {
 const exported: ExportedQuestion[] = JSON.parse(readFileSync(source, 'utf8')).results
 const seen = new Set<string>()
 const unique = exported.map(convert).filter((question) => {
-  // The same wording can be a different question ("Which of these is a fruit?"),
-  // so a duplicate must match on its answer too.
-  const key = `${question.text}|${question.answer}`.toLowerCase()
+  // One question is in the export twice, with "1789" and with "May 05 1789" as
+  // the answer. Keeping both would make one of them wrong at random.
+  const key = question.text.toLowerCase()
   if (seen.has(key)) return false
   seen.add(key)
   return true

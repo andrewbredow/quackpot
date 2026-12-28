@@ -116,6 +116,16 @@ describe('the ten questions', () => {
     expect(wagersLeft(room, bob.id)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10])
   })
 
+  test('a very long option can be picked too', () => {
+    act(ann, { type: 'settings', settings: { mode: 'choice', trueFalse: false } })
+    act(ann, { type: 'start' })
+    const long = `Right ${'x'.repeat(200)}`
+    room.round!.question = { ...room.round!.question, answer: long }
+    room.round!.options = [long, 'a', 'b', 'c']
+    for (const player of [ann, bob, cat]) answer(player, true, 7)
+    expect(score(ann)).toBe(7)
+  })
+
   test('only the first answer counts', () => {
     act(ann, { type: 'start' })
     answer(ann, false, 5)

@@ -422,9 +422,11 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
 
     case 'answer': {
       if (room.phase !== 'question' || isReady(room, playerId)) return
-      const answer = String(action.answer ?? '').trim().slice(0, config.MAX_ANSWER_LENGTH)
       const { options, startedAt } = room.round!
-      if (options && answer && !options.includes(answer)) return
+      const text = String(action.answer ?? '').trim()
+      if (options && text && !options.includes(text)) return
+      // Only typed answers have a limit; a few of the options are longer.
+      const answer = options ? text : text.slice(0, config.MAX_ANSWER_LENGTH)
       const wager = wagersLeft(room, playerId).find((value) => value === action.wager) ?? null
       const timeMs = Math.min(tools.now() - startedAt, room.settings.answerSeconds * 1000)
       room.round!.submissions[playerId] = { answer, wager, timeMs }

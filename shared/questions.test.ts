@@ -9,6 +9,10 @@ import type { Question } from './types.ts'
 const questions = data as Question[]
 const nothingAsked = { askedThisGame: [], askedBefore: [] }
 
+test('no question is in the file twice', () => {
+  expect(new Set(questions.map((question) => question.text.toLowerCase())).size).toBe(questions.length)
+})
+
 test('the question file is clean', () => {
   expect(questions.length).toBeGreaterThan(5000)
   for (const question of questions) {
