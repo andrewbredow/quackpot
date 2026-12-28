@@ -1,7 +1,9 @@
 import { finalWagersFor } from '../../shared/config.ts'
+import { describeBet } from '../../shared/standings.ts'
 import { DIFFICULTIES } from '../../shared/types.ts'
+import { FinalScores } from '../components/FinalScores.tsx'
 import { WaitingFor } from '../components/WaitingFor.tsx'
-import { DIFFICULTY_LABELS, pointsLabel } from '../labels.ts'
+import { DIFFICULTY_LABELS } from '../labels.ts'
 import type { GameScreenProps } from './RoomScreen.tsx'
 
 /** The final, part 2: the vote's result, and everyone's last wager. */
@@ -12,16 +14,18 @@ export function FinalWagerScreen({ room, you, send }: GameScreenProps) {
     .join(', ')
 
   return (
-    <div className="content">
+    <div className="content final">
       <div className="final-category">
         <p>{final.wasTie ? 'A tie! A duck picked at random.' : votes ? `The votes: ${votes}` : 'Nobody voted, so we picked'}</p>
         <h1>{DIFFICULTY_LABELS[final.difficulty!]} it is!</h1>
-        <p>A question about {final.category}</p>
+        <p>About {final.category}</p>
       </div>
+
+      <FinalScores room={room} />
 
       <section className="panel final-wager">
         <h2>Your wager</h2>
-        <p>You have {pointsLabel(you.score)}. Right adds your wager, wrong takes it away.</p>
+        <p>Right adds it, wrong takes it away.</p>
         <div className="final-wagers" role="group" aria-label="Your wager">
           {finalWagersFor(room.settings.rounds).map((wager) => (
             <button
@@ -35,8 +39,9 @@ export function FinalWagerScreen({ room, you, send }: GameScreenProps) {
             </button>
           ))}
         </div>
+        <p className="final-outcome">{room.yourWager !== null && describeBet(you.score, room.yourWager)}</p>
       </section>
-      {room.yourWager !== null && <WaitingFor players={room.players} showDucks={false} />}
+      <div className="final-waiting">{room.yourWager !== null && <WaitingFor players={room.players} showDucks={false} />}</div>
     </div>
   )
 }

@@ -34,6 +34,7 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 - Scores never drop below zero.
 - 30 seconds for typed answers, 20 for multiple choice.
 - No answer uses up your lowest wager.
+- The scores are on screen while you vote and bet on the final.
 - A tied vote is settled at random.
 - The final is never true or false.
 - The host is replaced after being gone for a minute, and gets the role back on returning.

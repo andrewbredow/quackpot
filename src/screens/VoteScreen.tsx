@@ -1,5 +1,5 @@
 import { VoteFaces } from '../components/VoteFaces.tsx'
-import { PotDuck } from '../components/Duck.tsx'
+import { FinalScores } from '../components/FinalScores.tsx'
 import { WaitingFor } from '../components/WaitingFor.tsx'
 import type { Difficulty } from '../../shared/types.ts'
 import { DIFFICULTY_LABELS } from '../labels.ts'
@@ -16,12 +16,13 @@ export function VoteScreen({ room, send }: GameScreenProps) {
       .flatMap((id) => room.players.find((player) => player.id === id) ?? [])
 
   return (
-    <div className="content">
-      <PotDuck />
+    <div className="content final">
       <div className="final-category">
         <p>One last question, about</p>
         <h1>{final.category}</h1>
       </div>
+
+      <FinalScores room={room} />
 
       <h2>How hard should it be?</h2>
       <div className="options" role="group" aria-label="Your vote">
@@ -38,7 +39,7 @@ export function VoteScreen({ room, send }: GameScreenProps) {
           </button>
         ))}
       </div>
-      {yourVote && <WaitingFor players={room.players} showDucks={false} />}
+      <div className="final-waiting">{yourVote && <WaitingFor players={room.players} showDucks={false} />}</div>
     </div>
   )
 }

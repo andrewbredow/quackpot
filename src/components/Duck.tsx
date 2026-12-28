@@ -113,7 +113,7 @@ function DuckAccessory({ accessory }: { accessory: Accessory }) {
   }
 }
 
-/** The crowned duck in a pot of gold, for the home screen and the final. */
+/** The crowned duck in a pot of gold, for the home screen. */
 export function PotDuck() {
   const coins = [[62, 118], [84, 110], [112, 116], [140, 112], [164, 119], [98, 122], [128, 123], [150, 125], [76, 125]]
   return (

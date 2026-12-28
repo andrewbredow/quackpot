@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { Browser, Page } from 'playwright'
 import type { Ratings } from '../shared/ratings.ts'
-import { DIFFICULTIES, type Question, type RoomView } from '../shared/types.ts'
+import { DIFFICULTIES, type Question, type RoomView, type ServerMessage } from '../shared/types.ts'
 import { fullestScreens, showQuestion } from './pretend-rooms.ts'
 import { getTestServer } from './test-server.ts'
 
@@ -106,8 +106,12 @@ async function look(screen: string, players: Player[]) {
   const number = String(screenNumber).padStart(2, '0')
   await noteJokes(players)
   for (const { name, page } of players) {
-    // Let animations finish, or text would be measured halfway.
-    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
+    // Let short animations finish, or text would be measured halfway. The time
+    // bar is one long animation.
+    await page.evaluate(() => {
+      const isShort = (animation: Animation) => Number(animation.effect?.getComputedTiming().endTime) < 3000
+      return Promise.all(document.getAnimations().filter(isShort).map((animation) => animation.finished.catch(() => {})))
+    })
     for (const problem of await page.evaluate(findLayoutProblems)) problems.add(`${screen} (${name}): ${problem}`)
     await page.screenshot({ path: `${screens}/${number}-${screen}-${name}.png` })
     // Lists scroll inside the screen, so scroll down for the rest.
@@ -145,6 +149,17 @@ function findLayoutProblems(): string[] {
   const ownAward = document.querySelector('.your-award')
   if (ownAward && content && content.scrollTop === 0 && ownAward.getBoundingClientRect().bottom > content.getBoundingClientRect().bottom) {
     found.push('your own award needs scrolling')
+  }
+
+  // The votes, the bets and the foot of the box never need scrolling.
+  for (const element of document.querySelectorAll('.vote-option, .final-wagers .wager, .final-outcome, .locked-in footer')) {
+    const box = element.getBoundingClientRect()
+    if (box.bottom > innerHeight + 0.5) found.push(`${describe(element)} is outside the screen`)
+  }
+  const [list, ownScore] = [document.querySelector('.final-scores ol'), document.querySelector('.final-scores .you')]
+  if (list && ownScore) {
+    const [outer, inner] = [list.getBoundingClientRect(), ownScore.getBoundingClientRect()]
+    if (inner.top < outer.top - 1 || inner.bottom > outer.bottom + 1) found.push('your own score is not in view')
   }
 
   const mainButton = document.querySelector('.bottom .button, .home > .button')
@@ -229,7 +244,7 @@ async function leave(player: Player, warning: RegExp) {
 /** The places of the question, the box and the player's own answer. */
 function whereThingsAre(player: Player) {
   return player.page.evaluate(() =>
-    ['.top-bar', '.category', 'h1.question', '.locked-in', '.locked-in h2', '.locked-in .big-text'].map((selector) => {
+    ['.top-bar', '.category', 'h1.question', '.locked-in', '.locked-in h2', '.answer-row.yours'].map((selector) => {
       const element = document.querySelector<HTMLElement>(selector)!
       const { top, left } = element.getBoundingClientRect()
       return [selector, Math.round(top), Math.round(left), getComputedStyle(element).fontSize]
@@ -284,7 +299,7 @@ async function playFinal(all: Player[], host: Player, bets = ['20', '10', '0']) 
 async function typedGame(all: Player[]) {
   const [ann, bob, cat, dot] = all
   await ann.page.goto(server)
-  await ann.see('difficulty ratings adjusted')
+  await ann.see('Difficulty ratings added by us')
   await look('home', [ann])
   await ann.button('Screen info').click()
   await look('screen-info', [ann])
@@ -518,15 +533,19 @@ async function choiceGame(all: Player[]) {
 }
 
 /** Shows pretend rooms at a few sizes, with the longest questions and 20 players. */
-async function worstCases(browser: Browser, name: string, viewport: Size) {
+async function worstCases(browser: Browser, name: string, viewport: Size, withQuestions = true) {
   const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
   const page = await context.newPage()
   const player = new Player(name, page)
-  let show: (view: RoomView) => void = () => {}
+  page.on('pageerror', (error) => problems.add(`${name}: page error: ${error.message}`))
+  let show: (view: RoomView, heckles?: ServerMessage) => void = () => {}
   await page.addInitScript(() => localStorage.setItem('quackpot.name', 'Me'))
   await page.addInitScript(() => localStorage.setItem('quackpot.room', 'WXYZ'))
   await page.routeWebSocket(/\/socket$/, (socket) => {
-    show = (view) => socket.send(JSON.stringify({ type: 'room', room: view }))
+    show = (view, heckles) => {
+      socket.send(JSON.stringify({ type: 'room', room: view }))
+      if (heckles) socket.send(JSON.stringify(heckles))
+    }
     socket.onMessage((message) => {
       if (message === 'ping') socket.send('pong')
       else if (String(message).includes('"join"')) show(fullest[0].view)
@@ -534,12 +553,20 @@ async function worstCases(browser: Browser, name: string, viewport: Size) {
   })
   const fullest = fullestScreens(questions)
   await page.goto(`${server}/join/WXYZ`)
-  await player.see('How hard should it be?')
-  for (const { name: screen, view } of fullest) {
-    show(view)
+  await page.locator('.locked-in').waitFor()
+  for (const { name: screen, view, heckles } of fullest) {
+    show(view, heckles)
     await page.waitForTimeout(150)
     await look(`fullest-${screen}`, [player])
+    // The biggest answer opened, to heckle it.
+    if (screen.startsWith('locked-in') && (await page.locator('.answer-button').count())) {
+      await page.locator('.answer-button').first().click()
+      await page.locator('.heckle-buttons').waitFor()
+      await look(`fullest-${screen}-open`, [player])
+      await page.locator('.answer-button').first().click()
+    }
   }
+  if (!withQuestions) return context.close()
 
   // Every 12th question, and all the long ones, as each kind of question screen.
   const sample = questions.filter((question, index) => index % 12 === 0 || question.text.length > 190)
@@ -649,6 +676,10 @@ try {
   await worstCases(chrome, 'small', { width: 360, height: 560 })
   await worstCases(safari, 'iphone-se', { width: 375, height: 550 })
   await worstCases(safari, 'iphone', { width: 390, height: 664 })
+  // The same full screens at a few more sizes.
+  await worstCases(safari, 'iphone-8', { width: 375, height: 667 }, false)
+  await worstCases(safari, 'iphone-14', { width: 390, height: 844 }, false)
+  await worstCases(chrome, 'laptop', { width: 1280, height: 800 }, false)
   await iphoneApp(safari)
   await typedGame(all)
   await choiceGame(all)

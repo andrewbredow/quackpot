@@ -54,7 +54,9 @@ export function AnswerRows({ room, reactions, react }: Props) {
 function HeckleButtons({ chosen, onChoose }: { chosen?: Reaction; onChoose: (reaction: Reaction) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   // They may open below the visible part of the list.
-  useEffect(() => ref.current!.scrollIntoView({ block: 'nearest' }), [])
+  useEffect(() => {
+    ref.current!.scrollIntoView({ block: 'nearest' })
+  }, [])
   return (
     <div className="heckle-buttons" role="group" aria-label="Heckle this answer" ref={ref}>
       {REACTIONS.map(({ id, emoji, label }) => (

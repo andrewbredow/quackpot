@@ -503,9 +503,6 @@ select {
 .home .pot-duck {
   margin: -8px 0;
 }
-.quackpot .pot-duck {
-  height: clamp(80px, 17vh, 200px);
-}
 .join-form label {
   display: block;
   margin-bottom: 8px;
@@ -781,7 +778,7 @@ select {
 }
 .waiting > .question {
   flex: none;
-  max-height: calc(100% - 290px);
+  max-height: calc(100% - 360px);
 }
 .locked-in {
   display: flex;
@@ -801,6 +798,7 @@ select {
   font-weight: 700;
 }
 .answers {
+  position: relative; /* keeps the texts for screen readers inside */
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -818,8 +816,19 @@ select {
   background: var(--row);
   color: #fff;
 }
+.answer-line:has(> .answer-names) {
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
 .answer-row.yours {
   border-color: var(--yellow);
+}
+/* You know what you wrote, so leave the space to the others. */
+.yours .answer-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .answer-line {
   display: flex;
@@ -850,6 +859,7 @@ select {
   margin-left: 6px;
 }
 .answer-names {
+  flex: 1 1 110px;
   min-width: 0;
   line-height: 1.3;
 }
@@ -857,6 +867,7 @@ select {
   display: flex;
   flex: none;
   gap: 8px;
+  margin-left: auto;
   font-weight: 700;
 }
 .answer-button {
@@ -1072,6 +1083,68 @@ button.mark {
 }
 .final-category h1 {
   font-size: 40px;
+}
+/* The votes and bets always stay in view, so the scores are what gives way. */
+.final {
+  gap: 14px;
+}
+.final-scores {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 80px;
+  padding: 10px;
+}
+.final-scores p {
+  flex: none;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.final-scores ol {
+  position: relative; /* its rows are measured from here */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 6px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.final-scores li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 10px 3px 4px;
+  border-radius: 16px;
+}
+.final-scores .you {
+  background: var(--pond);
+  color: #fff;
+}
+.final-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Room for these lines from the start, so that nothing moves under a finger. */
+.final-outcome {
+  min-height: 25px;
+  font-weight: 700;
+}
+.final-waiting {
+  height: 25px;
+}
+.final-waiting .waiting-for {
+  margin: 0;
+}
+.final-waiting p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .final-wager {
   text-align: center;
@@ -1300,6 +1373,34 @@ button.mark {
 
 /* ---------- Small phones, with the browser's bars showing ---------- */
 
+/* Space for the scores in the final. */
+@media (max-height: 720px) {
+  .final {
+    gap: 10px;
+  }
+  .final-category h1 {
+    font-size: 32px;
+  }
+  .final h2 {
+    margin: 0;
+    font-size: 21px;
+  }
+  .final-wager {
+    padding: 10px;
+  }
+  .final-wager h2 {
+    display: none; /* the line below it says enough */
+  }
+  .final-wagers {
+    margin: 10px 0 6px;
+  }
+  .final-wagers .wager {
+    width: 72px;
+    height: 72px;
+    font-size: 30px;
+  }
+}
+
 @media (max-height: 620px) {
   .content {
     gap: 14px;
@@ -1333,17 +1434,30 @@ button.mark {
   .wager-section h2 {
     display: none; /* the main button says "Pick your wager" */
   }
+  /* Every bit of space for the answers. */
+  .waiting > .question {
+    max-height: calc(100% - 315px);
+  }
+  .remark {
+    display: none;
+  }
   .wrong .shout {
     font-size: 58px;
   }
   .shout {
     font-size: 43px;
   }
-  .quackpot .pot-duck {
-    display: none;
+  .final {
+    gap: 8px;
+    padding-top: 4px;
   }
   .final-category h1 {
-    font-size: 34px;
+    font-size: 28px;
+  }
+  .final-wagers .wager {
+    width: 64px;
+    height: 64px;
+    font-size: 28px;
   }
 }
 
