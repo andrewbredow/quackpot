@@ -453,6 +453,9 @@
     "Roses",
     "Tulips",
     "Sunflowers"
+   ],
+   "accept": [
+    "Pea plants"
    ]
   },
   "why": "His name was Gregor, and peas have flowers, which was a wrong option",
@@ -622,7 +625,12 @@
  },
  "What is generally considered to be William Shakespeare's birth date?": {
   "change": {
-   "text": "What is traditionally given as William Shakespeare's birth date?"
+   "text": "What is traditionally given as William Shakespeare's birth date?",
+   "accept": [
+    "April 23",
+    "April 23rd",
+    "23 April"
+   ]
   },
   "why": "April 23 is tradition, not a recorded fact",
   "source": "https://en.wikipedia.org/wiki/William_Shakespeare"
@@ -897,13 +905,19 @@
  },
  "What is the chemical makeup of water?": {
   "change": {
-   "answer": "H2O"
+   "answer": "H2O",
+   "accept": [
+    "H20"
+   ]
   },
   "why": "Spelling: H2O was typed with a zero"
  },
  "Which team has won the most Stanley Cups in the NHL?": {
   "change": {
-   "answer": "Montreal Canadiens"
+   "answer": "Montreal Canadiens",
+   "accept": [
+    "Canadiens"
+   ]
   },
   "why": "Spelling: the team is the Canadiens"
  },

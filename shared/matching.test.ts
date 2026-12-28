@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { lastNamesOf } from './lastNames.ts'
-import { editDistance, isTypedAnswerRight } from './matching.ts'
+import { countTypos, editDistance, isTypedAnswerRight } from './matching.ts'
 
 const right = (guess: string, answer: string, wrong: string[] = []) => isTypedAnswerRight(guess, answer, wrong)
 
@@ -113,5 +113,27 @@ describe('last names', () => {
 
   test('people with one name have no last name', () => {
     expect(['Madonna', 'Henry VIII', 'Charles XII', 'Malcolm X'].flatMap(lastNamesOf)).toEqual([])
+  })
+})
+
+describe('other right answers, listed for one question', () => {
+  const isRight = (guess: string, answer: string, wrong: string[], accept?: string[]) => countTypos(guess, answer, wrong, false, accept) !== null
+
+  test.each([
+    ['Canadiens', 'Montreal Canadiens', ['Chicago Blackhawks', 'Toronto Maple Leafs', 'Detroit Red Wings'], ['Canadiens']],
+    ['canadians', 'Montreal Canadiens', ['Chicago Blackhawks', 'Toronto Maple Leafs', 'Detroit Red Wings'], ['Canadiens']],
+    ['april 23', 'April 23rd, 1564', ['July 4th, 1409', 'September 29th, 1699', 'December 1st, 1750'], ['April 23', 'April 23rd', '23 April']],
+    ['Pea plants', 'Peas', ['Cats', 'Flowers', 'Parrots'], ['Pea plants']],
+    ['h20', 'H2O', ['C12H6O2', 'CO2', 'H'], ['H20']],
+  ])('%s', (guess, answer, wrong, accept) => {
+    expect(isRight(guess, answer, wrong)).toBe(false) // not by itself
+    expect(isRight(guess, answer, wrong, accept)).toBe(true)
+  })
+
+  test('nothing else gets easier', () => {
+    expect(isRight('april 24', 'April 23rd, 1564', [], ['April 23'])).toBe(false)
+    expect(isRight('h30', 'H2O', [], ['H20'])).toBe(false)
+    expect(isRight('flowers', 'Peas', ['Flowers'], ['Pea plants'])).toBe(false)
+    expect(isRight('CO2', 'H2O', ['CO2'], ['H20'])).toBe(false)
   })
 })

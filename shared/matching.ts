@@ -116,8 +116,11 @@ export function isTypedAnswerRight(guess: string, answer: string, wrong: string[
   return countTypos(guess, answer, wrong, isPerson) !== null
 }
 
-/** How many letters an accepted guess is off by, or null if it's wrong. */
-export function countTypos(guess: string, answer: string, wrong: string[], isPerson = false): number | null {
+/**
+ * How many letters an accepted guess is off by, or null if it's wrong.
+ * `accept` are other right answers for this one question.
+ */
+export function countTypos(guess: string, answer: string, wrong: string[], isPerson = false, accept: string[] = []): number | null {
   if (guess.trim() && guess.trim() === answer) return 0 // for answers like "+"
   const cleanGuess = normalize(guess)
   if (!cleanGuess) return null
@@ -127,7 +130,7 @@ export function countTypos(guess: string, answer: string, wrong: string[], isPer
     const lastNames = isPerson ? lastNamesOf(text).map(normalize) : []
     return [normalize(text), ...shortForms(text), ...lastNames]
   }
-  const targets = formsOf(answer)
+  const targets = [...formsOf(answer), ...accept.map(normalize)]
   const matches = targets
     .map((target) => ({ distance: distanceBetween(cleanGuess, target), allowed: typosAllowed(withoutSpaces(target).length) }))
     .filter(({ distance, allowed }) => distance <= Math.max(allowed, 0.5))

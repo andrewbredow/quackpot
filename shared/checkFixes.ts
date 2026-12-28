@@ -2,12 +2,13 @@
 // build).
 
 import { applyFix, type Fixes, type QuestionFix } from './fixes.ts'
+import { isSameText } from './matching.ts'
 import { needsChoices } from './questions.ts'
 import { hasRatings } from './ratings.ts'
 import { DIFFICULTIES, type Question } from './types.ts'
 
 const FIELDS = ['why', 'omit', 'change', 'source', 'rating']
-const QUESTION_FIELDS = ['kind', 'difficulty', 'category', 'text', 'answer', 'wrong', 'person']
+const QUESTION_FIELDS = ['kind', 'difficulty', 'category', 'text', 'answer', 'wrong', 'person', 'accept']
 
 function isObject(value: unknown): value is Record<string, any> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -74,6 +75,10 @@ function findProblems(original: Question, fix: QuestionFix, categories: Set<stri
   if (!categories.has(fixed.category)) problems.push(`would be in "${fixed.category}", which is not a category`)
   if (!DIFFICULTIES.includes(fixed.difficulty)) problems.push('would have an unknown difficulty')
   if (![undefined, null, true, false].includes(fixed.person)) problems.push('has a "person" that is not true or false')
+
+  const { accept = [] } = fixed
+  if (!Array.isArray(accept) || !accept.every(isText)) problems.push('has an "accept" that is not a list of answers')
+  else if (accept.some((other) => wrong.some((option) => isSameText(other, option)))) problems.push('accepts one of its wrong options')
 
   const { rating } = fix
   if (rating !== undefined) {

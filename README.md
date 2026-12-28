@@ -98,7 +98,7 @@ Then run `npm run ratings`, which names any mistake. A mixed game with our ratin
 }
 ```
 
-`change` holds only what differs. Add a `rating` if the question became easier or harder. Then run `npm run fixes`, which names any mistake, and any entry that no longer matches a question. The game skips entries with a mistake.
+`change` holds only what differs. It can also have an `accept` list: other typed answers that are just as right, like `["Canadiens"]` for Montreal Canadiens. Add a `rating` if the question became easier or harder. Then run `npm run fixes`, which names any mistake, and any entry that no longer matches a question. The game skips entries with a mistake.
 
 ### Changing the jokes
 

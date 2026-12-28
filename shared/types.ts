@@ -15,6 +15,7 @@ export type Question = {
   answer: string
   wrong: string[]
   person?: boolean // the answer is a person, so a last name is enough
+  accept?: string[] // other typed answers that are just as right
   isOmitted?: boolean // left out by us, see fixes.ts
   everyday?: { typed?: Difficulty; choice: Difficulty } // our own rating, see ratings.ts
 }

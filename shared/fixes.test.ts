@@ -86,6 +86,8 @@ describe('the check', () => {
     ['a strange source', { change: { answer: 'No' }, why, source: 'my uncle' }],
     ['a strange rating', { change: { answer: 'No' }, why, source, rating: { typed: 'easy' } }],
     ['a rating that misses typed', { change: { answer: 'No' }, why, source, rating: { choice: 'easy' } }],
+    ['accepting a wrong option', { change: { accept: ['A'] }, why, source }],
+    ['accept is not a list', { change: { accept: 'Yep' }, why, source }],
     ['no entry at all', 'omit'],
   ])('a mistake: %s', (_, fix) => {
     expect(check(fix).mistakes.length).toBeGreaterThan(0)

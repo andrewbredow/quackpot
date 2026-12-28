@@ -279,7 +279,7 @@ export function wagersLeft(room: Room, playerId: string): number[] {
 function checkAnswer(room: Room, answer: string): number | null {
   const { question, options } = room.round!
   if (options) return answer === question.answer ? 0 : null
-  return countTypos(answer, question.answer, question.wrong, question.person)
+  return countTypos(answer, question.answer, question.wrong, question.person, question.accept)
 }
 
 /** Answers are closed. Everyone waits a moment before the results. */
