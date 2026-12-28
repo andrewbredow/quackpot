@@ -442,15 +442,85 @@ describe('The Quackpot', () => {
   })
 })
 
-test('phones are told the answer only during the reveal', () => {
-  act(ann, { type: 'settings', settings: { trueFalse: false } })
-  act(ann, { type: 'start' })
-  answer(bob, true, 5)
-  const before = JSON.stringify(viewFor(room, ann.id, time))
-  expect(before).not.toContain(rightAnswer())
-  expect(before).not.toContain('token-')
-  timeOut()
-  expect(viewFor(room, ann.id, time).correctAnswer).toBe(rightAnswer())
+describe('what a phone is told before the reveal', () => {
+  const view = (player: Player) => viewFor(room, player.id, time)
+
+  test('someone who still has to answer gets nothing at all', () => {
+    act(ann, { type: 'settings', settings: { trueFalse: false } })
+    act(ann, { type: 'start' })
+    answer(bob, true, 5)
+    expect(view(ann).answers).toBeNull()
+    expect(JSON.stringify(view(ann))).not.toContain(rightAnswer())
+    expect(JSON.stringify(view(ann))).not.toContain('token-')
+    timeOut()
+    expect(view(ann).correctAnswer).toBe(rightAnswer())
+  })
+
+  test('someone who has answered gets the answers, but not what is right or wagered', () => {
+    act(ann, { type: 'settings', settings: { trueFalse: false } })
+    act(ann, { type: 'start' })
+    answer(bob, true, 5)
+    answer(ann, false, 7)
+    expect(room.phase).toBe('question') // Cat is still thinking
+    expect(view(cat).answers).toBeNull()
+    for (const { answers, correctAnswer, results, yourBadge, players } of [view(ann), view(bob)]) {
+      expect([correctAnswer, results, yourBadge]).toEqual([null, null, null])
+      expect(answers).toEqual([
+        { id: bob.id, text: rightAnswer(), playerIds: [bob.id] },
+        { id: ann.id, text: 'Nonsense', playerIds: [ann.id] },
+      ])
+      expect(players.map((player) => player.score)).toEqual([0, 0, 0])
+    }
+    expect([view(ann).yourWager, view(bob).yourWager]).toEqual([7, 5])
+    // A phone that comes back gets the same again.
+    setConnected(room, bob.id, false, tools)
+    join(room, 'token-bob', 'Bob', false, tools)
+    expect(view(bob).answers).toHaveLength(2)
+  })
+
+  test('running out of time counts as having answered, and it is the same in the final', () => {
+    playToVote()
+    timeOut()
+    timeOut()
+    actOnly(ann, { type: 'answer', answer: '', wager: null }) // what a phone sends at zero
+    actOnly(bob, { type: 'answer', answer: 'Hello', wager: null })
+    expect(view(ann).answers).toEqual([{ id: bob.id, text: 'Hello', playerIds: [bob.id] }])
+    expect(view(cat).answers).toBeNull()
+    time = room.deadline! + config.GRACE_MS
+    checkClock(room, tools)
+    expect(room.phase).toBe('calculating')
+    expect(view(cat).answers).toHaveLength(1)
+    expect(view(cat).correctAnswer).toBeNull()
+    skipPauses()
+    expect(view(cat).answers).toBeNull() // the results take over
+  })
+
+  test('the same answers go together, but typos are not forgiven', () => {
+    act(ann, { type: 'settings', settings: { trueFalse: false } })
+    act(ann, { type: 'start' })
+    const type = (player: Player, text: string) => {
+      time += 1000
+      actOnly(player, { type: 'answer', answer: text, wager: 1 })
+    }
+    type(cat, 'Ice-cream!')
+    type(ann, 'ice CREAM')
+    const dan = join(room, 'token-dan', 'Dan', false, tools)
+    join(room, 'token-eve', 'Eve', false, tools)
+    type(dan, 'ice crem')
+    expect(view(ann).answers).toEqual([
+      { id: cat.id, text: 'Ice-cream!', playerIds: [cat.id, ann.id] },
+      { id: dan.id, text: 'ice crem', playerIds: [dan.id] },
+    ])
+  })
+
+  test('options are only the same if they are exactly the same', () => {
+    act(ann, { type: 'settings', settings: { mode: 'choice', trueFalse: false } })
+    act(ann, { type: 'start' })
+    room.round!.options = ['cos(x)', '-cos(x)', 'a', 'b']
+    actOnly(ann, { type: 'answer', answer: 'cos(x)', wager: 1 })
+    actOnly(bob, { type: 'answer', answer: '-cos(x)', wager: 1 })
+    expect(view(ann).answers!.map((row) => row.text)).toEqual(['cos(x)', '-cos(x)'])
+  })
 })
 
 test('nonsense from a phone changes nothing', () => {
@@ -608,7 +678,6 @@ describe('the suspense before the results', () => {
     expect(secretsIn(bob)).toEqual([])
     // The question and Bob's own answer stay on his screen.
     expect(viewFor(room, bob.id, time)).toMatchObject({ yourAnswer: 'Nonsense', yourWager: 5, question: { text: room.round!.question.text } })
-    expect(JSON.stringify(viewFor(room, bob.id, time))).not.toContain(rightAnswer())
     expect(viewFor(room, bob.id, time).players.map((player) => player.score)).toEqual([0, 0, 0])
     expect(viewFor(room, bob.id, time).heckle).toBeTruthy() // the line shows with heckles off too
     time += config.CALCULATING_MS - 1

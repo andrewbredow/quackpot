@@ -135,6 +135,13 @@ export type PlayerView = {
   isReady: boolean // has answered, voted or wagered
 }
 
+/** One of the different answers, and who gave it. */
+export type AnswerRow = {
+  id: string // the first player who gave it
+  text: string
+  playerIds: string[]
+}
+
 export type ResultView = {
   playerId: string
   answered: boolean
@@ -166,6 +173,8 @@ export type RoomView = {
   yourAnswer: string | null
   yourWager: number | null
   yourWagersLeft: number[]
+  // Everyone's answers so far, but only for players who can't answer any more:
+  answers: AnswerRow[] | null
   // Only during the reveal:
   correctAnswer: string | null
   results: ResultView[] | null

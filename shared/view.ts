@@ -1,7 +1,9 @@
 // Turns the server's room into what one phone may see. The right answer and
-// the other players' answers are only added during the reveal, so a curious
-// player can't find them in the browser's developer tools.
+// the wagers are only added during the reveal, and the other players' answers
+// only once you have given yours. So a curious player can't find them in the
+// browser's developer tools.
 
+import { groupAnswers, maySeeAnswers } from './answers.ts'
 import { heckleOnScreen, streakBadge } from './heckles.ts'
 import { countVotes, currentScore, isFinalRound, isReady, pointsFor, wagersLeft } from './game.ts'
 import type { PlayerView, Room, RoomView } from './types.ts'
@@ -53,6 +55,7 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
     yourAnswer: yourSubmission?.answer ?? null,
     yourWager: isFinal ? (final?.wagers[youId] ?? null) : (yourSubmission?.wager ?? null),
     yourWagersLeft: wagersLeft(room, youId),
+    answers: maySeeAnswers(room, youId) ? groupAnswers(room) : null,
     correctAnswer: isReveal ? round!.question.answer : null,
     results:
       records?.map((record) => ({

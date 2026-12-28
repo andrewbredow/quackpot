@@ -49,13 +49,13 @@ export function QuestionScreen({ room, you, endsAt, send }: GameScreenProps) {
           {room.isFinal && `, you bet ${room.yourWager ?? 0}`}
         </span>
       </p>
-      <FitText text={question.text} isFrozen={isCalculating} />
+      <FitText text={question.text} />
     </>
   )
 
   if (isLockedIn || isCalculating) {
     return (
-      <div className="content">
+      <div className="content waiting">
         {header}
         <LockedIn room={room} you={you} />
       </div>

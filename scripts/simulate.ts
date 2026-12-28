@@ -74,25 +74,32 @@ class Phone {
   }
 }
 
-/** Before the reveal, the answer may only appear as one of the options or in this player's own answer. */
+/**
+ * Before the reveal: a phone that can still answer gets nobody's answer. One
+ * that can't gets them all, but not which is right, nor anyone else's wager.
+ */
 function checkForLeaks(room: RoomView, raw: string) {
   assert(!raw.includes('simulated-'), 'a secret player token was sent out')
-  if (room.phase === 'calculating') {
-    assert.deepEqual([room.correctAnswer, room.results, room.yourBadge], [null, null, null])
-  }
   if (room.phase !== 'question' && room.phase !== 'calculating') return
-  assert.equal(room.correctAnswer, null)
-  assert.equal(room.results, null)
-  const { text, options, ...rest } = room.question!
-  assert.deepEqual(Object.keys(rest).sort(), ['category', 'difficulty', 'isTrueFalse'])
+  assert.deepEqual([room.correctAnswer, room.results, room.yourBadge], [null, null, null])
+  assert.deepEqual(Object.keys(room.question!).sort(), ['category', 'difficulty', 'isTrueFalse', 'options', 'text'])
+  assert.equal(room.question!.options?.length ?? 4, room.question!.isTrueFalse ? 2 : 4)
+  for (const player of room.players) {
+    assert.deepEqual(Object.keys(player).sort(), ['connected', 'duck', 'hasPhoto', 'id', 'isReady', 'name', 'rank', 'score'])
+  }
 
-  const withoutAllowed = JSON.stringify({ ...room, question: rest, yourAnswer: null }).toLowerCase()
+  const canStillAnswer = room.phase === 'question' && room.yourAnswer === null
+  if (canStillAnswer) assert.equal(room.answers, null, 'answers were sent to someone who can still answer')
+  else for (const row of room.answers!) assert.deepEqual(Object.keys(row).sort(), ['id', 'playerIds', 'text'])
+
+  // And nowhere else in the message. Very short answers like "3" also show up
+  // in scores and codes.
+  const { text, options: _, ...rest } = room.question!
+  const withoutAllowed = JSON.stringify({ ...room, question: rest, yourAnswer: null, answers: null }).toLowerCase()
   for (const question of findQuestion(text)) {
-    // Very short answers like "3" also show up in scores and codes.
-    if (question.kind === 'choice' && question.answer.length > 3 && !room.question!.category.includes(question.answer)) {
+    if (question.kind === 'choice' && question.answer.length > 3 && !rest.category.includes(question.answer)) {
       assert(!withoutAllowed.includes(JSON.stringify(question.answer).toLowerCase()), `the answer to "${text}" leaked`)
     }
-    if (options) assert.equal(options.length, question.kind === 'choice' ? 4 : 2)
   }
   messagesChecked++
 }
