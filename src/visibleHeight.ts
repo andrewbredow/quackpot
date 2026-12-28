@@ -4,12 +4,14 @@
 // lists scroll inside it. That way the main button is always in view and the
 // phone's address bar stays put. CSS can do most of this (100dvh), except that
 // an iPhone's keyboard covers the page without telling CSS, and that an iPhone
-// gets the height wrong when opened from the home screen (see appHeight.ts).
+// changes its mind when opened from the home screen (see fitScreen.ts).
 
-import { appHeight } from './appHeight.ts'
+import { fitScreen } from './fitScreen.ts'
 import { isIphoneApp } from './homeScreen.ts'
 
 const KEYBOARD_HEIGHT_LIMIT = 500
+// An iPhone can correct its height a moment after opening, without an event.
+const MEASURE_AGAIN_MS = [50, 300, 1000, 2500]
 
 export function trackVisibleHeight(): void {
   const viewport = window.visualViewport
@@ -18,31 +20,39 @@ export function trackVisibleHeight(): void {
   function update() {
     if (viewport!.scale > 1.01) return // zoomed in with two fingers: leave it alone
     const root = document.documentElement
-    const field = document.activeElement
-    const isTyping = field instanceof HTMLInputElement && field.type !== 'file'
-    const hasKeyboard = isTyping && viewport!.height < KEYBOARD_HEIGHT_LIMIT
-
-    const height = appHeight({
+    const styles = getComputedStyle(root)
+    const { height, safeBottom } = fitScreen({
       visible: viewport!.height,
       layout: window.innerHeight,
       screen: window.screen.height,
-      safeTop: parseFloat(getComputedStyle(root).getPropertyValue('--safe-top')) || 0, // from styles.css
+      // Set in styles.css from the browser's own numbers.
+      insetTop: parseFloat(styles.getPropertyValue('--inset-top')) || 0,
+      insetBottom: parseFloat(styles.getPropertyValue('--inset-bottom')) || 0,
       isPortrait: window.innerHeight > window.innerWidth,
       isIphoneApp: isIphoneApp(),
-      isTyping: hasKeyboard,
     })
     root.style.setProperty('--visible-height', `${height}px`)
-    root.classList.toggle('fills-screen', height > window.innerHeight)
+    root.style.setProperty('--safe-bottom', `${safeBottom}px`)
+
+    const field = document.activeElement
+    const isTyping = field instanceof HTMLInputElement && field.type !== 'file'
+    const hasKeyboard = isTyping && viewport!.height < KEYBOARD_HEIGHT_LIMIT
     root.classList.toggle('keyboard-open', hasKeyboard)
     // An iPhone also pushes the page up to show the field. It already fits.
     window.scrollTo(0, 0)
     if (hasKeyboard) field.scrollIntoView({ block: 'nearest' })
   }
+  function updateNowAndLater() {
+    update()
+    for (const delay of MEASURE_AGAIN_MS) setTimeout(update, delay)
+  }
 
   viewport.addEventListener('resize', update)
   window.addEventListener('resize', update)
-  window.addEventListener('pageshow', update)
+  window.addEventListener('orientationchange', updateNowAndLater)
+  window.addEventListener('pageshow', updateNowAndLater)
+  document.addEventListener('visibilitychange', updateNowAndLater)
   document.addEventListener('focusin', update)
   document.addEventListener('focusout', () => setTimeout(update, 0)) // once the focus has moved
-  update()
+  updateNowAndLater()
 }

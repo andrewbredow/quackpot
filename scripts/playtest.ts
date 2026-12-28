@@ -531,32 +531,36 @@ async function worstCases(browser: Browser, name: string, viewport: Size) {
   await context.close()
 }
 
-/** An iPhone opened from the home screen, where the page thinks it's too short. */
+/**
+ * An iPhone opened from the home screen, which may report less height than the
+ * screen has, and change its mind. The main button must never be cut off.
+ */
 async function iphoneApp(browser: Browser) {
-  const [width, height, clock] = [393, 852, 59]
-  const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
-  const page = await context.newPage()
-  await page.addInitScript(
-    ({ height, clock }) => {
+  for (const [first, then] of [[852, 852], [793, 793], [852, 793], [793, 852], [852, 759]]) {
+    const context = await browser.newContext({ viewport: { width: 393, height: first }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
+    const page = await context.newPage()
+    await page.addInitScript(() => {
       Object.defineProperty(navigator, 'standalone', { value: true })
-      Object.defineProperty(window, 'innerHeight', { value: height - clock })
-      Object.defineProperty(window.visualViewport!, 'height', { value: height - clock })
-      Object.defineProperty(screen, 'height', { value: height })
-      document.addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--safe-top', `${clock}px`))
-    },
-    { height, clock },
-  )
-  await page.goto(server)
-  await page.getByRole('button', { name: 'Start a game' }).click()
-  await page.getByLabel('Your name').fill('Zoë')
-  await page.getByRole('button', { name: 'Create the room' }).click()
-  await page.getByRole('button', { name: 'Start the game' }).waitFor()
-  const bottom = await page.locator('.bottom').evaluate((element) => element.getBoundingClientRect().bottom)
-  if (Math.abs(bottom - height) > 1) problems.add(`home screen iPhone: the bottom bar ends at ${bottom}, not ${height}`)
-  await page.screenshot({ path: `${screens}/00-iphone-app.png` })
-  await page.getByRole('button', { name: 'Leave the game' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /^Leave the/ }).click()
-  await context.close()
+      Object.defineProperty(screen, 'height', { value: 852 })
+    })
+    await page.goto(server)
+    // The strips for the clock and the home bar.
+    await page.addStyleTag({ content: ':root { --inset-top: 59px !important; --inset-bottom: 34px !important }' })
+    await page.getByRole('button', { name: 'Start a game' }).click()
+    await page.setViewportSize({ width: 393, height: then })
+    await page.getByLabel('Your name').fill('Zoë')
+    await page.getByRole('button', { name: 'Create the room' }).click()
+    const button = page.getByRole('button', { name: 'Start the game' })
+    await button.waitFor()
+    const bottom = await button.evaluate((element) => element.getBoundingClientRect().bottom)
+    // Above the home bar, with a small gap: 12 to 34 points from the end of the screen or page.
+    if (bottom > then - 12 + 0.5) problems.add(`home screen iPhone, ${first} then ${then}: the button ends at ${bottom}`)
+    if (bottom < then - 34 - 0.5) problems.add(`home screen iPhone, ${first} then ${then}: a gap of ${then - bottom} below the button`)
+    await page.screenshot({ path: `${screens}/00-iphone-app-${first}-${then}.png` })
+    await page.getByRole('button', { name: 'Leave the game' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /^Leave the/ }).click()
+    await context.close()
+  }
 }
 
 const PORTRAIT = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200"><rect width="900" height="1200" fill="#7a9"/><circle cx="450" cy="560" r="260" fill="#e8b98a"/><circle cx="360" cy="520" r="26"/><circle cx="540" cy="520" r="26"/><path d="M340 660q110 90 220 0" fill="none" stroke="#000" stroke-width="18"/></svg>`
