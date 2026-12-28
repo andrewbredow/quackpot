@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef } from 'react'
+import { useRef } from 'react'
+import { Dialog } from './Dialog.tsx'
 
 type Props = {
   title: string
@@ -9,33 +10,12 @@ type Props = {
   onCancel: () => void
 }
 
-/**
- * Asks "are you sure?" over a grayed-out screen. This is the browser's own
- * <dialog>, which keeps the focus inside and closes on Escape by itself.
- */
+/** Asks "are you sure?" over a grayed-out screen. */
 export function ConfirmDialog({ title, text, confirmLabel, cancelLabel, onConfirm, onCancel }: Props) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
-  const titleId = useId()
-
-  useEffect(() => {
-    const dialog = dialogRef.current!
-    dialog.showModal()
-    cancelRef.current!.focus() // so that a stray Enter does no harm
-    return () => dialog.close()
-  }, [])
-
   return (
-    <dialog
-      ref={dialogRef}
-      className="confirm"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault() // React removes the dialog; the browser shouldn't
-        onCancel()
-      }}
-    >
-      <h2 id={titleId}>{title}</h2>
+    // The focus is on Cancel, so that a stray Enter does no harm.
+    <Dialog title={title} focusRef={cancelRef} onCancel={onCancel}>
       <p>{text}</p>
       <button type="button" className="button danger" onClick={onConfirm}>
         {confirmLabel}
@@ -43,6 +23,6 @@ export function ConfirmDialog({ title, text, confirmLabel, cancelLabel, onConfir
       <button type="button" className="button secondary" onClick={onCancel} ref={cancelRef}>
         {cancelLabel}
       </button>
-    </dialog>
+    </Dialog>
   )
 }

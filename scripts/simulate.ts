@@ -29,6 +29,7 @@ let messagesChecked = 0
 class Phone {
   socket!: WebSocket
   room: RoomView | null = null
+  duck: number | null = null // chosen in the lobby
   photosReceived = new Set<string>()
   reactions: Extract<ServerMessage, { type: 'reactions' }>[] = []
   expectedScore = 0
@@ -51,7 +52,7 @@ class Phone {
       this.socket.onopen = resolve
       this.socket.onerror = () => reject(new Error(`${this.name} could not connect to ${server}`))
     })
-    this.send({ type: 'join', token: this.token, name: this.name, photo: this.name === 'Phone 2' ? TINY_PHOTO : null })
+    this.send({ type: 'join', token: this.token, name: this.name, photo: this.name === 'Phone 2' ? TINY_PHOTO : null, duck: this.duck })
     await waitUntil(() => this.room !== null, `${this.name} to join`)
   }
 
@@ -154,6 +155,37 @@ async function heckleEachOther([author, heckler, third, thinking]: Phone[]) {
   assert.equal(thinking.reactions.length, 0, 'someone who can still answer hears nothing')
 }
 
+/** In the lobby, over real connections. */
+async function changeLooks(phones: Phone[]) {
+  const [host, , c, d] = phones
+  const lookOf = (viewer: Phone, phone: Phone) => viewer.room!.players.find((player) => player.id === phone.you.id)!
+  const everyoneSees = (phone: Phone, isRight: (look: { duck: number; hasPhoto: boolean }) => boolean, what: string) =>
+    waitUntil(() => phones.every((viewer) => isRight(lookOf(viewer, phone))), what)
+
+  // Two pick the same duck at once: both get one, and not the same.
+  const taken = host.room!.players.map((player) => player.duck)
+  const wanted = taken.includes(50) ? 60 : 50
+  c.send({ type: 'look', duck: wanted })
+  d.send({ type: 'look', duck: wanted })
+  await everyoneSees(c, ({ duck }) => duck >= wanted && duck < wanted + PLAYERS, 'the first new duck')
+  await everyoneSees(d, ({ duck }) => duck >= wanted && duck < wanted + PLAYERS, 'the second new duck')
+  assert.equal(new Set(host.room!.players.map((player) => player.duck)).size, PLAYERS, 'every duck still is different')
+
+  // A photo, and back to the duck. A latecomer must not get the old photo.
+  for (const phone of phones) phone.photosReceived.clear()
+  c.send({ type: 'look', duck: c.you.duck, photo: TINY_PHOTO })
+  await everyoneSees(c, ({ hasPhoto }) => hasPhoto, 'the photo')
+  assert(phones.every((phone) => phone.photosReceived.has(c.you.id)), 'everyone got the photo')
+  c.send({ type: 'look', duck: c.you.duck, photo: null })
+  await everyoneSees(c, ({ hasPhoto }) => !hasPhoto, 'the duck again')
+  d.photosReceived.clear()
+  d.duck = d.you.duck
+  d.socket.close()
+  await d.connect(host.room!.code)
+  assert.equal(d.you.duck, d.duck, 'a returning phone keeps the duck it chose')
+  assert(!d.photosReceived.has(c.you.id), 'a removed photo is gone')
+}
+
 async function playGame(mode: 'typed' | 'choice', rounds: number) {
   const finalRound = rounds + 1
   const response = await fetch(`${server}/api/rooms`, { method: 'POST' })
@@ -166,10 +198,16 @@ async function playGame(mode: 'typed' | 'choice', rounds: number) {
   assert.equal(new Set(host.room!.players.map((player) => player.duck)).size, PLAYERS, 'every duck is different')
   await waitUntil(() => phones.every((phone) => phone.photosReceived.size === 1), 'the photo to reach everyone')
 
+  await changeLooks(phones)
+
   host.send({ type: 'settings', settings: { mode, rounds } })
   await waitUntil(() => phones[5].room!.settings.mode === mode && phones[5].room!.settings.rounds === rounds, 'the settings')
   await waitForOpenRoom(code)
   host.send({ type: 'start' })
+  // Just too late: refused without a word. An error would stop this test.
+  const looks = JSON.stringify(host.room!.players.map(({ duck, hasPhoto }) => [duck, hasPhoto]))
+  await waitUntil(() => host.room!.phase === 'question', 'the start')
+  phones[4].send({ type: 'look', duck: 99, photo: TINY_PHOTO })
 
   for (let round = 1; round <= rounds; round++) {
     await everyone(phones, 'question', round)
@@ -202,6 +240,7 @@ async function playGame(mode: 'typed' | 'choice', rounds: number) {
       }
     }
     await everyone(phones, 'reveal', round)
+    if (round === 1) assert.equal(JSON.stringify(host.room!.players.map(({ duck, hasPhoto }) => [duck, hasPhoto])), looks, 'nobody changes during a game')
     assert(host.room!.correctAnswer)
     checkScores(phones)
     host.send({ type: 'next' })

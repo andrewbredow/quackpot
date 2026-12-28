@@ -1,6 +1,8 @@
 // What this browser remembers between visits.
 
-type Key = 'token' | 'name' | 'photo' | 'room' | 'sound' | 'homeScreenTip'
+import { isDuck } from '../shared/ducks.ts'
+
+type Key = 'token' | 'name' | 'photo' | 'duck' | 'room' | 'sound' | 'homeScreenTip'
 
 export function load(key: Key): string | null {
   try {
@@ -17,6 +19,12 @@ export function save(key: Key, value: string | null): void {
   } catch {
     // The game still works, it just won't remember.
   }
+}
+
+/** The duck this player chose, or null if they never did. */
+export function loadDuck(): number | null {
+  const duck = Number(load('duck') ?? NaN)
+  return isDuck(duck) ? duck : null
 }
 
 let token: string | null = null

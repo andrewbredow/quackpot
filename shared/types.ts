@@ -55,7 +55,7 @@ export type Player = {
   id: string // public
   token: string // secret: proves a returning phone is this player
   name: string
-  duck: number // 0-19, see ducks.ts
+  duck: number // place in the list in ducks.ts
   hasPhoto: boolean
   connected: boolean
   disconnectedAt: number | null
@@ -217,10 +217,12 @@ export type Action =
   | { type: 'remove'; playerId: string }
   | { type: 'leave' }
 
-export type JoinMessage = { type: 'join'; token: string; name: string; photo: string | null }
+export type JoinMessage = { type: 'join'; token: string; name: string; photo: string | null; duck?: number | null }
+/** Changing your look in the lobby. Photos are big, so only sent when it's a new one; null removes it. */
+export type LookMessage = { type: 'look'; duck: number; photo?: string | null }
 /** Heckling an answer. Not an Action: it changes nothing in the room. */
 export type ReactMessage = { type: 'react'; answerId: string; reaction: Reaction | null }
-export type ClientMessage = JoinMessage | ReactMessage | Action
+export type ClientMessage = JoinMessage | LookMessage | ReactMessage | Action
 
 export type ServerMessage =
   | { type: 'room'; room: RoomView }

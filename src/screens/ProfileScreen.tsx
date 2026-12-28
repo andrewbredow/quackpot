@@ -1,8 +1,8 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { MAX_NAME_LENGTH } from '../../shared/config.ts'
 import { Duck } from '../components/Duck.tsx'
-import { shrinkPhoto } from '../photo.ts'
-import { load, save } from '../storage.ts'
+import { PhotoButton } from '../components/PhotoButton.tsx'
+import { load, loadDuck, save } from '../storage.ts'
 
 type Props = {
   code: string | null // null when starting a new room
@@ -14,20 +14,9 @@ type Props = {
 export function ProfileScreen({ code, onReady, onBack }: Props) {
   const [name, setName] = useState(load('name') ?? '')
   const [photo, setPhoto] = useState(load('photo'))
+  const duck = loadDuck()
   const [error, setError] = useState<string | null>(null)
   const [isBusy, setIsBusy] = useState(false)
-
-  async function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = '' // so choosing the same photo again works
-    if (!file) return
-    try {
-      setPhoto(await shrinkPhoto(file))
-      setError(null)
-    } catch {
-      setError('That photo could not be opened. Please try another one.')
-    }
-  }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -63,14 +52,18 @@ export function ProfileScreen({ code, onReady, onBack }: Props) {
 
         <div className="panel photo-picker">
           <span className="avatar" style={{ width: 96, height: 96 }}>
-            {photo ? <img src={photo} alt="Your photo" /> : <Duck index={0} />}
+            {photo ? <img src={photo} alt="Your photo" /> : <Duck index={duck ?? 0} />}
           </span>
           <div>
-            <p>{photo ? 'Looking good!' : 'You’ll get your own duck. Or show your face:'}</p>
-            <label className="button secondary small">
-              {photo ? 'Change photo' : 'Use a photo'}
-              <input type="file" accept="image/*" onChange={choosePhoto} className="visually-hidden" />
-            </label>
+            <p>{photo ? 'Looking good!' : duck === null ? 'You’ll get your own duck. Or show your face:' : 'You’ll be this duck again, if it’s free. Or show your face:'}</p>
+            <PhotoButton
+              label={photo ? 'Change photo' : 'Use a photo'}
+              onPhoto={(photo) => {
+                setPhoto(photo)
+                setError(null)
+              }}
+              onError={setError}
+            />
             {photo && (
               <button type="button" className="link-button" onClick={() => setPhoto(null)}>
                 Be a duck instead

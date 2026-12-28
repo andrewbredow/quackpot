@@ -17,6 +17,8 @@ It prints two addresses. Open the **Network** one (like `http://192.168.1.20:517
 
 One person taps **Start a game**. The others scan the QR code, open the link, or type the 4-letter room code. Open rooms, which is the default, also show up on everyone's home screen. A phone that locks or reloads comes back with its score.
 
+In the lobby, tap **Change your look** for another duck or a photo. There are 100 ducks, and nobody in a room has the same one.
+
 If the host leaves, another player becomes the host and the game carries on. A room leaves the list as soon as nobody is connected, or within two minutes if the server was cut off. Its data is deleted when the last player leaves, or half an hour after everyone lost their connection.
 
 For a screen without the browser's address bar, add the game to the home screen; the home page shows how. On Android that button only appears once the game is online, because Chrome wants https, but the lobby always has **Full screen**.

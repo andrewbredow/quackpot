@@ -4,7 +4,7 @@
 
 import { giveAwards } from './awards.ts'
 import * as config from './config.ts'
-import { DUCKS } from './ducks.ts'
+import { DUCKS, isDuck, nextFreeDuck, type DuckLook } from './ducks.ts'
 import { heckleLobby, heckleResults, heckleSkip, noHeckles, pickCalculatingLine, startRemarks, updateRemark } from './heckles.ts'
 import { humor } from './humor.ts'
 import { countTypos } from './matching.ts'
@@ -74,10 +74,11 @@ function isPlaying(room: Room): boolean {
   return room.phase !== 'lobby' && room.phase !== 'awards'
 }
 
-export function join(room: Room, token: string, name: string, hasPhoto: boolean, tools: Tools): Player {
+/** `wantedDuck` is the one they had last time, if they ever chose one. */
+export function join(room: Room, token: string, name: string, hasPhoto: boolean, tools: Tools, wantedDuck: unknown = null): Player {
   const returning = room.players.find((player) => player.token === token)
   if (returning) {
-    returning.hasPhoto = hasPhoto
+    changeLook(room, returning.id, isDuck(wantedDuck) ? wantedDuck : returning.duck, hasPhoto)
     setConnected(room, returning.id, true, tools)
     giveHostBack(room, returning)
     return returning
@@ -88,12 +89,12 @@ export function join(room: Room, token: string, name: string, hasPhoto: boolean,
   }
 
   const takenDucks = room.players.map((player) => player.duck)
-  const freeDucks = DUCKS.map((_, index) => index).filter((index) => !takenDucks.includes(index))
+  const canHaveIt = isDuck(wantedDuck) && !takenDucks.includes(wantedDuck)
   const player: Player = {
     id: Math.floor(tools.random() * 36 ** 8).toString(36).padStart(8, '0'),
     token,
     name: uniqueName(room, name),
-    duck: pickRandom(freeDucks, tools.random),
+    duck: canHaveIt ? wantedDuck : assignDuck(takenDucks, tools.random),
     hasPhoto,
     connected: true,
     disconnectedAt: null,
@@ -104,6 +105,30 @@ export function join(room: Room, token: string, name: string, hasPhoto: boolean,
   else giveHostBack(room, player)
   if (room.phase === 'lobby') heckleLobby(room.heckles, tools.random)
   return player
+}
+
+/**
+ * Only in the lobby: during a game everyone keeps the look the others know them
+ * by. If someone was faster with the same duck, you get the next free one.
+ */
+export function changeLook(room: Room, playerId: string, duck: unknown, hasPhoto: boolean): boolean {
+  const player = findPlayer(room, playerId)
+  if (!player || room.phase !== 'lobby' || !isDuck(duck)) return false
+  const taken = room.players.filter((other) => other !== player).map((other) => other.duck)
+  player.duck = taken.includes(duck) ? nextFreeDuck(duck, taken) : duck
+  player.hasPhoto = hasPhoto
+  return true
+}
+
+/** A random free duck, in one of the colors that the room has least of. */
+export function assignDuck(taken: number[], random: () => number): number {
+  const timesTaken = (look: keyof DuckLook, duck: number) => taken.filter((other) => DUCKS[other][look] === DUCKS[duck][look]).length
+  const leastTaken = (ducks: number[], look: keyof DuckLook) => {
+    const least = Math.min(...ducks.map((duck) => timesTaken(look, duck)))
+    return ducks.filter((duck) => timesTaken(look, duck) === least)
+  }
+  const free = DUCKS.map((_, index) => index).filter((index) => !taken.includes(index))
+  return pickRandom(leastTaken(leastTaken(free, 'body'), 'accessory'), random)
 }
 
 function uniqueName(room: Room, wanted: string): string {

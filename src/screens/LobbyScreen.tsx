@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { Heckle } from '../components/Heckle.tsx'
 import { HomeScreenTip } from '../components/HomeScreenTip.tsx'
 import { InviteCard } from '../components/InviteCard.tsx'
+import { LookDialog } from '../components/LookDialog.tsx'
 import { PlayerGrid } from '../components/PlayerGrid.tsx'
 import { QrCode } from '../components/QrCode.tsx'
 import { ScreenInfo } from '../components/ScreenInfo.tsx'
@@ -19,9 +20,10 @@ function joinLink(code: string): string {
   return `${location.protocol}//${host}/join/${code}`
 }
 
-export function LobbyScreen({ room, isHost, send, info }: GameScreenProps & { info: AppInfo }) {
+export function LobbyScreen({ room, you, isHost, send, changeLook, info }: GameScreenProps & { info: AppInfo }) {
   const link = joinLink(room.code)
   const [removing, setRemoving] = useState<PlayerView | null>(null)
+  const [isChangingLook, setIsChangingLook] = useState(false)
   const host = room.players.find((player) => player.id === room.hostId)
 
   return (
@@ -42,7 +44,10 @@ export function LobbyScreen({ room, isHost, send, info }: GameScreenProps & { in
           <h2>
             {room.players.length} of {MAX_PLAYERS} ducks in the pond
           </h2>
-          <PlayerGrid players={room.players} hostId={room.hostId}>
+          <button type="button" className="button secondary small change-look" onClick={() => setIsChangingLook(true)}>
+            Change your look
+          </button>
+          <PlayerGrid players={room.players} hostId={room.hostId} youId={room.youId} onTapYou={() => setIsChangingLook(true)}>
             {(player) =>
               isHost &&
               player.id !== room.youId && (
@@ -85,6 +90,8 @@ export function LobbyScreen({ room, isHost, send, info }: GameScreenProps & { in
           <p className="bottom-note">Waiting for {host?.name ?? 'the host'} to start</p>
         )}
       </div>
+
+      {isChangingLook && <LookDialog room={room} you={you} onChange={changeLook} onClose={() => setIsChangingLook(false)} />}
 
       {removing && (
         <ConfirmDialog

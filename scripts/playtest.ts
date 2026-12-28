@@ -296,6 +296,46 @@ async function playFinal(all: Player[], host: Player, bets = ['20', '10', '0']) 
   await look('awards', all)
 }
 
+/** Everyone picks how they look while waiting for the start. */
+async function changeLooks([ann, bob, cat, dot]: Player[]) {
+  const own = (player: Player) => player.page.locator('.your-duck .avatar').innerHTML()
+  const asSeenBy = (viewer: Player, name: string) =>
+    viewer.page.locator('.player-grid li').filter({ has: viewer.page.getByText(name, { exact: true }) }).locator('.avatar').innerHTML()
+  const preview = (player: Player) => player.page.locator('.look-preview .avatar').innerHTML()
+
+  // Bob steps through a few ducks, starting with a tap on his own.
+  const before = await own(bob)
+  await bob.page.locator('.your-duck').click()
+  await look('look', [bob])
+  for (let i = 0; i < 3; i++) await bob.button('Next duck').click()
+  const chosen = await preview(bob)
+  assert.notEqual(chosen, before)
+  await bob.button('Done').click()
+  await ann.page.waitForFunction((html) => [...document.querySelectorAll('.player-grid .avatar')].some((avatar) => avatar.innerHTML === html), chosen)
+  assert.equal(await own(bob), chosen)
+
+  // The host takes a photo, which everyone sees without closing the window.
+  await ann.button('Change your look').click()
+  await ann.page.locator('dialog input[type=file]').setInputFiles({ name: 'me.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(PORTRAIT) })
+  await cat.page.locator('.player-grid img').nth(1).waitFor()
+  await look('look-photo', [ann])
+  await ann.button('Back to a duck').click()
+  await ann.page.keyboard.press('Escape')
+  await cat.page.locator('.player-grid img').nth(1).waitFor({ state: 'detached' })
+  assert((await asSeenBy(cat, 'Ann')).includes('<svg'), 'Ann is a duck again')
+
+  // Dot had a photo from the start, and stops to be a duck without closing.
+  await dot.button('Change your look').click()
+  await dot.button('Back to a duck').click()
+  await look('look-duck', [dot])
+  await cat.page.locator('.player-grid img').waitFor({ state: 'detached' })
+  await dot.button('Done').click()
+  // The choice is still there after a reload.
+  await bob.page.reload()
+  await bob.page.locator('.your-duck').waitFor()
+  assert.equal(await own(bob), chosen)
+}
+
 async function typedGame(all: Player[]) {
   const [ann, bob, cat, dot] = all
   await ann.page.goto(server)
@@ -341,6 +381,7 @@ async function typedGame(all: Player[]) {
   await Promise.all(all.map((player) => player.see(`${all.length} of 20 ducks in the pond`)))
   await ann.page.locator('.player-grid img').waitFor() // Dot's photo has arrived
   await look('lobby', all)
+  await changeLooks(all)
 
   await ann.button('Start the game').click()
   await Promise.all(all.map((player) => player.see('Question 1 of 10')))

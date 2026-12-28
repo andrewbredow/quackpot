@@ -2,7 +2,7 @@ import { DUCKS, type Accessory } from '../../shared/ducks.ts'
 
 const OUTLINE = { stroke: '#0c2f38', strokeWidth: 2.5, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
 
-/** One of the 20 ducks, drawn on a 100 x 100 grid. */
+/** One of the 100 ducks, drawn on a 100 x 100 grid. */
 export function Duck({ index }: { index: number }) {
   const { body, shade, accessory } = DUCKS[index % DUCKS.length]
   return (

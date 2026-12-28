@@ -1,5 +1,4 @@
-// The 20 ducks. Ten colors and ten accessories, combined so that two ducks of
-// the same color never share an accessory.
+// The 100 ducks: ten colors with ten accessories each.
 
 export type Accessory =
   | 'topHat' | 'partyHat' | 'beanie' | 'cowboyHat' | 'flower'
@@ -24,9 +23,23 @@ const ACCESSORIES: Accessory[] = [
   'cowboyHat', 'beanie', 'chefHat', 'bow', 'bowTie',
 ]
 
-export const DUCKS: DuckLook[] = Array.from({ length: 20 }, (_, index) => {
-  const [name, body, shade] = COLORS[index % 10]
-  // The second set of ten is shifted by five, so the pairs all differ.
-  const accessory = ACCESSORIES[(index + (index < 10 ? 0 : 5)) % 10]
-  return { name, body, shade, accessory }
-})
+// Each set of ten has every color and every accessory once. Every next set
+// shifts the accessories, so that all pairs differ. A step through the list
+// changes both, and rooms remember ducks by their place in it.
+const SHIFTS = [0, 5, 2, 7, 1, 6, 3, 8, 4, 9]
+
+export const DUCKS: DuckLook[] = SHIFTS.flatMap((shift) =>
+  COLORS.map(([name, body, shade], index) => ({ name, body, shade, accessory: ACCESSORIES[(index + shift) % ACCESSORIES.length] })),
+)
+
+export function isDuck(value: unknown): value is number {
+  return Number.isInteger(value) && DUCKS[value as number] !== undefined
+}
+
+/** The next duck in the list that nobody has. There are more ducks than players. */
+export function nextFreeDuck(duck: number, taken: number[]): number {
+  let next = duck
+  do next = (next + 1) % DUCKS.length
+  while (taken.includes(next))
+  return next
+}

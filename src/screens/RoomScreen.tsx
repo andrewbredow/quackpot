@@ -26,12 +26,13 @@ export type GameScreenProps = {
   send: (action: Action) => void
   reactions: Reactions
   react: RoomConnection['react']
+  changeLook: RoomConnection['changeLook']
 }
 
 type Props = { code: string; info: AppInfo; onExit: (message?: string) => void }
 
 export function RoomScreen({ code, info, onExit }: Props) {
-  const { room, endsAt, photos, isConnected, goodbye, error, reactions, send, react } = useRoom(code)
+  const { room, endsAt, photos, isConnected, goodbye, error, reactions, send, react, changeLook } = useRoom(code)
   const [isLeaving, setIsLeaving] = useState(false)
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export function RoomScreen({ code, info, onExit }: Props) {
   const you = room?.players.find((player) => player.id === room.youId)
   if (!room || !you) return <MessageScreen text="Paddling over…" button="Back" onButton={() => onExit()} />
 
-  const props: GameScreenProps = { room, you, isHost: room.hostId === you.id, endsAt, send, reactions, react }
+  const props: GameScreenProps = { room, you, isHost: room.hostId === you.id, endsAt, send, reactions, react, changeLook }
 
   return (
     <PhotosContext value={photos}>

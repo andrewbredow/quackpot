@@ -13,7 +13,7 @@ import { groupAnswers, maySeeAnswers } from '../shared/answers.ts'
 import * as game from '../shared/game.ts'
 import { countReactions, isReaction, tap, type Reaction, type Taps } from '../shared/reactions.ts'
 import { CLOSE } from '../shared/types.ts'
-import type { Action, ClientMessage, JoinMessage, OpenRoom, ReactMessage, Room, ServerMessage } from '../shared/types.ts'
+import type { Action, ClientMessage, JoinMessage, LookMessage, OpenRoom, ReactMessage, Room, ServerMessage } from '../shared/types.ts'
 import { viewFor } from '../shared/view.ts'
 import { questions } from './questions.ts'
 
@@ -66,6 +66,9 @@ export class RoomObject extends DurableObject<Env> {
 
     try {
       if (message.type === 'join') await this.join(socket, message)
+      else if (message.type === 'look') {
+        if (!(await this.changeLook(socket, message))) return // too late, or not a duck
+      }
       else await this.act(socket, message)
     } catch (error) {
       if (!(error instanceof game.GameError)) throw error
@@ -110,20 +113,39 @@ export class RoomObject extends DurableObject<Env> {
   private async join(socket: WebSocket, message: JoinMessage): Promise<void> {
     if (typeof message.token !== 'string' || message.token.length < 16 || playerOn(socket)) return
     const photo = isPhoto(message.photo) ? message.photo : null
-    const player = game.join(this.room!, message.token, String(message.name), photo !== null, tools)
+    const player = game.join(this.room!, message.token, String(message.name), photo !== null, tools, message.duck)
     socket.serializeAttachment({ playerId: player.id, joinedAt: Date.now() } satisfies Attachment)
 
     // Photos are big, so each is stored and sent once, apart from the room.
-    if (photo) {
-      await this.ctx.storage.put(`photo:${player.id}`, photo)
-      this.sendToAll({ type: 'photo', playerId: player.id, photo })
-    }
     const photos = await this.ctx.storage.list<string>({ prefix: 'photo:' })
+    const oldPhoto = photos.get(`photo:${player.id}`) ?? null
     for (const [key, value] of photos) {
       const playerId = key.slice('photo:'.length)
-      const isInRoom = game.findPlayer(this.room!, playerId)
-      if (isInRoom && playerId !== player.id) send(socket, { type: 'photo', playerId, photo: value })
+      if (game.findPlayer(this.room!, playerId)?.hasPhoto) send(socket, { type: 'photo', playerId, photo: value })
     }
+    // A phone that comes back during a game keeps the look it had.
+    const isAllowed = oldPhoto === null || this.room!.phase === 'lobby'
+    if (player.hasPhoto && photo && photo !== oldPhoto && isAllowed) await this.setPhoto(player.id, photo)
+    if (!player.hasPhoto && oldPhoto) await this.setPhoto(player.id, null)
+  }
+
+  private async changeLook(socket: WebSocket, { duck, photo }: LookMessage): Promise<boolean> {
+    const player = game.findPlayer(this.room!, playerOn(socket) ?? '')
+    if (!player) return false
+    if (photo && !isPhoto(photo)) return false
+    const hasPhoto = photo === undefined ? player.hasPhoto : photo !== null
+    if (!game.changeLook(this.room!, player.id, duck, hasPhoto)) return false
+    if (photo !== undefined) await this.setPhoto(player.id, photo)
+    return true
+  }
+
+  private async setPhoto(playerId: string, photo: string | null): Promise<void> {
+    if (photo === null) {
+      await this.ctx.storage.delete(`photo:${playerId}`)
+      return
+    }
+    await this.ctx.storage.put(`photo:${playerId}`, photo)
+    this.sendToAll({ type: 'photo', playerId, photo })
   }
 
   private async act(socket: WebSocket, action: Action): Promise<void> {

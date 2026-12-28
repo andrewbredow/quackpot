@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import * as config from './config.ts'
-import { DUCKS } from './ducks.ts'
-import { checkClock, createRoom, currentScore, handleAction, join, setConnected, upgradeRoom, wagersLeft, type Tools } from './game.ts'
+import { DUCKS, nextFreeDuck } from './ducks.ts'
+import { changeLook, checkClock, createRoom, currentScore, handleAction, join, setConnected, upgradeRoom, wagersLeft, type Tools } from './game.ts'
 import type { Action, Difficulty, Player, Question, Room } from './types.ts'
 import { viewFor } from './view.ts'
 
@@ -71,7 +71,12 @@ describe('joining', () => {
   test('20 players fit, each with their own duck, and the 21st does not', () => {
     for (let i = 4; i <= 20; i++) join(room, `token-${i}`, `P${i}`, false, tools)
     expect(new Set(room.players.map((player) => player.duck)).size).toBe(20)
-    expect(new Set(DUCKS.map((duck) => duck.body + duck.accessory)).size).toBe(20)
+    // Every color and every accessory twice, so that they are easy to tell apart.
+    for (const look of ['body', 'accessory'] as const) {
+      const worn = room.players.map((player) => DUCKS[player.duck][look])
+      expect(new Set(worn).size).toBe(10)
+      for (const one of worn) expect(worn.filter((other) => other === one)).toHaveLength(2)
+    }
     expect(() => join(room, 'token-21', 'Late', false, tools)).toThrow('full')
   })
 
@@ -751,5 +756,85 @@ describe('voting on the difficulty', () => {
     playToVote()
     timeOut()
     expect(room.final!.wasTie).toBe(false)
+  })
+})
+
+describe('changing your look in the lobby', () => {
+  const others = (player: Player) => room.players.filter((other) => other !== player).map((other) => other.duck)
+  const allDiffer = () => expect(new Set(room.players.map((player) => player.duck)).size).toBe(room.players.length)
+
+  test('there are 100 different ducks, and the first 20 are what rooms already saved', () => {
+    expect(DUCKS).toHaveLength(100)
+    expect(new Set(DUCKS.map((duck) => duck.body + duck.accessory)).size).toBe(100)
+    expect([DUCKS[0], DUCKS[9], DUCKS[13]].map(({ name, accessory }) => `${name} ${accessory}`)).toEqual(['Yellow topHat', 'Gray bowTie', 'White bow'])
+  })
+
+  test('any free duck, and only your own look changes', () => {
+    const before = others(ann)
+    const wanted = nextFreeDuck(ann.duck, before)
+    expect(changeLook(room, ann.id, wanted, false)).toBe(true)
+    expect(ann.duck).toBe(wanted)
+    expect(others(ann)).toEqual(before)
+  })
+
+  test('two people picking the same duck: the second gets the next free one', () => {
+    ann.duck = 41
+    changeLook(room, bob.id, 40, false)
+    changeLook(room, cat.id, 40, false)
+    expect([bob.duck, cat.duck]).toEqual([40, 42])
+  })
+
+  test('works in a full room, all the way around the list', () => {
+    for (let i = 4; i <= 20; i++) join(room, `token-${i}`, `P${i}`, false, tools)
+    const seen = new Set<number>()
+    for (let step = 0; step < 81; step++) {
+      changeLook(room, ann.id, nextFreeDuck(ann.duck, others(ann)), false)
+      seen.add(ann.duck)
+      allDiffer()
+    }
+    expect(seen.size).toBe(81) // all but the other nineteen
+    changeLook(room, ann.id, bob.duck, false)
+    allDiffer()
+  })
+
+  test('from duck to photo and back', () => {
+    const { duck } = ann
+    changeLook(room, ann.id, duck, true)
+    expect(viewFor(room, bob.id, time).players[0]).toMatchObject({ hasPhoto: true, duck })
+    changeLook(room, ann.id, duck, false)
+    expect(viewFor(room, bob.id, time).players[0]).toMatchObject({ hasPhoto: false, duck })
+  })
+
+  test('not during a game, but again in the lobby after it', () => {
+    act(ann, { type: 'start' })
+    const { duck } = bob
+    expect(changeLook(room, bob.id, nextFreeDuck(duck, others(bob)), true)).toBe(false)
+    join(room, 'token-bob', 'Bob', true, tools, nextFreeDuck(duck, others(bob))) // nor by reconnecting
+    expect(bob).toMatchObject({ duck, hasPhoto: false })
+    room.phase = 'lobby'
+    expect(changeLook(room, bob.id, 77, true)).toBe(true)
+  })
+
+  test('nonsense is refused', () => {
+    const before = JSON.stringify(room)
+    for (const duck of [-1, 100, 1.5, '3', null, undefined, NaN]) expect(changeLook(room, ann.id, duck, true)).toBe(false)
+    expect(changeLook(room, 'nobody', 5, false)).toBe(false)
+    expect(JSON.stringify(room)).toBe(before)
+  })
+
+  test('the duck from last time comes along to the next room, if it is free', () => {
+    const next = createRoom('POND', tools)
+    expect(join(next, 'token-ann', 'Ann', false, tools, 63).duck).toBe(63)
+    expect(join(next, 'token-bob', 'Bob', false, tools, 63).duck).not.toBe(63)
+    expect(join(next, 'token-cat', 'Cat', false, tools, 'junk').duck).toBeLessThan(100)
+  })
+
+  test('a choice made while the connection was gone still counts', () => {
+    setConnected(room, bob.id, false, tools)
+    join(room, 'token-bob', 'Bob', false, tools, 55)
+    expect(bob).toMatchObject({ duck: 55, connected: true })
+    const { duck } = cat
+    join(room, 'token-cat', 'Cat', false, tools) // never chose one
+    expect(cat.duck).toBe(duck)
   })
 })

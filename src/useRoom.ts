@@ -8,7 +8,7 @@ import { CLOSE } from '../shared/types.ts'
 import type { Reaction, ReactionCounts } from '../shared/reactions.ts'
 import type { Action, ClientMessage, JoinMessage, RoomView, ServerMessage } from '../shared/types.ts'
 import { playReaction } from './sound.ts'
-import { getToken, load } from './storage.ts'
+import { getToken, load, loadDuck, save } from './storage.ts'
 
 const PONG_TIMEOUT_MS = 4000
 const SMALL_SHIFT_MS = 250
@@ -19,6 +19,8 @@ const GOODBYES: Record<number, string> = {
   [CLOSE.removed]: 'The host removed you from the room.',
   [CLOSE.left]: '',
 }
+
+export type Look = { duck: number; photo: string | null }
 
 /** Heckles on the answers to the current question. */
 export type Reactions = { counts: ReactionCounts; yours: Record<string, Reaction> }
@@ -36,6 +38,7 @@ export type RoomConnection = {
   reactions: Reactions
   send: (action: Action) => void
   react: (answerId: string, reaction: Reaction | null) => void
+  changeLook: (look: Look, isNewPhoto: boolean) => void
 }
 
 export function useRoom(code: string): RoomConnection {
@@ -64,7 +67,7 @@ export function useRoom(code: string): RoomConnection {
       socketRef.current = mySocket
 
       mySocket.onopen = () => {
-        const join: JoinMessage = { type: 'join', token: getToken(), name: load('name') ?? '', photo: load('photo') }
+        const join: JoinMessage = { type: 'join', token: getToken(), name: load('name') ?? '', photo: load('photo'), duck: loadDuck() }
         mySocket.send(JSON.stringify(join))
       }
       mySocket.onmessage = (event) => {
@@ -154,5 +157,15 @@ export function useRoom(code: string): RoomConnection {
   }
   const react = (answerId: string, reaction: Reaction | null) => sendMessage({ type: 'react', answerId, reaction })
 
-  return { room, endsAt, photos, isConnected, goodbye, error, reactions, send: sendMessage, react }
+  /**
+   * Remembered first. Choosing a photo can put the page to sleep, and then the
+   * new look goes along when the phone reconnects.
+   */
+  function changeLook({ duck, photo }: Look, isNewPhoto: boolean) {
+    save('duck', String(duck))
+    save('photo', photo)
+    sendMessage({ type: 'look', duck, ...(isNewPhoto && { photo }) })
+  }
+
+  return { room, endsAt, photos, isConnected, goodbye, error, reactions, send: sendMessage, react, changeLook }
 }
