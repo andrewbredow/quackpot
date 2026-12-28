@@ -1012,7 +1012,12 @@ button.mark {
   border-top: 2px solid var(--ink);
 }
 .your-award {
+  border: 3px solid var(--yellow);
   text-align: center;
+}
+.your-award h2 {
+  margin-bottom: 4px;
+  font-size: 20px;
 }
 .standings li {
   display: flex;

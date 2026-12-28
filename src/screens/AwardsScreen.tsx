@@ -11,22 +11,16 @@ export function AwardsScreen({ room, isHost, send, categories }: GameScreenProps
   const host = room.players.find((player) => player.id === room.hostId)
   // The host won: an extra on the winner's card, not a card of its own.
   const insideJob = awards.find((award) => award.id === 'insideJob')
-  const isAlreadyShown = awards.some((award) => award.playerIds.includes(room.youId))
+  // Your own award comes first, so nobody has to scroll for it. The winner's is
+  // the first card anyway.
+  const isTopDuck = yourAward?.id === 'topDuck'
 
   return (
     <>
       <div className="content">
-        <section className="awards">
-          {awards
-            .filter((award) => award.id !== 'insideJob')
-            .map((award) => (
-              <AwardCard key={award.id} award={award} extra={award.id === 'topDuck' ? insideJob : undefined} players={room.players} />
-            ))}
-        </section>
-
-        {yourAward && !isAlreadyShown && (
+        {yourAward && !isTopDuck && (
           <section className="panel your-award">
-            <h2>Just for you</h2>
+            <h2>Your award</h2>
             <p className="award-title">
               <Emoji>{yourAward.emoji}</Emoji> {yourAward.title}
             </p>
@@ -34,6 +28,14 @@ export function AwardsScreen({ room, isHost, send, categories }: GameScreenProps
             <p>{yourAward.detail}</p>
           </section>
         )}
+
+        <section className="awards">
+          {awards
+            .filter((award) => award.id !== 'insideJob')
+            .map((award) => (
+              <AwardCard key={award.id} award={award} extra={award.id === 'topDuck' ? insideJob : undefined} players={room.players} />
+            ))}
+        </section>
 
         <section>
           <h2>Final scores</h2>

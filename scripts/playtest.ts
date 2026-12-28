@@ -129,6 +129,11 @@ function findLayoutProblems(): string[] {
     found.push(`${content.scrollHeight - content.clientHeight}px does not fit`)
   }
 
+  const ownAward = document.querySelector('.your-award')
+  if (ownAward && content && content.scrollTop === 0 && ownAward.getBoundingClientRect().bottom > content.getBoundingClientRect().bottom) {
+    found.push('your own award needs scrolling')
+  }
+
   const mainButton = document.querySelector('.bottom .button, .home > .button')
   if (mainButton) {
     const box = mainButton.getBoundingClientRect()

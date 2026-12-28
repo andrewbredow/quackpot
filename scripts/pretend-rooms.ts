@@ -82,7 +82,9 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
   finishPhase(room, tools) // calculating
   finishPhase(room, tools)
   handleAction(room, room.hostId!, { type: 'next' }, tools)
-  screens.push({ name: 'awards', view: view(), canScroll: true })
+  const longest = (field: 'name' | 'tagline') => [...humor.awards].sort((a, b) => b[field].length - a[field].length)[0][field]
+  const yourAward = { id: 'oddDuck', emoji: '🛸', title: longest('name'), tagline: longest('tagline'), detail: 'Knew their Japanese Anime & Manga and Cartoon & Animations when few others did', playerIds: [] } as const
+  screens.push({ name: 'awards', view: { ...view(), yourAward: { ...yourAward, playerIds: [] } }, canScroll: true })
   room.phase = 'lobby'
   room.gamesStarted = 0
   screens.push({ name: 'lobby', view: { ...view(), heckle: longestLine('waitingInLobby') }, canScroll: true })
