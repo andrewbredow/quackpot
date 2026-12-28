@@ -10,10 +10,11 @@
 // look at. The phones are as tall as what you see with the browser's bars.
 
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import type { Browser, Page } from 'playwright'
 import type { Ratings } from '../shared/ratings.ts'
 import { DIFFICULTIES, type Question, type RoomView, type ServerMessage } from '../shared/types.ts'
+import { askedQuestions, original } from './data.ts'
 import { fullestScreens, showQuestion } from './pretend-rooms.ts'
 import { getTestServer } from './test-server.ts'
 
@@ -29,15 +30,14 @@ if (existsSync(`${root}.browser-libs/fonts.conf`)) process.env.FONTCONFIG_FILE =
 // Imported here because it reads the settings above while loading.
 const { chromium, webkit } = await import('playwright')
 
-const questions: Question[] = JSON.parse(readFileSync(`${root}data/questions.json`, 'utf8'))
-
 // Made-up difficulty ratings: every third question is easy, and so on.
 const testRatings: Ratings = Object.fromEntries(
-  questions.map((question, index) => {
+  original.map((question, index) => {
     const typed = DIFFICULTIES[index % 3]
     return [question.text, { typed, choice: question.kind === 'truefalse' ? typed : DIFFICULTIES[(index + 1) % 3] }]
   }),
 )
+const questions = askedQuestions(testRatings)
 // Not in .cloudflare, because the server refuses to read files from there.
 const ratingsFile = `${root}node_modules/.test-ratings/ratings.json`
 mkdirSync(`${root}node_modules/.test-ratings`, { recursive: true })
@@ -446,7 +446,7 @@ async function typedGame(all: Player[]) {
   for (let round = 1; round <= 10; round++) {
     await Promise.all(all.map((player) => player.see(`Question ${round} of 10`)))
     const difficulty = (await ann.page.locator('.category span').innerText()).toLowerCase()
-    assert.equal(difficulty, testRatings[(await readQuestion(ann)).text].typed, 'the phone shows our own rating')
+    assert.equal(difficulty, (await readQuestion(ann)).everyday!.typed, 'the phone shows our own rating')
     shown.push(difficulty)
     if (round === 6) {
       await cat.page.reload()

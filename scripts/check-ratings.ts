@@ -1,24 +1,11 @@
 // Checks the difficulty ratings and your corrections:  npm run ratings
 
-import { readFileSync } from 'node:fs'
 import { findRatingMistakes } from '../shared/checkRatings.ts'
-import { addRatings, hasRatings, type Corrections, type Ratings } from '../shared/ratings.ts'
-import { DIFFICULTIES, type Question } from '../shared/types.ts'
+import { addRatings, hasRatings } from '../shared/ratings.ts'
+import { DIFFICULTIES } from '../shared/types.ts'
+import { corrections, original as questions, ratings } from './data.ts'
 
 const MOST_TO_SHOW = 30
-
-function read<Content>(name: string): Content {
-  try {
-    return JSON.parse(readFileSync(new URL(`../data/${name}`, import.meta.url), 'utf8'))
-  } catch (error) {
-    console.error(`data/${name} can't be read. Is a comma or quote missing?\n${(error as Error).message}`)
-    process.exit(1)
-  }
-}
-
-const questions = read<Question[]>('questions.json')
-const ratings = read<Ratings>('difficulty-ratings.json')
-const corrections = read<Corrections>('difficulty-corrections.json')
 
 const mistakes = findRatingMistakes(questions, ratings, corrections)
 if (mistakes.length > 0) {

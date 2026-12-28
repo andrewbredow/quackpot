@@ -40,8 +40,9 @@ function checkNeedsChoices(question: Question): boolean {
   )
 }
 
-/** Does the question suit the answer type the host picked? */
+/** Can we ask it at all, and does it suit the answer type the host picked? */
 function suitsMode(question: Question, settings: Settings): boolean {
+  if (question.isOmitted) return false
   if (question.kind === 'truefalse') return settings.trueFalse
   return settings.mode === 'choice' || !needsChoices(question)
 }
@@ -63,7 +64,7 @@ export function countQuestions(questions: Question[], settings: Settings): numbe
 
 export function listCategories(questions: Question[]): CategoryInfo[] {
   const counts = new Map<string, number>()
-  for (const { category } of questions) counts.set(category, (counts.get(category) ?? 0) + 1)
+  for (const { category, isOmitted } of questions) if (!isOmitted) counts.set(category, (counts.get(category) ?? 0) + 1)
   return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name))
 }
 

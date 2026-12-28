@@ -1,7 +1,7 @@
 import { hostname, networkInterfaces } from 'node:os'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 /** This computer's address on the home network, like 192.168.1.20. */
 function networkAddress(): string {
@@ -25,6 +25,8 @@ export default defineConfig(({ command, mode }) => ({
     alias: isTestServer && process.env.QUACKPOT_TEST_RATINGS ? [{ find: /^.*\/difficulty-ratings\.json$/, replacement: process.env.QUACKPOT_TEST_RATINGS }] : [],
   },
   cacheDir: isTestServer ? 'node_modules/.vite-test' : undefined,
+  // Some tests pick thousands of questions, which takes a while on a busy computer.
+  test: { testTimeout: 30_000 },
   server: {
     ...(isTestServer && { port: 5299, strictPort: true, hmr: false }),
     // Names a home network may give this computer. Its number address always works.

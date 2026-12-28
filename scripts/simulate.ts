@@ -10,10 +10,10 @@
 // heckles don't say who sent them, and that rooms disappear once nobody is in them.
 
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { finalWagersFor, PING_MS } from '../shared/config.ts'
 import { CLOSE } from '../shared/types.ts'
-import type { ClientMessage, Difficulty, Question, RoomView, ServerMessage } from '../shared/types.ts'
+import type { ClientMessage, Difficulty, RoomView, ServerMessage } from '../shared/types.ts'
+import { askedQuestions } from './data.ts'
 import { getTestServer } from './test-server.ts'
 
 const testServer = await getTestServer(process.argv[2])
@@ -21,7 +21,7 @@ const server = testServer.address
 const PLAYERS = 12
 const TINY_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
-const questions: Question[] = JSON.parse(readFileSync(new URL('../data/questions.json', import.meta.url), 'utf8'))
+const questions = askedQuestions()
 const findQuestion = (text: string) => questions.filter((question) => question.text === text)
 
 let messagesChecked = 0

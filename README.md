@@ -82,6 +82,23 @@ To correct one, add it to `data/difficulty-corrections.json` with the question's
 
 Then run `npm run ratings`, which names any mistake. A mixed game with our ratings asks 5 easy, 4 medium and 1 hard question out of ten. Some categories have only a few easy questions, so with our ratings every question has the same chance, instead of every category. See `shared/ratings.ts`.
 
+### Correcting or leaving out a question
+
+`data/questions.json` stays a plain copy of the source, so you can import it again at any time. Our own changes are in `data/question-fixes.json`, by the question's exact original text:
+
+```json
+{
+  "A question that is wrong?": {
+    "change": { "answer": "New answer", "wrong": ["One", "Two", "Three"] },
+    "why": "The record was broken in 2021",
+    "source": "https://example.com"
+  },
+  "A question nobody should get?": { "omit": true, "why": "The answer changes every year" }
+}
+```
+
+`change` holds only what differs. Add a `rating` if the question became easier or harder. Then run `npm run fixes`, which names any mistake, and any entry that no longer matches a question. The game skips entries with a mistake.
+
 ### Changing the jokes
 
 Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json), one per line. Change them, then run `npm run humor`: it checks the file and names any entry with a mistake. The rules for who gets what are in `shared/awards.ts` and `shared/heckles.ts`.
@@ -97,6 +114,7 @@ Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json
 | `npm run simulate` | Plays full games with 12 pretend phones, and crashes the server once |
 | `npm run playtest` | Plays full games on the real screens in five browsers and saves pictures; needs `npm run playtest:setup` once |
 | `npm run ratings` | Checks the difficulty ratings and your corrections |
+| `npm run fixes` | Checks the corrected and left out questions |
 | `npm run humor` | Checks `data/humor.json` after you change the jokes |
 | `npm run questions -- opentdb.json` | Rebuilds `data/questions.json` from an export |
 
@@ -116,6 +134,6 @@ Everyone has to type the code once per browser before they can see, join or star
 
 ## Questions
 
-The questions come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened, and answers that are people marked with `person` (see `scripts/find-people.ts`). It is shared under the same license. The difficulty ratings in `data/difficulty-ratings.json` were added by us and are also shared under CC BY-SA 4.0.
+The questions come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened, and answers that are people marked with `person` (see `scripts/find-people.ts`). We corrected or left out some questions, listed with the reasons in `data/question-fixes.json`. It is all shared under the same license. The difficulty ratings in `data/difficulty-ratings.json` were added by us and are also shared under CC BY-SA 4.0.
 
 The game reads that copy and never contacts Open Trivia DB. Typed games leave out questions that only make sense with the choices in view, like "Which of these...".
