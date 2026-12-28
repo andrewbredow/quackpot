@@ -14,6 +14,7 @@ export type Question = {
   answer: string
   wrong: string[]
   person?: boolean // the answer is a person, so a last name is enough
+  everyday?: { typed?: Difficulty; choice: Difficulty } // our own rating, see ratings.ts
 }
 
 export type Settings = {
@@ -23,6 +24,7 @@ export type Settings = {
   answerSeconds: number
   category: string // a category name, 'mixed' or 'family'
   difficulty: Difficulty | 'mixed'
+  ratings: 'everyday' | 'original' // whose opinion on what is hard, see ratings.ts
   winnerPicks: boolean // the winner picks the next game's category
   heckles: boolean
   isPublic: boolean
@@ -80,6 +82,7 @@ export type Round = {
   number: number // from 1; the final comes after settings.rounds
   questionId: number // position in the questions list
   question: Question
+  difficulty: Difficulty // by the ratings this game uses
   options: string[] | null // shuffled buttons, or null when the answer is typed
   startedAt: number
   submissions: Record<string, Submission> // by player id
@@ -106,6 +109,7 @@ export type Room = {
   hostTokens: string[] // everyone who has been host, the first one first
   deadline: number | null // when the current countdown ends
   gamesStarted: number
+  difficultyPlan: Difficulty[] | null // one for each question, in a mixed game with our ratings
   round: Round | null
   history: PlayerRecord[][] // one list per finished question
   final: FinalSetup | null
@@ -215,4 +219,4 @@ export const CLOSE = { noRoom: 4404, full: 4429, removed: 4403, left: 4400 } as 
 export type OpenRoom = { code: string; hostName: string; playerCount: number; isPlaying: boolean }
 
 export type CategoryInfo = { name: string; count: number }
-export type AppInfo = { needsAccessCode: boolean; categories: CategoryInfo[] }
+export type AppInfo = { needsAccessCode: boolean; categories: CategoryInfo[]; hasRatings: boolean }

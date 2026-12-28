@@ -10,9 +10,10 @@
 // look at. The phones are as tall as what you see with the browser's bars.
 
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { Browser, Page } from 'playwright'
-import type { Question, RoomView } from '../shared/types.ts'
+import type { Ratings } from '../shared/ratings.ts'
+import { DIFFICULTIES, type Question, type RoomView } from '../shared/types.ts'
 import { fullestScreens, showQuestion } from './pretend-rooms.ts'
 import { getTestServer } from './test-server.ts'
 
@@ -28,10 +29,21 @@ if (existsSync(`${root}.browser-libs/fonts.conf`)) process.env.FONTCONFIG_FILE =
 // Imported here because it reads the settings above while loading.
 const { chromium, webkit } = await import('playwright')
 
-const testServer = await getTestServer(process.argv[2])
-const server = testServer.address
-
 const questions: Question[] = JSON.parse(readFileSync(`${root}data/questions.json`, 'utf8'))
+
+// Made-up difficulty ratings: every third question is easy, and so on.
+const testRatings: Ratings = Object.fromEntries(
+  questions.map((question, index) => {
+    const typed = DIFFICULTIES[index % 3]
+    return [question.text, { typed, choice: question.kind === 'truefalse' ? typed : DIFFICULTIES[(index + 1) % 3] }]
+  }),
+)
+const ratingsFile = `${root}.cloudflare/test-ratings.json`
+mkdirSync(`${root}.cloudflare`, { recursive: true })
+writeFileSync(ratingsFile, JSON.stringify(testRatings))
+
+const testServer = await getTestServer(process.argv[2], ratingsFile)
+const server = testServer.address
 const problems = new Set<string>()
 let screenNumber = 0
 
@@ -271,6 +283,7 @@ async function playFinal(all: Player[], host: Player, bets = ['20', '10', '0']) 
 async function typedGame(all: Player[]) {
   const [ann, bob, cat, dot] = all
   await ann.page.goto(server)
+  await ann.see('difficulty ratings adjusted')
   await look('home', [ann])
   await ann.button('Screen info').click()
   await look('screen-info', [ann])
@@ -281,6 +294,16 @@ async function typedGame(all: Player[]) {
   const code = await ann.page.locator('.room-code').innerText()
   console.log(`Typed game in room ${code}`)
   assert.equal(await ann.page.getByRole('switch', { name: /Open room/ }).getAttribute('aria-checked'), 'true')
+
+  // Whose difficulty ratings to use.
+  const isPressed = async (name: string) => (await ann.button(name).getAttribute('aria-pressed')) === 'true'
+  assert(await isPressed('Everyday'), 'our own ratings are the default')
+  await ann.button('Original').click()
+  await ann.see('As rated by Open Trivia DB.')
+  await ann.button('Original').scrollIntoViewIfNeeded()
+  await look('ratings', [ann])
+  await ann.button('Everyday').click()
+  await ann.see('Easy means most people would know it.')
 
   // Bob types the code, Cat follows the link, Dot adds a photo, the rest use the open rooms list.
   await bob.page.goto(server)
@@ -351,8 +374,12 @@ async function typedGame(all: Player[]) {
   assert.notEqual(await ann.page.locator('h1.question').innerText(), skipped)
   assert.equal(await ann.page.locator('.wager.used').count(), 0)
 
+  const shown: string[] = []
   for (let round = 1; round <= 10; round++) {
     await Promise.all(all.map((player) => player.see(`Question ${round} of 10`)))
+    const difficulty = (await ann.page.locator('.category span').innerText()).toLowerCase()
+    assert.equal(difficulty, testRatings[(await readQuestion(ann)).text].typed, 'the phone shows our own rating')
+    shown.push(difficulty)
     if (round === 6) {
       await cat.page.reload()
       await cat.see('Question 6 of 10')
@@ -365,6 +392,7 @@ async function typedGame(all: Player[]) {
     if (await ann.page.locator('.streak-badge').count()) await look(`streak-${round}`, [ann])
     await ann.button(round === 10 ? 'On to the Quackpot' : 'Next question').click()
   }
+  assert.deepEqual(DIFFICULTIES.map((difficulty) => shown.filter((other) => other === difficulty).length), [5, 4, 1], 'a mixed game is 5 easy, 4 medium, 1 hard')
   await playFinal(all, ann)
 
   // The winner picks a category, and the host starts again.

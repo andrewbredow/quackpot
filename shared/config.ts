@@ -52,6 +52,7 @@ export const DEFAULT_SETTINGS: Settings = {
   answerSeconds: DEFAULT_TYPED_SECONDS,
   category: MIXED,
   difficulty: 'mixed',
+  ratings: 'everyday', // only matters once there are ratings
   winnerPicks: true,
   heckles: true, // a new room asks data/humor.json instead
   isPublic: true, // the access code already keeps strangers out

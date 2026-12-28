@@ -64,13 +64,14 @@ export function App() {
   if (info.needsAccessCode) return <AccessScreen onDone={loadInfo} />
 
   if (place.at === 'room') {
-    return <RoomScreen key={place.code} code={place.code} categories={info.categories} onExit={goHome} />
+    return <RoomScreen key={place.code} code={place.code} info={info} onExit={goHome} />
   }
   if (place.at === 'profile') {
     return <ProfileScreen code={place.code} onReady={() => enterRoom(place.code)} onBack={() => goHome()} />
   }
   return (
     <HomeScreen
+      hasRatings={info.hasRatings}
       message={place.message}
       onStart={() => setPlace({ at: 'profile', code: null })}
       onJoin={(code) => setPlace({ at: 'profile', code })}

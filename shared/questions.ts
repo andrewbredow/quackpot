@@ -2,6 +2,7 @@
 
 import { FAMILY, FAMILY_CATEGORIES, MIXED, NOT_IN_MIXES } from './config.ts'
 import { isSameText } from './matching.ts'
+import { difficultyOf, hasRatings, NEAREST } from './ratings.ts'
 import type { CategoryInfo, Difficulty, Question, Settings } from './types.ts'
 
 const MENTIONS_OPTIONS =
@@ -56,7 +57,7 @@ export function countQuestions(questions: Question[], settings: Settings): numbe
     (question) =>
       suitsMode(question, settings) &&
       inCategory(question, settings.category) &&
-      (settings.difficulty === 'mixed' || question.difficulty === settings.difficulty),
+      (settings.difficulty === 'mixed' || difficultyOf(question, settings) === settings.difficulty),
   ).length
 }
 
@@ -93,12 +94,16 @@ export function pickQuestion(questions: Question[], settings: Settings, wanted: 
   const usable = questions.map((_, id) => id).filter((id) => suitsMode(questions[id], settings) && !askedThisGame.has(id))
 
   const rightCategory = (id: number) => inCategory(questions[id], wanted.category)
-  const rightDifficulty = (id: number) => wanted.difficulty === 'mixed' || questions[id].difficulty === wanted.difficulty
+  const hasDifficulty = (id: number, difficulty: Wanted['difficulty']) =>
+    difficulty === 'mixed' || difficultyOf(questions[id], settings) === difficulty
   const isNew = (id: number) => !askedBefore.has(id)
+
+  // With our ratings, a category that runs dry gives the closest difficulty.
+  const nearest = wanted.difficulty !== 'mixed' && hasRatings(questions) ? NEAREST[wanted.difficulty] : []
 
   // Small categories can run dry, so relax one wish at a time.
   const attempts = [
-    usable.filter((id) => rightCategory(id) && rightDifficulty(id) && isNew(id)),
+    ...[wanted.difficulty, ...nearest].map((difficulty) => usable.filter((id) => rightCategory(id) && hasDifficulty(id, difficulty) && isNew(id))),
     usable.filter((id) => rightCategory(id) && isNew(id)),
     usable.filter(rightCategory),
     usable.filter((id) => inCategory(questions[id], MIXED)),
@@ -129,7 +134,7 @@ export function pickFinalCategory(
     (question, id) => !asked.has(id) && question.kind === 'choice' && suitsMode(question, settings),
   )
   const difficultiesIn = (category: string) => {
-    const found = new Set(usable.filter((question) => question.category === category).map((question) => question.difficulty))
+    const found = new Set(usable.filter((question) => question.category === category).map((question) => difficultyOf(question, settings)))
     return (['easy', 'medium', 'hard'] as Difficulty[]).filter((difficulty) => found.has(difficulty))
   }
 

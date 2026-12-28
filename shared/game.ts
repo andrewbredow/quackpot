@@ -8,6 +8,7 @@ import { DUCKS } from './ducks.ts'
 import { heckleLobby, heckleResults, heckleSkip, noHeckles, pickCalculatingLine } from './heckles.ts'
 import { humor } from './humor.ts'
 import { countTypos } from './matching.ts'
+import { difficultyOf, isEveryday, mixFor } from './ratings.ts'
 import { countQuestions, pickFinalCategory, pickQuestion, pickRandom, shuffle } from './questions.ts'
 import { DIFFICULTIES } from './types.ts'
 import type { Action, Difficulty, Player, PlayerRecord, Question, Room, Settings } from './types.ts'
@@ -34,6 +35,7 @@ export function createRoom(code: string, tools: Tools): Room {
     hostTokens: [],
     deadline: null,
     gamesStarted: 0,
+    difficultyPlan: null,
     round: null,
     history: [],
     final: null,
@@ -189,7 +191,18 @@ function startGame(room: Room, tools: Tools): void {
   room.personalAwards = {}
   room.pickerId = null
   room.pickerDone = false
+  room.difficultyPlan = planDifficulties(room.settings, tools)
   startRound(room, 1, tools)
+}
+
+/** A mixed game with our ratings gets a fixed share of each, in random order. */
+function planDifficulties(settings: Settings, tools: Tools): Difficulty[] | null {
+  if (settings.difficulty !== 'mixed' || !isEveryday(tools.questions, settings)) return null
+  const mix = mixFor(settings.rounds)
+  return shuffle(
+    DIFFICULTIES.flatMap((difficulty) => Array<Difficulty>(mix[difficulty]).fill(difficulty)),
+    tools.random,
+  )
 }
 
 function startRound(room: Room, number: number, tools: Tools): void {
@@ -197,7 +210,7 @@ function startRound(room: Room, number: number, tools: Tools): void {
   const { settings } = room
   const wanted = {
     category: isFinal ? room.final!.category : settings.category,
-    difficulty: isFinal ? room.final!.difficulty! : settings.difficulty,
+    difficulty: isFinal ? room.final!.difficulty! : (room.difficultyPlan?.[number - 1] ?? settings.difficulty),
     askedThisGame: room.askedThisGame,
     askedBefore: room.askedBefore,
   }
@@ -208,7 +221,15 @@ function startRound(room: Room, number: number, tools: Tools): void {
   room.askedThisGame.push(questionId)
   room.heckles.skipped = null
   room.phase = 'question'
-  room.round = { number, questionId, question, options: makeOptions(question, settings, tools), startedAt: tools.now(), submissions: {} }
+  room.round = {
+    number,
+    questionId,
+    question,
+    difficulty: difficultyOf(question, settings),
+    options: makeOptions(question, settings, tools),
+    startedAt: tools.now(),
+    submissions: {},
+  }
   room.deadline = tools.now() + settings.answerSeconds * 1000
 }
 
@@ -500,13 +521,14 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
 
 function changeSettings(room: Room, changes: Partial<Settings>, tools: Tools): void {
   const settings = room.settings
-  const { rounds, mode, trueFalse, answerSeconds, category, difficulty, winnerPicks, heckles, isPublic } = changes ?? {}
+  const { rounds, ratings, mode, trueFalse, answerSeconds, category, difficulty, winnerPicks, heckles, isPublic } = changes ?? {}
 
   if ((mode === 'typed' || mode === 'choice') && mode !== settings.mode) {
     settings.mode = mode
     settings.answerSeconds = mode === 'typed' ? config.DEFAULT_TYPED_SECONDS : config.DEFAULT_CHOICE_SECONDS
   }
   if (rounds && config.ROUNDS_CHOICES.includes(rounds)) settings.rounds = rounds
+  if (ratings === 'everyday' || ratings === 'original') settings.ratings = ratings
   if (typeof trueFalse === 'boolean') settings.trueFalse = trueFalse
   if (answerSeconds && config.ANSWER_SECONDS_CHOICES.includes(answerSeconds)) settings.answerSeconds = answerSeconds
   if (typeof winnerPicks === 'boolean') settings.winnerPicks = winnerPicks

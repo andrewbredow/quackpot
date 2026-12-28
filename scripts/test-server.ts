@@ -11,14 +11,14 @@ const PORT = 5299
 export type TestServer = { address: string; restart: () => Promise<void>; stop: () => void }
 
 /** Uses the server at the given address, or starts one. */
-export async function getTestServer(address?: string): Promise<TestServer> {
+export async function getTestServer(address?: string, ratingsFile?: string): Promise<TestServer> {
   const notOurs = async () => {
     throw new Error('Only a server started by the test can be restarted')
   }
   if (address) return { address, restart: notOurs, stop: () => {} }
 
   rmSync(`${root}.cloudflare/test-state`, { recursive: true, force: true })
-  let server = await start()
+  let server = await start(ratingsFile)
   process.on('exit', () => server.kill('SIGKILL'))
   return {
     // The network address, because browsers switch some features off there
@@ -27,16 +27,16 @@ export async function getTestServer(address?: string): Promise<TestServer> {
     restart: async () => {
       server.kill('SIGKILL') // no goodbyes, like a crash
       await new Promise((resolve) => server.once('exit', resolve))
-      server = await start()
+      server = await start(ratingsFile)
     },
     stop: () => server.kill('SIGKILL'),
   }
 }
 
-async function start() {
+async function start(ratingsFile?: string) {
   const server = spawn(process.execPath, [`${root}node_modules/vite/bin/vite.js`, 'dev', '--host'], {
     cwd: root,
-    env: { ...process.env, QUACKPOT_TEST_SERVER: 'yes' },
+    env: { ...process.env, QUACKPOT_TEST_SERVER: 'yes', ...(ratingsFile && { QUACKPOT_TEST_RATINGS: ratingsFile }) },
     stdio: 'ignore',
   })
   for (let attempt = 0; attempt < 150; attempt++) {

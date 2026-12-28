@@ -20,6 +20,10 @@ export default defineConfig(({ command, mode }) => ({
     // "localhost" in a QR code is useless to a phone, so the lobby swaps this in.
     __NETWORK_ADDRESS__: JSON.stringify(command === 'serve' ? networkAddress() : ''),
   },
+  resolve: {
+    // The playtest brings its own difficulty ratings, made up.
+    alias: isTestServer && process.env.QUACKPOT_TEST_RATINGS ? [{ find: /^.*\/difficulty-ratings\.json$/, replacement: process.env.QUACKPOT_TEST_RATINGS }] : [],
+  },
   cacheDir: isTestServer ? 'node_modules/.vite-test' : undefined,
   server: {
     ...(isTestServer && { port: 5299, strictPort: true, hmr: false }),

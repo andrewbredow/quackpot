@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FINAL_WAGER_SECONDS, VOTE_SECONDS } from '../../shared/config.ts'
-import type { Action, CategoryInfo, PlayerView, RoomView } from '../../shared/types.ts'
+import type { Action, AppInfo, PlayerView, RoomView } from '../../shared/types.ts'
 import { PhotosContext } from '../components/Avatar.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { Countdown, useSecondsLeft } from '../components/Countdown.tsx'
@@ -26,9 +26,9 @@ export type GameScreenProps = {
   send: (action: Action) => void
 }
 
-type Props = { code: string; categories: CategoryInfo[]; onExit: (message?: string) => void }
+type Props = { code: string; info: AppInfo; onExit: (message?: string) => void }
 
-export function RoomScreen({ code, categories, onExit }: Props) {
+export function RoomScreen({ code, info, onExit }: Props) {
   const { room, endsAt, photos, isConnected, goodbye, error, send } = useRoom(code)
   const secondsLeft = useSecondsLeft(endsAt)
   const [isLeaving, setIsLeaving] = useState(false)
@@ -53,7 +53,7 @@ export function RoomScreen({ code, categories, onExit }: Props) {
         {error && <p className="banner">{error}</p>}
         <HostNotice room={room} />
         {room.phase !== 'reveal' && <Countdown secondsLeft={secondsLeft} total={countdownSeconds(room)} isOver={room.phase === 'calculating'} />}
-        {renderPhase(props, categories)}
+        {renderPhase(props, info)}
         {isLeaving && (
           <ConfirmDialog
             {...leaveWarning(room)}
@@ -70,10 +70,10 @@ export function RoomScreen({ code, categories, onExit }: Props) {
   )
 }
 
-function renderPhase(props: GameScreenProps, categories: CategoryInfo[]) {
+function renderPhase(props: GameScreenProps, info: AppInfo) {
   switch (props.room.phase) {
     case 'lobby':
-      return <LobbyScreen {...props} categories={categories} />
+      return <LobbyScreen {...props} info={info} />
     case 'question':
     case 'calculating': // the same screen, so that nothing moves
       // A new key makes React start fresh, so the last answer isn't still typed in.
@@ -85,7 +85,7 @@ function renderPhase(props: GameScreenProps, categories: CategoryInfo[]) {
     case 'finalWager':
       return <FinalWagerScreen {...props} />
     case 'awards':
-      return <AwardsScreen {...props} categories={categories} />
+      return <AwardsScreen {...props} categories={info.categories} />
   }
 }
 

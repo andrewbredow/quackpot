@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { MAX_PLAYERS } from '../../shared/config.ts'
-import type { CategoryInfo, PlayerView } from '../../shared/types.ts'
+import type { AppInfo, PlayerView } from '../../shared/types.ts'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { Heckle } from '../components/Heckle.tsx'
 import { HomeScreenTip } from '../components/HomeScreenTip.tsx'
@@ -19,7 +19,7 @@ function joinLink(code: string): string {
   return `${location.protocol}//${host}/join/${code}`
 }
 
-export function LobbyScreen({ room, isHost, send, categories }: GameScreenProps & { categories: CategoryInfo[] }) {
+export function LobbyScreen({ room, isHost, send, info }: GameScreenProps & { info: AppInfo }) {
   const link = joinLink(room.code)
   const [removing, setRemoving] = useState<PlayerView | null>(null)
   const host = room.players.find((player) => player.id === room.hostId)
@@ -59,7 +59,8 @@ export function LobbyScreen({ room, isHost, send, categories }: GameScreenProps 
           <SettingsForm
             settings={room.settings}
             questionCount={room.questionCount}
-            categories={categories}
+            categories={info.categories}
+            hasRatings={info.hasRatings}
             onChange={(settings) => send({ type: 'settings', settings })}
           />
         ) : (

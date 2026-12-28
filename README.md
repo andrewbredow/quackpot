@@ -67,6 +67,18 @@ If the layout looks wrong on a phone, tap **Screen info** on the home page or in
 
 Good places to start: `shared/game.ts` for the rules, `src/screens/QuestionScreen.tsx` for a typical screen, `src/styles.css` for the colors.
 
+### Changing a difficulty
+
+Every question has Open Trivia DB's own rating. `data/difficulty-ratings.json` holds ours, for how hard a question is to people who aren't experts: one rating for typing the answer and one for picking it. The host chooses between Everyday (ours) and Original. While that file is empty, the game uses the original ratings and doesn't offer a choice.
+
+To correct one, add it to `data/difficulty-corrections.json` with the question's exact text, which always wins:
+
+```json
+{ "What is the capital of Scotland?": { "typed": "easy", "choice": "easy" } }
+```
+
+Then run `npm run ratings`, which names any mistake. A mixed game with our ratings asks 5 easy, 4 medium and 1 hard question out of ten. See `shared/ratings.ts`.
+
 ### Changing the jokes
 
 Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json), one per line. Change them, then run `npm run humor`: it checks the file and names any entry with a mistake. The rules for who gets what are in `shared/awards.ts` and `shared/heckles.ts`.
@@ -81,6 +93,7 @@ Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json
 | `npm run build` | Checks the types and makes the version to deploy |
 | `npm run simulate` | Plays full games with 12 pretend phones, and crashes the server once |
 | `npm run playtest` | Plays full games on the real screens in five browsers and saves pictures; needs `npm run playtest:setup` once |
+| `npm run ratings` | Checks the difficulty ratings and your corrections |
 | `npm run humor` | Checks `data/humor.json` after you change the jokes |
 | `npm run questions -- opentdb.json` | Rebuilds `data/questions.json` from an export |
 
@@ -100,6 +113,6 @@ Everyone has to type the code once per browser before they can see, join or star
 
 ## Questions
 
-The questions come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened, and answers that are people marked with `person` (see `scripts/find-people.ts`). It is shared under the same license.
+The questions come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened, and answers that are people marked with `person` (see `scripts/find-people.ts`). It is shared under the same license. The difficulty ratings are an adaptation of Open Trivia DB's, also shared under CC BY-SA 4.0.
 
 The game reads that copy and never contacts Open Trivia DB. Typed games leave out questions that only make sense with the choices in view, like "Which of these...".

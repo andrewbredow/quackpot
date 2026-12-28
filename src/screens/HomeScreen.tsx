@@ -5,11 +5,11 @@ import { ScreenInfo } from '../components/ScreenInfo.tsx'
 import { PotDuck } from '../components/Duck.tsx'
 import { HomeScreenTip } from '../components/HomeScreenTip.tsx'
 
-type Props = { message?: string; onStart: () => void; onJoin: (code: string) => void }
+type Props = { hasRatings: boolean; message?: string; onStart: () => void; onJoin: (code: string) => void }
 
 const REFRESH_MS = 10_000
 
-export function HomeScreen({ message, onStart, onJoin }: Props) {
+export function HomeScreen({ hasRatings, message, onStart, onJoin }: Props) {
   const [code, setCode] = useState('')
   const [openRooms, setOpenRooms] = useState<OpenRoom[]>([])
 
@@ -100,7 +100,7 @@ export function HomeScreen({ message, onStart, onJoin }: Props) {
           <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
             CC BY-SA 4.0
           </a>
-          .
+          {hasRatings && ', difficulty ratings adjusted'}.
         </footer>
       </div>
     </main>

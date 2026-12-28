@@ -2,6 +2,7 @@
 // served by Cloudflare directly.
 
 import { listCategories } from '../shared/questions.ts'
+import { hasRatings } from '../shared/ratings.ts'
 import type { AppInfo } from '../shared/types.ts'
 import { checkAccessCode, closedResponse, hasAccess, isClosed } from './access.ts'
 import { questions } from './questions.ts'
@@ -37,7 +38,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
 
   const isAllowed = await hasAccess(request, env)
   if (route === 'GET /api/info') {
-    const info: AppInfo = { needsAccessCode: !isAllowed, categories }
+    const info: AppInfo = { needsAccessCode: !isAllowed, categories, hasRatings: hasRatings(questions) }
     return Response.json(info)
   }
   if (!isAllowed) return Response.json({ message: 'Please enter the access code first.' }, { status: 401 })

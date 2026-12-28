@@ -44,7 +44,7 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
     question: showQuestion
       ? {
           category: round!.question.category,
-          difficulty: round!.question.difficulty,
+          difficulty: round!.difficulty ?? round!.question.difficulty, // older rooms don't have the first
           text: round!.question.text,
           options: round!.options,
           isTrueFalse: round!.question.kind === 'truefalse',

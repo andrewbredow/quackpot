@@ -7,11 +7,12 @@ type Props = {
   settings: Settings
   questionCount: number
   categories: CategoryInfo[]
+  hasRatings: boolean // without our own ratings there is nothing to choose
   onChange: (changes: Partial<Settings>) => void
 }
 
 /** The host's game options. Every change goes to the server right away. */
-export function SettingsForm({ settings, questionCount, categories, onChange }: Props) {
+export function SettingsForm({ settings, questionCount, categories, hasRatings, onChange }: Props) {
   const needed = settings.rounds + 1 // and the final
   return (
     <section className="panel settings">
@@ -36,6 +37,22 @@ export function SettingsForm({ settings, questionCount, categories, onChange }: 
           { value: 'mixed', label: 'Mixed' },
         ]}
       />
+      {hasRatings && (
+        <div>
+          <Choice
+            label="Difficulty ratings"
+            value={settings.ratings}
+            onChange={(ratings) => onChange({ ratings })}
+            options={[
+              { value: 'everyday', label: 'Everyday' },
+              { value: 'original', label: 'Original' },
+            ]}
+          />
+          <p className="hint field-note">
+            {settings.ratings === 'everyday' ? 'Easy means most people would know it.' : 'As rated by Open Trivia DB.'}
+          </p>
+        </div>
+      )}
       <Choice
         label="Answers"
         value={settings.mode}
