@@ -3,7 +3,7 @@ import { FINAL_WAGER_SECONDS, VOTE_SECONDS } from '../../shared/config.ts'
 import type { Action, AppInfo, PlayerView, RoomView } from '../../shared/types.ts'
 import { PhotosContext } from '../components/Avatar.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
-import { Countdown, useSecondsLeft } from '../components/Countdown.tsx'
+import { Countdown } from '../components/Countdown.tsx'
 import { HostNotice } from '../components/HostNotice.tsx'
 import { SkippedBanner } from '../components/SkippedBanner.tsx'
 import { TopBar } from '../components/TopBar.tsx'
@@ -30,7 +30,6 @@ type Props = { code: string; info: AppInfo; onExit: (message?: string) => void }
 
 export function RoomScreen({ code, info, onExit }: Props) {
   const { room, endsAt, photos, isConnected, goodbye, error, send } = useRoom(code)
-  const secondsLeft = useSecondsLeft(endsAt)
   const [isLeaving, setIsLeaving] = useState(false)
 
   useEffect(() => {
@@ -52,7 +51,7 @@ export function RoomScreen({ code, info, onExit }: Props) {
         {!isConnected && <p className="banner">Connection lost. Reconnecting…</p>}
         {error && <p className="banner">{error}</p>}
         <HostNotice room={room} />
-        {room.phase !== 'reveal' && <Countdown secondsLeft={secondsLeft} total={countdownSeconds(room)} isOver={room.phase === 'calculating'} />}
+        {room.phase !== 'reveal' && <Countdown endsAt={endsAt} total={countdownSeconds(room)} isOver={room.phase === 'calculating'} />}
         {renderPhase(props, info)}
         {isLeaving && (
           <ConfirmDialog

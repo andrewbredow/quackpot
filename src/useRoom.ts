@@ -9,6 +9,7 @@ import type { Action, JoinMessage, RoomView, ServerMessage } from '../shared/typ
 import { getToken, load } from './storage.ts'
 
 const PONG_TIMEOUT_MS = 4000
+const SMALL_SHIFT_MS = 250
 
 const GOODBYES: Record<number, string> = {
   [CLOSE.noRoom]: 'There is no room with that code. It may have closed.',
@@ -63,7 +64,10 @@ export function useRoom(code: string): RoomConnection {
           failures = 0
           setRoom(message.room)
           const { timeLeftMs } = message.room
-          setEndsAt(timeLeftMs === null ? null : performance.now() + timeLeftMs)
+          const newEnd = timeLeftMs === null ? null : performance.now() + timeLeftMs
+          // Messages take a little more or less time to arrive. Don't let the
+          // time bar jump for that.
+          setEndsAt((oldEnd) => (oldEnd !== null && newEnd !== null && Math.abs(newEnd - oldEnd) < SMALL_SHIFT_MS ? oldEnd : newEnd))
           setIsConnected(true)
           setError(null)
         } else if (message.type === 'photo') {

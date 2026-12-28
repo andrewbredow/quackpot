@@ -28,6 +28,10 @@
   --button-text: var(--ink);
   --chosen: var(--yellow);
   --chosen-text: var(--ink);
+  --timer: #8cc3cd;
+  --timer-track: rgb(0 0 0 / 0.28);
+  --timer-hurry: var(--yellow);
+  --timer-number: #d6edf1;
 }
 
 .quackpot {
@@ -39,6 +43,10 @@
   --button-text: #fff;
   --chosen: var(--pond);
   --chosen-text: #fff;
+  --timer: #5f8a78;
+  --timer-track: rgb(12 47 56 / 0.16);
+  --timer-hurry: var(--pond); /* yellow would disappear here */
+  --timer-number: var(--ink);
 }
 
 /* ---------- Basics ---------- */
@@ -436,24 +444,39 @@ select {
 }
 .countdown-track {
   flex: 1;
-  height: 14px;
+  height: 8px;
   overflow: hidden;
-  border-radius: 7px;
-  background: rgb(0 0 0 / 0.28);
+  border-radius: 4px;
+  background: var(--timer-track);
 }
 .countdown-bar {
   height: 100%;
-  border-radius: 7px;
-  background: var(--chosen);
+  border-radius: 4px;
+  background: var(--timer);
+  transform: scaleX(var(--share)); /* without animations */
   transform-origin: left;
-  transition: transform 0.3s linear;
+  transition: background-color 0.3s;
+  animation: run-out linear both;
+}
+@keyframes run-out {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 .countdown-number {
-  min-width: 36px;
-  font: 400 30px/1 'Lilita One', sans-serif;
+  min-width: 30px;
+  color: var(--timer-number);
+  font: 400 24px/30px 'Lilita One', sans-serif;
   text-align: right;
 }
+.countdown.hurry .countdown-bar {
+  background: var(--timer-hurry);
+}
 .countdown.hurry .countdown-number {
+  color: var(--timer-hurry);
   animation: pulse 1s infinite;
 }
 @keyframes pulse {
