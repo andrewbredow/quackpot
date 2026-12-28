@@ -24,7 +24,7 @@ For a screen without the browser's address bar, add the game to the home screen;
 ## The rules
 
 - Ten questions, or five or fifteen. For each one, wager from 1 up to the number of questions; every number can be used once. Right adds the wager, wrong adds nothing.
-- Then The Quackpot: see the category, vote on the difficulty, wager 0, 10 or 20, and answer. Right adds the wager, wrong takes it away.
+- Then The Quackpot: see the category, vote on the difficulty, wager 0, 10 or 20 (0, 5 or 10 after five questions), and answer. Right adds the wager, wrong takes it away.
 - After each question the host can change anyone's result, or skip a bad question so that nobody loses a wager.
 
 Typed answers may have small typos, and a last name is enough for a person ("Lincoln"), unless a wrong option has the same one.

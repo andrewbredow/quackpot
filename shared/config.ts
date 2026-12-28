@@ -6,7 +6,6 @@ export const MAX_PLAYERS = 20
 // How many questions a game can have, before the final.
 export const ROUNDS_CHOICES = [5, 10, 15]
 
-export const FINAL_WAGERS = [0, 10, 20]
 
 export const ANSWER_SECONDS_CHOICES = [15, 20, 30, 45, 60, 90]
 export const DEFAULT_TYPED_SECONDS = 30
@@ -54,6 +53,11 @@ export const DEFAULT_SETTINGS: Settings = {
   winnerPicks: true,
   heckles: true, // a new room asks data/humor.json instead
   isPublic: true, // the access code already keeps strangers out
+}
+
+/** What you can bet on the final. Less in a short game, or only the final would count. */
+export function finalWagersFor(rounds: number): number[] {
+  return rounds <= 5 ? [0, 5, 10] : [0, 10, 20]
 }
 
 /** The wagers of a game: one for each question. */

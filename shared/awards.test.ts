@@ -239,9 +239,19 @@ test('financial adviser scales with the number of questions', () => {
 test('the final is found after five or fifteen questions too', () => {
   for (const rounds of [5, 15]) {
     const normal = Array.from({ length: rounds }, (_, index): Play[] => [['win', true, index + 1], ['chick', false, index + 1], ['c', false, 1]])
-    const history = play([...normal, [['win', true, 20], ['chick', false, 0], ['c', false, 20]]])
+    const history = play([...normal, [['win', true, 10], ['chick', false, 0], ['c', false, rounds === 5 ? 10 : 20]]])
     const ids = Array.from({ length: 200 }, () => personalAwards(history, null, rounds).shared).flat()
     expect(ids.find((award) => award.id === 'chicken')?.playerIds).toEqual(['chick'])
     expect(ids.find((award) => award.id === 'gooseEgg')?.playerIds).toEqual(['c'])
   }
+})
+
+test('a bet of 10 is a goose egg after five questions, but not after ten', () => {
+  const gooseEggs = (rounds: number) => {
+    const normal = Array.from({ length: rounds }, (_, index): Play[] => [['win', true, index + 1], ['egg', false, index + 1], ['c', false, 1]])
+    const history = play([...normal, [['win', true, 0], ['egg', false, 10], ['c', true, 5]]])
+    return Array.from({ length: 200 }, () => personalAwards(history, null, rounds).shared).flat().filter((award) => award.id === 'gooseEgg')
+  }
+  expect(gooseEggs(5)[0]).toMatchObject({ playerIds: ['egg'], detail: 'Bet 10 on the last question and missed' })
+  expect(gooseEggs(10)).toEqual([])
 })

@@ -11,7 +11,7 @@
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { PING_MS } from '../shared/config.ts'
+import { finalWagersFor, PING_MS } from '../shared/config.ts'
 import { CLOSE } from '../shared/types.ts'
 import type { ClientMessage, Difficulty, Question, RoomView, ServerMessage } from '../shared/types.ts'
 import { getTestServer } from './test-server.ts'
@@ -165,11 +165,11 @@ async function playGame(mode: 'typed' | 'choice', rounds: number) {
   phones.forEach((phone, index) => phone.send({ type: 'vote', difficulty: (['easy', 'hard', 'hard'] as Difficulty[])[index % 3] }))
   await everyone(phones, 'finalWager', finalRound)
   assert.equal(host.room!.final!.difficulty, 'hard')
-  phones.forEach((phone, index) => phone.send({ type: 'finalWager', wager: [0, 10, 20][index % 3] }))
+  phones.forEach((phone, index) => phone.send({ type: 'finalWager', wager: finalWagersFor(rounds)[index % 3] }))
   await everyone(phones, 'question', finalRound)
   phones.forEach((phone, index) => {
     const isRight = index % 2 === 0
-    const wager = [0, 10, 20][index % 3]
+    const wager = finalWagersFor(rounds)[index % 3]
     phone.expectedScore = Math.max(0, phone.expectedScore + (isRight ? wager : -wager))
     answerQuestion(phone, isRight, null)
   })

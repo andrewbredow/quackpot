@@ -466,7 +466,7 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
       return
 
     case 'finalWager':
-      if (room.phase !== 'finalWager' || !config.FINAL_WAGERS.includes(action.wager)) return
+      if (room.phase !== 'finalWager' || !config.finalWagersFor(room.settings.rounds).includes(action.wager)) return
       room.final!.wagers[playerId] = action.wager
       moveOnIfEveryoneIsReady(room, tools)
       return

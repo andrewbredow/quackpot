@@ -1,4 +1,4 @@
-import { FINAL_WAGERS } from '../../shared/config.ts'
+import { finalWagersFor } from '../../shared/config.ts'
 import { DIFFICULTIES } from '../../shared/types.ts'
 import { WaitingFor } from '../components/WaitingFor.tsx'
 import { DIFFICULTY_LABELS, pointsLabel } from '../labels.ts'
@@ -23,7 +23,7 @@ export function FinalWagerScreen({ room, you, send }: GameScreenProps) {
         <h2>Your wager</h2>
         <p>You have {pointsLabel(you.score)}. Right adds your wager, wrong takes it away.</p>
         <div className="final-wagers" role="group" aria-label="Your wager">
-          {FINAL_WAGERS.map((wager) => (
+          {finalWagersFor(room.settings.rounds).map((wager) => (
             <button
               key={wager}
               type="button"

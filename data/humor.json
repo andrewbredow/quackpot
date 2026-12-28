@@ -39,7 +39,7 @@
     { "id": "decoy", "emoji": "🪵", "name": "Decoy", "tagline": "Looks like a player. Floats like a player.", "rule": "Most unanswered questions while connected, at least 3" },
     { "id": "friendOfTheHost", "emoji": "🤝", "name": "Friend of the Host", "tagline": "It's who you know.", "rule": "Most answers the host changed to right, at least 2. Never the host" },
     { "id": "financialAdviser", "emoji": "💸", "name": "Financial Adviser", "tagline": "Please do not manage anyone's money.", "rule": "At least two wagers from the top 30% lost (8 to 10 of ten) and two from the bottom 30% won (1 to 3 of ten)" },
-    { "id": "gooseEgg", "emoji": "🥚", "name": "Goose Egg", "tagline": "It was a bold plan. It was not a good plan.", "rule": "Bet 20 on the final and lost" },
+    { "id": "gooseEgg", "emoji": "🥚", "name": "Goose Egg", "tagline": "It was a bold plan. It was not a good plan.", "rule": "Bet the most you can on the final and lost: 20, or 10 in a game of 5" },
     { "id": "silverDuck", "emoji": "🥈", "name": "Silver Duck", "tagline": "The best of everyone who lost.", "rule": "Second place, with 4 or more players" },
     { "id": "participationDuck", "emoji": "🎗", "name": "Participation Duck", "tagline": "You were here. Our records confirm it.", "rule": "Anyone left without another award" }
   ],

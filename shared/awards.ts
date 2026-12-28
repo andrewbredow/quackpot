@@ -4,6 +4,7 @@
 // Each award turns one player's game into a number ("strength"). The highest
 // strength wins it. Zero means the player doesn't qualify.
 
+import { finalWagersFor } from './config.ts'
 import { humor, type AwardId } from './humor.ts'
 import { shuffle } from './questions.ts'
 import type { Award, PlayerRecord } from './types.ts'
@@ -114,9 +115,11 @@ function chickenedOut(id: string, final: PlayerRecord | undefined, before: numbe
   return { id: 'chicken', playerId: id, strength: 1 + before, detail: `Had ${points(before)} and bet none of them` }
 }
 
-function boldButWrong(id: string, final: PlayerRecord | undefined, before: number): Claim | null {
-  if (!final || final.wager !== 20 || final.correct) return null
-  return { id: 'gooseEgg', playerId: id, strength: 1 + before, detail: 'Bet 20 on the last question and missed' }
+/** Bet as much as you can on the final, and lost it. */
+function boldButWrong(id: string, final: PlayerRecord | undefined, before: number, rounds: number): Claim | null {
+  const most = Math.max(...finalWagersFor(rounds))
+  if (!final || final.wager !== most || final.correct) return null
+  return { id: 'gooseEgg', playerId: id, strength: 1 + before, detail: `Bet ${most} on the last question and missed` }
 }
 
 function worstSpelling(id: string, mine: PlayerRecord[]): Claim | null {
@@ -208,7 +211,7 @@ export function giveAwards(
       blownLead(id, history),
       longestStreak(id, mine),
       chickenedOut(id, inFinal, scoreBefore),
-      boldButWrong(id, inFinal, scoreBefore),
+      boldButWrong(id, inFinal, scoreBefore, rounds),
       worstSpelling(id, mine),
       asleep(id, mine),
       helpedByHost(id, mine, hostId),

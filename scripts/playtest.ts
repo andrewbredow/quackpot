@@ -236,7 +236,7 @@ async function scoreOf(viewer: Player, name: string): Promise<number> {
   return Number(await row.locator('.score').innerText())
 }
 
-async function playFinal(all: Player[], host: Player) {
+async function playFinal(all: Player[], host: Player, bets = ['20', '10', '0']) {
   await Promise.all(all.map((player) => player.see('How hard should it be?')))
   await look('vote', all)
   // Votes show up live as faces, and can be changed.
@@ -251,7 +251,7 @@ async function playFinal(all: Player[], host: Player) {
 
   await Promise.all(all.map((player) => player.see(/ it is!/)))
   await look('final-wager', all)
-  for (const [index, player] of all.entries()) await player.button(['20', '10', '0'][index % 3]).click()
+  for (const [index, player] of all.entries()) await player.button(bets[index % 3]).click()
 
   await Promise.all(all.map((player) => player.see(/you bet/)))
   await look('final-question', all)
@@ -424,7 +424,7 @@ async function choiceGame(all: Player[]) {
     if (await ann.page.locator('.streak-badge').count()) await look(`streak-${round}`, [ann])
     await ann.button(round === 5 ? 'On to the Quackpot' : 'Next question').click()
   }
-  await playFinal(all, ann)
+  await playFinal(all, ann, ['10', '5', '0'])
 
   // The host leaves in the middle of the next game, on the results screen.
   const [bob] = others

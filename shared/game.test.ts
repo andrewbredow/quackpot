@@ -511,17 +511,33 @@ describe('the number of questions', () => {
       expect(score(ann)).toBe((rounds * (rounds + 1)) / 2)
       expect(room.phase).toBe('vote')
       timeOut()
-      act(ann, { type: 'finalWager', wager: 20 })
+      const most = Math.max(...config.finalWagersFor(rounds))
+      act(ann, { type: 'finalWager', wager: most })
       timeOut()
-      expect(viewFor(room, ann.id, time)).toMatchObject({ isFinal: true, roundNumber: rounds + 1, yourWager: 20 })
+      expect(viewFor(room, ann.id, time)).toMatchObject({ isFinal: true, roundNumber: rounds + 1, yourWager: most })
       answer(ann, false, null)
       timeOut()
-      expect(score(ann)).toBe(Math.max(0, (rounds * (rounds + 1)) / 2 - 20))
+      expect(score(ann)).toBe((rounds * (rounds + 1)) / 2 - most)
       act(ann, { type: 'next' })
       expect(room.phase).toBe('awards')
       expect(room.askedThisGame).toHaveLength(rounds + 1)
     })
   }
+
+  test('final bets are smaller after five questions', () => {
+    expect(config.ROUNDS_CHOICES.map(config.finalWagersFor)).toEqual([[0, 5, 10], [0, 10, 20], [0, 10, 20]])
+    act(ann, { type: 'settings', settings: { rounds: 5 } })
+    act(ann, { type: 'start' })
+    for (let number = 1; number <= 5; number++) {
+      timeOut()
+      act(ann, { type: 'next' })
+    }
+    timeOut()
+    act(ann, { type: 'finalWager', wager: 20 }) // not in this game
+    expect(room.final!.wagers).toEqual({})
+    act(ann, { type: 'finalWager', wager: 5 })
+    expect(room.final!.wagers).toEqual({ [ann.id]: 5 })
+  })
 
   test('is ten unless the host changes it, and only to a number we offer', () => {
     expect(room.settings.rounds).toBe(10)
