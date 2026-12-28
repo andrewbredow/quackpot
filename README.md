@@ -89,7 +89,7 @@ The last two start their own server with their own storage, so test rooms never 
 
 This hasn't been tried yet. The game is set up for Cloudflare Workers, in `cloudflare.config.ts`:
 
-1. Sign in with `npx cf login`.
+1. Sign in with `npx cf auth login`.
 2. Put `ACCESS_CODE=your-secret-word` in a file outside this repository.
 3. Run `npm run deploy -- --secrets-file path/to/that/file`.
 
