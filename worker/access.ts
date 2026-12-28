@@ -5,15 +5,27 @@
 // plan. So online the game stays closed until a code is set. Only `npm run dev`
 // works without one.
 
+import { addressKey, waitMessage } from '../shared/accessTries.ts'
 
 const COOKIE = 'quackpot_access'
 const ONE_YEAR = 365 * 24 * 60 * 60
+const LONGEST_CODE = 200
+
+function fingerprintBytes(code: string): Promise<ArrayBuffer> {
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(`quackpot:${code.trim().toLowerCase()}`))
+}
 
 /** The cookie holds a fingerprint of the code rather than the code itself. */
 async function fingerprint(code: string): Promise<string> {
-  const bytes = new TextEncoder().encode(`quackpot:${code.trim().toLowerCase()}`)
-  const hash = await crypto.subtle.digest('SHA-256', bytes)
-  return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+  return [...new Uint8Array(await fingerprintBytes(code))].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * Compares without stopping at the first difference: how long that takes would
+ * tell a guesser how close they are. Fingerprints all have the same length.
+ */
+async function isSameCode(a: string, b: string): Promise<boolean> {
+  return crypto.subtle.timingSafeEqual(await fingerprintBytes(a), await fingerprintBytes(b))
 }
 
 /** Online without an access code: nobody may play. */
@@ -23,17 +35,28 @@ export function isClosed(env: Env): boolean {
 
 export async function hasAccess(request: Request, env: Env): Promise<boolean> {
   if (!env.ACCESS_CODE) return !isClosed(env)
-  const cookies = request.headers.get('Cookie') ?? ''
-  return cookies.split(/;\s*/).includes(`${COOKIE}=${await fingerprint(env.ACCESS_CODE)}`)
+  const cookies = (request.headers.get('Cookie') ?? '').split(/;\s*/)
+  const cookie = cookies.find((candidate) => candidate.startsWith(`${COOKIE}=`))
+  // Comparing the fingerprints' fingerprints makes the lengths equal again.
+  return cookie !== undefined && isSameCode(cookie.slice(COOKIE.length + 1), await fingerprint(env.ACCESS_CODE))
 }
 
-export async function checkAccessCode(request: Request, env: Env): Promise<Response> {
-  const { code } = await request.json<{ code?: unknown }>()
-  const isRight = !env.ACCESS_CODE || (await fingerprint(String(code))) === (await fingerprint(env.ACCESS_CODE))
+export async function checkAccessCode(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  if (!env.ACCESS_CODE) return Response.json({ ok: true })
+
+  const { code } = await request.json<{ code?: unknown }>().catch(() => ({ code: null }))
+  const isRight = typeof code === 'string' && code.length <= LONGEST_CODE && (await isSameCode(code, env.ACCESS_CODE))
+
+  const address = addressKey(request.headers.get('CF-Connecting-IP'))
+  const waitMs = await ctx.exports.AccessTriesObject.getByName(address).judge(isRight)
+  if (waitMs > 0) {
+    const headers = { 'Retry-After': String(Math.ceil(waitMs / 1000)) }
+    return Response.json({ message: waitMessage(waitMs) }, { status: 429, headers })
+  }
   if (!isRight) return Response.json({ message: 'That code is not right.' }, { status: 403 })
 
   const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : ''
-  const cookie = `${COOKIE}=${await fingerprint(String(code))}; Path=/; Max-Age=${ONE_YEAR}; HttpOnly; SameSite=Lax${secure}`
+  const cookie = `${COOKIE}=${await fingerprint(env.ACCESS_CODE)}; Path=/; Max-Age=${ONE_YEAR}; HttpOnly; SameSite=Lax${secure}`
   return Response.json({ ok: true }, { headers: { 'Set-Cookie': cookie } })
 }
 

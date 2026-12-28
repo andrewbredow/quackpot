@@ -22,6 +22,7 @@ export default defineConfig({
       // SQLite storage is the kind that Cloudflare's free plan allows.
       RoomObject: exports.durableObject({ storage: 'sqlite' }),
       OpenRoomsObject: exports.durableObject({ storage: 'sqlite' }),
+      AccessTriesObject: exports.durableObject({ storage: 'sqlite' }),
     },
   },
 })

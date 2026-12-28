@@ -48,7 +48,7 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 | Folder | What's in it |
 | --- | --- |
 | `shared/` | The rules, with tests. Plain TypeScript that knows nothing about screens or servers. |
-| `worker/` | The server. `RoomObject.ts` is one game room, `OpenRoomsObject.ts` the list of open rooms. |
+| `worker/` | The server. `RoomObject.ts` is one game room, `OpenRoomsObject.ts` the list of open rooms, `AccessTriesObject.ts` counts wrong access codes. |
 | `src/` | The React app: `screens/` has one file per screen, `components/` the pieces they share. |
 | `data/` | The questions. |
 | `scripts/` | Converting questions and playing test games. |
@@ -95,7 +95,7 @@ This hasn't been tried yet. The game is set up for Cloudflare Workers, in `cloud
 
 ### Access code
 
-Everyone has to type the code once per browser before they can see, join or start games. That keeps strangers out of the open rooms and from using up the free plan, so online the game stays closed until a code is set. At home it is off; `.env.development` shows how to try it.
+Everyone has to type the code once per browser before they can see, join or start games. That keeps strangers out of the open rooms and from using up the free plan, so online the game stays closed until a code is set. After 60 wrong codes from one home address within ten minutes, that address has to wait. At home the code is off; `.env.development` shows how to try it.
 
 ## Questions
 
