@@ -190,7 +190,8 @@ export function giveAwards(
   }
 
   // Personal awards: the shared one if you have it, otherwise the award
-  // where you came closest to the top of the group.
+  // where you came closest to the top of the group. Awards that someone else
+  // was just seen winning come last.
   const personal: Record<string, Award> = {}
   for (const id of present) {
     const sharedAward = shared.find((award) => award.playerIds.includes(id))
@@ -198,9 +199,14 @@ export function giveAwards(
       personal[id] = sharedAward
       continue
     }
+    const placeOf = (claim: Claim) => {
+      const place = ranked(claim.id).findIndex((other) => other.playerId === id)
+      const isTaken = shared.some((award) => award.id === claim.id)
+      return place + (claim.isWeak ? 100 : 0) + (isTaken ? 1000 : 0)
+    }
     const mine = claims
       .filter((claim) => claim.playerId === id)
-      .map((claim) => ({ claim, place: ranked(claim.id).findIndex((other) => other.playerId === id) + (claim.isWeak ? 100 : 0) }))
+      .map((claim) => ({ claim, place: placeOf(claim) }))
       .sort((a, b) => a.place - b.place)
     personal[id] = toAward(mine[0].claim, [id]) // everyone can at least claim Sitting Duck
   }
