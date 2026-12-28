@@ -1,1 +1,961 @@
-{}
+{
+ "Which European city has the highest mileage of canals in the world?": {
+  "omit": true,
+  "why": "Disputed: \"most canals\" claims for Birmingham are popular but contested"
+ },
+ "Which country is the home of the largest Japanese population outside of Japan?": {
+  "omit": true,
+  "why": "The corrected question would repeat another one in the file about people of Japanese descent"
+ },
+ "In which city did American rap producer DJ Khaled originate from?": {
+  "omit": true,
+  "why": "DJ Khaled was born in New Orleans; Miami is where he made his career"
+ },
+ "What was the cause of Marilyn Monroes suicide?": {
+  "omit": true,
+  "why": "Ruled a \"probable suicide\"; insensitive wording as well"
+ },
+ "Which celebrity announced his presidency in 2015?": {
+  "change": {
+   "text": "Which celebrity announced in 2015 that he would run for president in 2020?"
+  },
+  "why": "He announced a 2020 run, not \"his presidency\"",
+  "source": "https://en.wikipedia.org/wiki/2015_MTV_Video_Music_Awards"
+ },
+ "As of the year 2026, how many known moons does Jupiter have?": {
+  "omit": true,
+  "why": "Dated: the count of Jupiter's moons keeps changing as new ones are confirmed"
+ },
+ "In \"Toriko\", which of the following foods is knowingly compatible with Toriko?": {
+  "omit": true,
+  "why": "Nearly unanswerable wording (\"knowingly compatible\")"
+ },
+ "Slovakia is a member of European Union-": {
+  "change": {
+   "text": "Slovakia is a member of the European Union."
+  },
+  "why": "Grammar: missing \"the\" and a stray hyphen"
+ },
+ "You can legally drink alcohol while driving in Mississippi.": {
+  "omit": true,
+  "why": "Misleading and could be unsafe: it rests on a gap in open-container law, drunk driving is still illegal, and the law may change"
+ },
+ "\"Friday,\" the single by Rebecca Black, was released in February 10th, 2011.": {
+  "omit": true,
+  "why": "The video went up on February 10; the single was released in March 2011"
+ },
+ "In a standard game of Monopoly, what colour are the two cheapest properties?": {
+  "change": {
+   "text": "In current standard editions of Monopoly, what colour are the two cheapest properties?"
+  },
+  "why": "Older US boards had purple instead of brown",
+  "source": "https://en.wikipedia.org/wiki/Monopoly_(game)"
+ },
+ "Which of the following is the world's best-selling book?": {
+  "omit": true,
+  "why": "Disputed: Bible, Don Quixote and A Tale of Two Cities are often named; Lord of the Rings sales vary by source"
+ },
+ "What is the equation for the area of a sphere?": {
+  "change": {
+   "text": "What is the formula for the volume of a sphere?"
+  },
+  "why": "The stored answer is the volume, not the area",
+  "source": "https://en.wikipedia.org/wiki/Sphere",
+  "rating": {
+   "typed": "hard",
+   "choice": "medium"
+  }
+ },
+ "In Shakespeare's play Julius Caesar, Caesar's last words were...": {
+  "change": {
+   "text": "In Shakespeare's Julius Caesar, what does Caesar say when he sees Brutus among his attackers?"
+  },
+  "why": "His last words in the play are \"Then fall, Caesar!\"",
+  "source": "https://www.gutenberg.org/cache/epub/1522/pg1522.txt"
+ },
+ "How many games did Arsenal FC go unbeaten during the 2003-2004 season of the English Premier League": {
+  "change": {
+   "text": "How many league games did Arsenal play without losing in the 2003-04 Premier League season?"
+  },
+  "why": "The full unbeaten run was 49, over more than one season",
+  "source": "https://en.wikipedia.org/wiki/2003%E2%80%9304_Arsenal_F.C._season"
+ },
+ "The key of sharps does the key of G# minor contain?": {
+  "change": {
+   "text": "How many sharps does the key of G# minor contain?"
+  },
+  "why": "Grammar: \"The key of sharps\" should be \"How many sharps\""
+ },
+ "Which of these is the name of the largest city in the US state Tennessee?": {
+  "change": {
+   "answer": "Nashville",
+   "wrong": [
+    "Memphis",
+    "Knoxville",
+    "Chattanooga"
+   ]
+  },
+  "why": "Nashville is now larger than Memphis",
+  "source": "https://en.wikipedia.org/wiki/Nashville,_Tennessee",
+  "rating": {
+   "choice": "medium"
+  }
+ },
+ "\"The Big Bang Theory\" was first theorized by a priest of what religious ideology?": {
+  "change": {
+   "wrong": [
+    "Greek Orthodox",
+    "Jewish",
+    "Islamic"
+   ]
+  },
+  "why": "Catholics are Christians, so \"Christian\" was also right",
+  "source": "https://en.wikipedia.org/wiki/Georges_Lema%C3%AEtre",
+  "rating": {
+   "typed": "hard",
+   "choice": "medium"
+  }
+ },
+ "The country of Belize borders which country?": {
+  "change": {
+   "text": "Belize borders Mexico and which other country?"
+  },
+  "why": "Belize also borders Mexico",
+  "source": "https://en.wikipedia.org/wiki/Belize"
+ },
+ "Which country has the Union Jack in its flag?": {
+  "omit": true,
+  "why": "Several countries have it on their flag (Australia, Tuvalu, Fiji); a typed \"Australia\" would be marked wrong"
+ },
+ "Former president Theodore Roosevelt (1900-1908) ran for another term under the Progressive Party in 1912.": {
+  "change": {
+   "text": "Former president Theodore Roosevelt (1901-1909) ran for another term under the Progressive Party in 1912."
+  },
+  "why": "He was president from 1901 to 1909",
+  "source": "https://en.wikipedia.org/wiki/Theodore_Roosevelt"
+ },
+ "What is the symbol for Displacement?": {
+  "omit": true,
+  "why": "Ambiguous: displacement is also written Δx, d or s, and \"r\" is listed as wrong"
+ },
+ "What is the most commonly used noun in the English language?": {
+  "omit": true,
+  "why": "Depends on the corpus; usually given as \"time\" but not provable in general"
+ },
+ "How many chromosomes are in your body cells?": {
+  "change": {
+   "text": "How many pairs of chromosomes are in a typical human body cell?"
+  },
+  "why": "Body cells have 46 chromosomes, which is 23 pairs",
+  "source": "https://en.wikipedia.org/wiki/Chromosome",
+  "rating": {
+   "typed": "medium",
+   "choice": "easy"
+  }
+ },
+ "Which of the following Zelda games did not feature Ganon as a final boss?": {
+  "change": {
+   "wrong": [
+    "Ocarina of Time",
+    "A Link to the Past",
+    "Breath of the Wild"
+   ]
+  },
+  "why": "Ganon isn't the final boss of Skyward Sword either",
+  "source": "https://en.wikipedia.org/wiki/Ganon"
+ },
+ "Who is the only US president to serve two non-consecutive terms in office?": {
+  "change": {
+   "text": "Who was the first US president to serve two non-consecutive terms?"
+  },
+  "why": "Donald Trump has now done it too",
+  "source": "https://en.wikipedia.org/wiki/Grover_Cleveland"
+ },
+ "What year did the New Orleans Saints win the Super Bowl?": {
+  "change": {
+   "text": "In February of what year did the New Orleans Saints win their first Super Bowl?"
+  },
+  "why": "The game in February 2010 ended the 2009 season",
+  "source": "https://en.wikipedia.org/wiki/Super_Bowl_XLIV"
+ },
+ "IMAX stands for Image Maximum.": {
+  "omit": true,
+  "why": "The name is often explained that way but IMAX was coined from \"maximum image\""
+ },
+ "According to the United States' CDC, one in how many Americans die annually due to smoking?": {
+  "change": {
+   "text": "According to the CDC, about one in how many deaths in the US is caused by smoking?"
+  },
+  "why": "It is one in five deaths, not one in five Americans",
+  "source": "https://web.archive.org/web/2023/https://www.cdc.gov/tobacco/data_statistics/fact_sheets/health_effects/tobacco_related_mortality/index.htm"
+ },
+ "What is special about Lake Titicaca?": {
+  "omit": true,
+  "why": "Loose: \"highest navigable lake\" is a popular claim, really for commercial shipping only"
+ },
+ "Virtual reality company Oculus VR lost which of it's co-founders in a freak car accident in 2013?": {
+  "omit": true,
+  "why": "Tasteless: asks which co-founder died in a car accident"
+ },
+ "What was the most populous city in the Americas in 2015?": {
+  "omit": true,
+  "why": "Depends on the count (city proper or urban area): Mexico City is a wrong option but comes close"
+ },
+ "According to the International System of Units, how many bytes are in a kilobyte of RAM?": {
+  "omit": true,
+  "why": "Disputed: a kilobyte of RAM is conventionally 1024 bytes (JEDEC); 1000 is the SI meaning"
+ },
+ "Integration is the reverse of what mathematical operation?": {
+  "change": {
+   "answer": "Differentiation"
+  },
+  "why": "The usual word is differentiation",
+  "source": "https://en.wikipedia.org/wiki/Integral",
+  "rating": {
+   "typed": "medium",
+   "choice": "medium"
+  }
+ },
+ "Who was among those killed in the 2010 Smolensk, Russia plane crash tragedy?": {
+  "change": {
+   "wrong": [
+    "Pope John Paul II",
+    "The Russian Prime Minister",
+    "Albert Putin"
+   ]
+  },
+  "why": "One option was an offensive joke name",
+  "source": "https://en.wikipedia.org/wiki/Smolensk_air_disaster"
+ },
+ "In the TV show \"Rick and Morty\", Rick uses the catchphrase \"Wubba Lubba Dub Dub\", which means what in Birdperson?": {
+  "change": {
+   "wrong": [
+    "I pray that my life ends soon.",
+    "Lets get this party started!",
+    "Where did I park my spaceship?"
+   ]
+  },
+  "why": "One wrong option meant the same as the answer",
+  "source": "https://en.wikipedia.org/wiki/Rick_Sanchez"
+ },
+ "What is the full title of the Prime Minister of the UK?": {
+  "omit": true,
+  "why": "Misleading: \"First Lord of the Treasury\" is a second office the Prime Minister holds, not the full title"
+ },
+ "The phrase \"accident waiting to happen\" is an example of what type of figure of speech?": {
+  "omit": true,
+  "why": "Arguable: it is also described as a metaphor, a listed wrong option"
+ },
+ "Europa Universalis is a strategy video game based on which French board game?": {
+  "omit": true,
+  "why": "The question gives the answer away: the board game has the same name"
+ },
+ "In 2010, Twitter and the United States Library of Congress partnered together to archive every tweet by American citizens.": {
+  "change": {
+   "text": "In 2010, the Library of Congress agreed to archive every public tweet."
+  },
+  "why": "The archive was not limited to American citizens",
+  "source": "https://blogs.loc.gov/loc/2010/04/how-tweet-it-is-library-acquires-entire-twitter-archive/"
+ },
+ "In Psychology, which need appears highest in the \"Maslow's hierarchy of needs\" pyramid?": {
+  "change": {
+   "text": "Which of these needs appears highest in Maslow's hierarchy?"
+  },
+  "why": "Self-actualization, not esteem, is at the top of the pyramid",
+  "source": "https://en.wikipedia.org/wiki/Maslow%27s_hierarchy_of_needs",
+  "rating": {
+   "choice": "medium"
+  }
+ },
+ "Which band is the longest active band in the world with no breaks or line-up changes?": {
+  "omit": true,
+  "why": "Outdated and loose: U2 used a stand-in drummer from 2023, and other long-running bands can claim this"
+ },
+ "Which of the following computer components can be built using only NAND gates?": {
+  "omit": true,
+  "why": "More than one right answer: registers, RAM and a CPU can all be built from NAND gates"
+ },
+ "In what year was the first Transformers movie released?": {
+  "change": {
+   "text": "In what year was the animated film \"The Transformers: The Movie\" released?"
+  },
+  "why": "Most people think of the 2007 film as the first",
+  "source": "https://en.wikipedia.org/wiki/The_Transformers:_The_Movie"
+ },
+ "Android versions are named in alphabetical order.": {
+  "change": {
+   "text": "Android versions from Cupcake to Pie were named in alphabetical order."
+  },
+  "why": "Later versions have no dessert names",
+  "source": "https://source.android.com/docs/setup/reference/build-numbers"
+ },
+ "Which country ranks first in the number of historically active volcanoes?": {
+  "omit": true,
+  "why": "Depends on the source: some lists put the USA or Japan first"
+ },
+ "At what temperature does water boil?": {
+  "change": {
+   "text": "At what temperature in Fahrenheit does water boil at sea level?"
+  },
+  "why": "Depends on the temperature scale and altitude",
+  "source": "https://en.wikipedia.org/wiki/Boiling_point"
+ },
+ "About how many countries are there in the world?": {
+  "omit": true,
+  "why": "Typed mode would mark the exact count, \"195\", wrong because numbers must match"
+ },
+ "What is the largest Muslim country in the world?": {
+  "omit": true,
+  "why": "The corrected question would repeat another one in the file about the most populous Muslim-majority nation"
+ },
+ "Which animated movie was first to feature a celebrity as a voice actor?": {
+  "omit": true,
+  "why": "Wrong: famous actors voiced animated films long before Aladdin (e.g. The Jungle Book in 1967)"
+ },
+ "What was the world's first video game?": {
+  "omit": true,
+  "why": "Disputed: Bertie the Brain, OXO or Tennis for Two are often named instead of draughts"
+ },
+ "What numbers are in the 5th row of Pascal's Triangle?": {
+  "change": {
+   "text": "Counting the single 1 at the top as row 1, what numbers are in the 5th row of Pascal's Triangle?"
+  },
+  "why": "Rows are often counted from 0",
+  "source": "https://en.wikipedia.org/wiki/Pascal%27s_triangle"
+ },
+ "An eggplant is a vegetable.": {
+  "change": {
+   "text": "Botanically speaking, an eggplant is a vegetable."
+  },
+  "why": "It is a vegetable in everyday use, but a fruit in botany",
+  "source": "https://en.wikipedia.org/wiki/Eggplant"
+ },
+ "Which Greek god was the god of the Sun?": {
+  "change": {
+   "text": "Which Greek god personified the Sun and drove its chariot across the sky, before Apollo was linked with that role?"
+  },
+  "why": "Apollo is also widely given as the sun god",
+  "source": "https://en.wikipedia.org/wiki/Helios"
+ },
+ "What is an example of a bacterial pathogen?": {
+  "omit": true,
+  "why": "Loose: cholera is the disease; the pathogen is Vibrio cholerae"
+ },
+ "Which sci-fi cult films plot concerns aliens attempting to prevent humans from creating a doomsday weapon?": {
+  "change": {
+   "text": "Which cult sci-fi film is about aliens trying to stop humans from creating a doomsday weapon?"
+  },
+  "why": "Grammar: \"sci-fi cult films plot\""
+ },
+ "How many teeth does the average adult mouth have (except for wisdom teeth)?": {
+  "change": {
+   "text": "How many teeth are in a full adult set, including wisdom teeth?"
+  },
+  "why": "32 includes the wisdom teeth",
+  "source": "https://en.wikipedia.org/wiki/Human_tooth",
+  "rating": {
+   "choice": "easy",
+   "typed": "easy"
+  }
+ },
+ "In the world strategy game 'Sid Meier's Civilization', a programming bug caused the AI depiction of Gandhi to do which of the following?": {
+  "omit": true,
+  "why": "False story: Sid Meier has said the aggressive Gandhi bug never existed"
+ },
+ "Which of these stars is the largest?": {
+  "omit": true,
+  "why": "Outdated: later measurements shrank UY Scuti, and other stars are now listed as larger"
+ },
+ "Which of the following countries does NOT recognize Armenia as an independent country?": {
+  "omit": true,
+  "why": "Probably outdated: Pakistan and Armenia established diplomatic relations in 2025"
+ },
+ "Who was the first female protagonist in a video game?": {
+  "omit": true,
+  "why": "Wrong: other games had female leads before Metroid (1986), such as Ms. Pac-Man and Kangaroo"
+ },
+ "The fourth funnel of the RMS Titanic was fake designed to make the ship look more powerful and symmetrical.": {
+  "change": {
+   "text": "Only three of the RMS Titanic's four funnels were working smokestacks."
+  },
+  "why": "The fourth funnel was also used for ventilation, so not simply fake",
+  "source": "https://en.wikipedia.org/wiki/Titanic"
+ },
+ "How many sovereign states are members of the United Nations?": {
+  "change": {
+   "answer": "193",
+   "wrong": [
+    "195",
+    "153",
+    "178"
+   ]
+  },
+  "why": "The UN has 193 members",
+  "source": "https://en.wikipedia.org/wiki/Member_states_of_the_United_Nations",
+  "rating": {
+   "typed": "hard",
+   "choice": "hard"
+  }
+ },
+ "Who was walking like an Egyptian in 1981?": {
+  "change": {
+   "text": "Who was walking like an Egyptian in 1986?"
+  },
+  "why": "The song came out in 1986",
+  "source": "https://en.wikipedia.org/wiki/Walk_Like_an_Egyptian"
+ },
+ "There are 6 legendary cards in \"Clash Royale\".": {
+  "omit": true,
+  "why": "Outdated: Clash Royale has added many legendary cards since"
+ },
+ "What was the first recorded object to ever reach space?": {
+  "omit": true,
+  "why": "Wrong or disputed: a German V-2 passed 100 km in 1944, before Bumper-WAC (1949)"
+ },
+ "Which Game Boy from the Game Boy series of portable video game consoles was released first?": {
+  "change": {
+   "text": "Which of these Game Boy models was released first?"
+  },
+  "why": "The original Game Boy came first, but it isn't an option",
+  "source": "https://en.wikipedia.org/wiki/Game_Boy_Color",
+  "rating": {
+   "choice": "medium"
+  }
+ },
+ "The Olympics tennis court is a giant green screen.": {
+  "omit": true,
+  "why": "Doubtful claim: no clear source for an Olympic tennis court being a \"giant green screen\""
+ },
+ "Which of the following songs did Elton John perform following Princess Diane's passing?": {
+  "change": {
+   "text": "Which song did Elton John perform at Princess Diana's funeral?",
+   "answer": "Candle in the Wind"
+  },
+  "why": "Wrong names for the princess and the song",
+  "source": "https://en.wikipedia.org/wiki/Candle_in_the_Wind_1997",
+  "rating": {
+   "choice": "easy",
+   "typed": "medium"
+  }
+ },
+ "How many copies have Metallica album \"Metallica\" (A.K.A The Black Album) sold worldwide (in Millions of Copies)?": {
+  "omit": true,
+  "why": "Dated sales figure; no player would know it to half a million"
+ },
+ "Which of the following vehicles from Ford is named after a WW2 Fighter Plane?": {
+  "omit": true,
+  "why": "Disputed: Ford's own history gives more than one origin for the name, including the horse"
+ },
+ "What did Gregory Mendel use to test genetic crossovers?": {
+  "change": {
+   "text": "What plants did Gregor Mendel use in his famous heredity experiments?",
+   "wrong": [
+    "Roses",
+    "Tulips",
+    "Sunflowers"
+   ]
+  },
+  "why": "His name was Gregor, and peas have flowers, which was a wrong option",
+  "source": "https://en.wikipedia.org/wiki/Gregor_Mendel"
+ },
+ "What was the name of the first MMORPG to popularize the genre?": {
+  "omit": true,
+  "why": "Matter of opinion: \"popularize the genre\" could also be EverQuest or World of Warcraft (listed as wrong)"
+ },
+ "How many laws of thermodynamics are there?": {
+  "change": {
+   "text": "Counting the \"zeroth\" law, how many laws of thermodynamics are there?"
+  },
+  "why": "Many people count only three",
+  "source": "https://en.wikipedia.org/wiki/Laws_of_thermodynamics"
+ },
+ "Where is Hadrian's Wall located?": {
+  "change": {
+   "text": "In which country is Hadrian's Wall?",
+   "answer": "England",
+   "wrong": [
+    "Scotland",
+    "Wales",
+    "Ireland"
+   ]
+  },
+  "why": "The wall crosses northern England, not just Carlisle",
+  "source": "https://en.wikipedia.org/wiki/Hadrian%27s_Wall",
+  "rating": {
+   "typed": "medium",
+   "choice": "medium"
+  }
+ },
+ "Pink Floyd's 1973 album \"Animals\" features a photograph of Battersea Power Station.": {
+  "change": {
+   "text": "Pink Floyd's 1977 album \"Animals\" features a photograph of Battersea Power Station."
+  },
+  "why": "The album came out in 1977",
+  "source": "https://en.wikipedia.org/wiki/Animals_(Pink_Floyd_album)"
+ },
+ "What fast food chain has the most locations globally?": {
+  "omit": true,
+  "why": "Outdated: McDonald's (a listed wrong answer) has passed Subway in number of locations"
+ },
+ "Who was the winner of \"Big Brother\" Season 10?": {
+  "omit": true,
+  "why": "The same question is already in the file with other options"
+ },
+ "Which color cannot be produced in Roses, even through genetic alteration?": {
+  "omit": true,
+  "why": "Arguable: \"even through genetic alteration\" overstates it; bluish roses have been engineered"
+ },
+ "What does SSD stand for?": {
+  "omit": true,
+  "why": "The same question is already in the file with other options"
+ },
+ "How many sonatas did Ludwig van Beethoven write?": {
+  "change": {
+   "text": "How many piano sonatas did Ludwig van Beethoven write?"
+  },
+  "why": "32 counts only the piano sonatas",
+  "source": "https://en.wikipedia.org/wiki/List_of_compositions_by_Ludwig_van_Beethoven"
+ },
+ "A Mac is not a PC": {
+  "omit": true,
+  "why": "Arguable: in everyday use \"PC\" means a Windows computer"
+ },
+ "Which element has the highest melting point?": {
+  "change": {
+   "text": "Which metal has the highest melting point?",
+   "answer": "Tungsten",
+   "wrong": [
+    "Platinum",
+    "Osmium",
+    "Iron"
+   ]
+  },
+  "why": "Carbon doesn't melt at normal pressure",
+  "source": "https://en.wikipedia.org/wiki/Melting_point",
+  "rating": {
+   "typed": "medium",
+   "choice": "medium"
+  }
+ },
+ "Which is the world's longest river?": {
+  "omit": true,
+  "why": "Disputed: some measurements make the Amazon longer"
+ },
+ "Which country did the Eureka Rebellion, an 1856 battle against colonial rule, take place in?": {
+  "change": {
+   "text": "Which country did the Eureka Rebellion, an 1854 battle against colonial rule, take place in?"
+  },
+  "why": "The rebellion was in 1854",
+  "source": "https://en.wikipedia.org/wiki/Eureka_Rebellion"
+ },
+ "Who succeded Josef Stalin as the leader of the Soviet Union?": {
+  "omit": true,
+  "why": "Arguable: Malenkov (a listed wrong answer) briefly led first in 1953"
+ },
+ "This mobile OS held the largest market share in 2012.": {
+  "omit": true,
+  "why": "Wrong or disputed: by 2012 Android led the smartphone market worldwide"
+ },
+ "It's not possible to format a write-protected DVD-R Hard Disk.": {
+  "omit": true,
+  "why": "Broken wording: a DVD-R isn't a hard disk"
+ },
+ "Which of these countries is the smallest by population?": {
+  "omit": true,
+  "why": "Outdated: Slovakia (a listed wrong answer) now has slightly fewer people than Norway"
+ },
+ "El Niño pushes warm water to the coasts of the Western Pacific during winter.": {
+  "change": {
+   "text": "El Niño pushes warm Pacific water east, toward the Americas."
+  },
+  "why": "El Niño moves warm water east, not west",
+  "source": "https://en.wikipedia.org/wiki/El_Ni%C3%B1o%E2%80%93Southern_Oscillation"
+ },
+ "Who is the only voice actor to have a speaking part in all of the Disney Pixar feature films?": {
+  "omit": true,
+  "why": "Outdated: he hasn't had a speaking part in every recent Pixar film"
+ },
+ "What was the name of the national hero of the Philippines who inspired and lead the Philippine Revolution against colonial Spain?": {
+  "change": {
+   "text": "Which national hero of the Philippines inspired the revolution against Spain with his novels?"
+  },
+  "why": "Rizal inspired the revolution but didn't lead it",
+  "source": "https://en.wikipedia.org/wiki/Jos%C3%A9_Rizal"
+ },
+ "What is the name of the final villain in the manga series \"Bleach\"?": {
+  "omit": true,
+  "why": "The wrong options are other spellings of the right answer"
+ },
+ "Which country is hosting the 2022 FIFA World Cup?": {
+  "omit": true,
+  "why": "The same question is already in the file, in the past tense"
+ },
+ "There is a Rolls-Royce model called the 'Spectre'": {
+  "change": {
+   "answer": "True",
+   "wrong": [
+    "False"
+   ]
+  },
+  "why": "Rolls-Royce launched the Spectre in 2023",
+  "source": "https://en.wikipedia.org/wiki/Rolls-Royce_Spectre"
+ },
+ "What is the fastest road legal car in the world?": {
+  "omit": true,
+  "why": "Outdated: other cars have since claimed the record"
+ },
+ "How many different notes is the tune, \"Song of Healing\", comprised of in \"The Legend of Zelda: Majora's Mask\"?": {
+  "omit": true,
+  "why": "Arguable: the tune is six notes long, using three different ones"
+ },
+ "If you dip a dry towel into a tub full of water, water will climb up the towel by a phenomenon called \"Cartillary Action\"": {
+  "omit": true,
+  "why": "Trick question: it is false only because \"capillary\" is misspelled"
+ },
+ "There are no deserts in Europe.": {
+  "omit": true,
+  "why": "Disputed: Spain's Tabernas is often called Europe's only desert"
+ },
+ "In Alfred Hitchcock's film 'Psycho' it is said he used chocolate syrup to simulate the blood in the famous shower scene from": {
+  "omit": true,
+  "why": "The same fact is already asked in another question in the file"
+ },
+ "What is generally considered to be William Shakespeare's birth date?": {
+  "change": {
+   "text": "What is traditionally given as William Shakespeare's birth date?"
+  },
+  "why": "April 23 is tradition, not a recorded fact",
+  "source": "https://en.wikipedia.org/wiki/William_Shakespeare"
+ },
+ "Which film has been critically regarded as the best film of all time?": {
+  "omit": true,
+  "why": "Matter of opinion: polls differ by year and by who is asked"
+ },
+ "In what year was McDonald's founded?": {
+  "change": {
+   "text": "In what year did Ray Kroc open his first McDonald's?"
+  },
+  "why": "The McDonald brothers started earlier; 1955 is Ray Kroc's start",
+  "source": "https://en.wikipedia.org/wiki/McDonald%27s"
+ },
+ "What is radiation measured in?": {
+  "omit": true,
+  "why": "Loose: radiation is measured in several units (sievert, rad, becquerel), so a typed one would be marked wrong"
+ },
+ "What country has a horizontal bicolor red and white flag?": {
+  "change": {
+   "text": "Which European country's flag is just two horizontal bands, red on top and white below?",
+   "wrong": [
+    "Bahrain",
+    "Malta",
+    "Liechtenstein"
+   ]
+  },
+  "why": "Indonesia's flag is the same",
+  "source": "https://en.wikipedia.org/wiki/Flag_of_Monaco"
+ },
+ "What African country has Portuguese as its official language?": {
+  "change": {
+   "text": "Which country on Africa's southeast coast, opposite Madagascar, has Portuguese as its official language?"
+  },
+  "why": "Angola and others also have Portuguese",
+  "source": "https://en.wikipedia.org/wiki/Mozambique"
+ },
+ "Which one of these games came out first?": {
+  "omit": true,
+  "why": "Arguable: Minecraft was publicly playable from 2009, two years before Terraria"
+ },
+ "When did Canada leave the confederation to become their own nation?": {
+  "change": {
+   "text": "On what date did Canada become a self-governing dominion?"
+  },
+  "why": "Canada was formed by Confederation; it didn't leave one",
+  "source": "https://en.wikipedia.org/wiki/Canadian_Confederation"
+ },
+ "Zebras are white with black stripes.": {
+  "omit": true,
+  "why": "Disputed or trick wording: \"white with black stripes\" is how many people were taught it"
+ },
+ "During World War 2, with tank was the most fear by the allies?": {
+  "omit": true,
+  "why": "Matter of opinion: the Tiger, listed as wrong, is more often named as the most feared"
+ },
+ "The surface area of Russia is slightly larger than that of the dwarf planet Pluto.": {
+  "change": {
+   "text": "The surface area of Pluto is slightly larger than that of Russia."
+  },
+  "why": "Pluto's surface is slightly larger, not Russia's",
+  "source": "https://en.wikipedia.org/wiki/Pluto"
+ },
+ "What was the first Disney movie to use CGI?": {
+  "omit": true,
+  "why": "Disputed: Disney's own Tron (1982), a listed wrong answer, used CGI three years earlier"
+ },
+ "Who is the star of the AMC series Breaking Bad?": {
+  "change": {
+   "text": "Who is the main character of the AMC series Breaking Bad?"
+  },
+  "why": "Walter White is the character, not the star",
+  "source": "https://en.wikipedia.org/wiki/Breaking_Bad"
+ },
+ "What is the area of a circle with a diameter of 20 inches if π= 3.1415?": {
+  "change": {
+   "answer": "314.15 square inches",
+   "wrong": [
+    "380.1215 square inches",
+    "3141.5 square inches",
+    "1256.6 square inches"
+   ]
+  },
+  "why": "Areas are in square inches",
+  "source": "https://en.wikipedia.org/wiki/Area_of_a_circle"
+ },
+ "The Axiom of Preventive Medicine states that people with ___ risk for a disease should be screened and we should treat ___ of those people.": {
+  "omit": true,
+  "why": "Broken fill-in-the-blank, and only meaningful to medical students"
+ },
+ "Carcassonne is based on which French town?": {
+  "omit": true,
+  "why": "The question gives the answer away: the town has the same name as the game"
+ },
+ "Who was the Confederate general in the American Civil War?": {
+  "change": {
+   "text": "Who commanded the Confederate Army of Northern Virginia for most of the American Civil War?"
+  },
+  "why": "There were many Confederate generals",
+  "source": "https://en.wikipedia.org/wiki/Robert_E._Lee",
+  "rating": {
+   "typed": "medium",
+   "choice": "easy"
+  }
+ },
+ "Who discovered Penicillin?": {
+  "change": {
+   "answer": "Alexander Fleming"
+  },
+  "why": "Spelling: Fleming has one m"
+ },
+ "Sitting for more than three hours a day can cut two years off a person's life expectancy.": {
+  "omit": true,
+  "why": "Rests on one study's estimate; hard to call simply true"
+ },
+ "Who was the original drummer for The Beatles?": {
+  "omit": true,
+  "why": "Disputed: Pete Best, a listed wrong answer, is usually named; Tommy Moore only filled in briefly in 1960"
+ },
+ "According to Fair Works Australia, how long do you have to work to get Long Service Leave?": {
+  "omit": true,
+  "why": "Not general: long service leave rules differ by Australian state"
+ },
+ "A universal set, or a set that contains all sets, exists.": {
+  "omit": true,
+  "why": "Depends on the set theory used, so neither answer is simply right"
+ },
+ "Joseph Smith was the founder of what religion?": {
+  "change": {
+   "wrong": [
+    "Buddhism",
+    "Seventh-day Adventism",
+    "Hinduism"
+   ]
+  },
+  "why": "Mormonism is a branch of Christianity, so that was arguably right",
+  "source": "https://en.wikipedia.org/wiki/Joseph_Smith"
+ },
+ "Which US state was the first to allow women to vote in 1869?": {
+  "change": {
+   "text": "Which US territory, now a state, was the first to give women the vote, in 1869?",
+   "wrong": [
+    "Utah",
+    "Colorado",
+    "Washington"
+   ]
+  },
+  "why": "Wyoming was still a territory in 1869",
+  "source": "https://en.wikipedia.org/wiki/Women%27s_suffrage_in_Utah"
+ },
+ "Which driver has been the Formula 1 world champion for a record 7 times?": {
+  "change": {
+   "text": "Who was the first Formula 1 driver to win seven world championships?"
+  },
+  "why": "Lewis Hamilton has also won seven",
+  "source": "https://en.wikipedia.org/wiki/List_of_Formula_One_World_Drivers%27_Champions"
+ },
+ "Which movie sequel had improved box office results compared to its original film?": {
+  "omit": true,
+  "why": "Makes no sense without the options: thousands of sequels fit"
+ },
+ "Kraft \"Cheez Whiz\" contains cheese culture, but doesn't actually contain cheese": {
+  "omit": true,
+  "why": "Recipe changes over time and by country, so the statement is shaky"
+ },
+ "Who was the topscorer for England national football team?": {
+  "change": {
+   "text": "Who was the England men's team's top scorer before Harry Kane broke the record?"
+  },
+  "why": "Harry Kane has passed Rooney's record",
+  "source": "https://en.wikipedia.org/wiki/Harry_Kane"
+ },
+ "How many fingers does a single human hand have?": {
+  "omit": true,
+  "why": "Trick question: most people count five fingers including the thumb, and typing \"five\" would be marked wrong"
+ },
+ "For what reason would a spotted hyena \"laugh\"?": {
+  "omit": true,
+  "why": "Arguable: hyenas also \"laugh\" when excited, which is a listed wrong answer"
+ },
+ "What organelle aids in synthesis of DNA in cells?": {
+  "change": {
+   "text": "What organelle makes proteins in cells?"
+  },
+  "why": "Ribosomes make proteins, not DNA",
+  "source": "https://en.wikipedia.org/wiki/Ribosome",
+  "rating": {
+   "typed": "medium",
+   "choice": "medium"
+  }
+ },
+ "Which film star has his statue in Leicester Square?": {
+  "omit": true,
+  "why": "Outdated: the square now has several film statues, including one of Mr. Bean (Rowan Atkinson, a listed wrong answer)"
+ },
+ "A Boolean value of \"0\" represents which of these words?": {
+  "change": {
+   "text": "In the C programming language, the number 0 counts as \"true\"."
+  },
+  "why": "It asked \"which of these words\" but shows True and False buttons",
+  "source": "https://en.wikipedia.org/wiki/Boolean_data_type"
+ },
+ "Water is naturally coloured blue.": {
+  "change": {
+   "text": "Pure water has a very faint blue color.",
+   "answer": "True",
+   "wrong": [
+    "False"
+   ]
+  },
+  "why": "Pure water is very slightly blue",
+  "source": "https://en.wikipedia.org/wiki/Color_of_water"
+ },
+ "In \"Overwatch,\" what is the hero McCree's full name?": {
+  "omit": true,
+  "why": "Outdated: the character was renamed Cole Cassidy in 2021"
+ },
+ "What is the bloodiest event in United States history, in terms of casualties?": {
+  "omit": true,
+  "why": "The corrected question would repeat another one in the file about Antietam"
+ },
+ "Which of these is not an Ed Sheeran album?": {
+  "omit": true,
+  "why": "Outdated: Ed Sheeran released \"-\" (Subtract) in 2023, so every option is now an album"
+ },
+ "Which country was an allied power in World War II?": {
+  "change": {
+   "text": "Which of these countries was an Allied power in World War II?"
+  },
+  "why": "Several countries were Allied powers",
+  "source": "https://en.wikipedia.org/wiki/Allies_of_World_War_II",
+  "rating": {
+   "choice": "easy"
+  }
+ },
+ "What was the FIRST Valve game to have VR?": {
+  "omit": true,
+  "why": "Arguable: Team Fortress 2 supported VR headsets three years before The Lab"
+ },
+ "Crystal Pepsi was first sold in US markets in 1993.": {
+  "omit": true,
+  "why": "Shaky: it was test-sold in 1992 and went nationwide around the start of 1993"
+ },
+ "What is the designation given to the Marvel Cinematic Universe?": {
+  "omit": true,
+  "why": "Outdated: in \"Doctor Strange in the Multiverse of Madness\" (2022) the MCU is called Earth-616, a listed wrong answer"
+ },
+ "How tall is the Burj Khalifa?": {
+  "omit": true,
+  "why": "Conflicts with another question in the file; the building's height is given two ways"
+ },
+ "Arriva is owned by the Deutsche Bahn.": {
+  "omit": true,
+  "why": "Outdated: Deutsche Bahn sold Arriva in 2024"
+ },
+ "What is the average life span of a garden ant?": {
+  "omit": true,
+  "why": "Wrong as asked: only queens live that long; workers live a few years at most"
+ },
+ "What is the oldest team in Major League Baseball?": {
+  "omit": true,
+  "why": "Disputed: the Cincinnati Reds, a listed wrong answer, are usually called the first professional team"
+ },
+ "The French mathematician Évariste Galois is primarily known for his work in which?": {
+  "omit": true,
+  "why": "The question gives the answer away: the theory is named after him"
+ },
+ "Which NBA player has the most games played over the course of their career?": {
+  "omit": true,
+  "why": "May be going out of date: LeBron James is close to or past this record"
+ },
+ "What is the chemical makeup of water?": {
+  "change": {
+   "answer": "H2O"
+  },
+  "why": "Spelling: H2O was typed with a zero"
+ },
+ "Which team has won the most Stanley Cups in the NHL?": {
+  "change": {
+   "answer": "Montreal Canadiens"
+  },
+  "why": "Spelling: the team is the Canadiens"
+ },
+ "What is the number of keys on a standard Windows Keyboard?": {
+  "omit": true,
+  "why": "Only true for one full-size US layout; \"standard\" is loose"
+ },
+ "Which building was set aflame on August 24th, 1812?": {
+  "change": {
+   "text": "Which building was set aflame on August 24th, 1814?"
+  },
+  "why": "It was 1814",
+  "source": "https://en.wikipedia.org/wiki/Burning_of_Washington"
+ },
+ "Which game was the Game of the Year in 2018?": {
+  "change": {
+   "text": "Which game won Game of the Year at The Game Awards 2018?"
+  },
+  "why": "Different outlets picked different games",
+  "source": "https://en.wikipedia.org/wiki/The_Game_Awards_2018"
+ },
+ "Which dictator killed the most people?": {
+  "omit": true,
+  "why": "Estimates vary widely by historian, so one answer can't be proven"
+ },
+ "What date is referenced in the 1971 song \"September\" by Earth, Wind & Fire?": {
+  "change": {
+   "text": "What date is referenced in the 1978 song \"September\" by Earth, Wind & Fire?"
+  },
+  "why": "The song came out in 1978",
+  "source": "https://en.wikipedia.org/wiki/September_(Earth,_Wind_%26_Fire_song)"
+ },
+ "Which of the following card games revolves around numbers and basic math?": {
+  "omit": true,
+  "why": "Odd: Uno is about matching numbers and colors, not math, and Twister isn't a card game"
+ },
+ "Nickelodeon is owned by what parent company?": {
+  "omit": true,
+  "why": "Outdated: Viacom merged with CBS in 2019 and became Paramount"
+ },
+ "Dracula is destroyed by contact with sunlight": {
+  "change": {
+   "text": "In Bram Stoker's novel, Dracula is destroyed by contact with sunlight."
+  },
+  "why": "Many films do kill Dracula with sunlight, but not the novel",
+  "source": "https://en.wikipedia.org/wiki/Count_Dracula"
+ },
+ "This Canadian television sportscaster is known for his \"Hockey Night in Canada\" role, a commentary show during hockey games.": {
+  "change": {
+   "text": "Which Canadian sportscaster was known for \"Coach's Corner\" on Hockey Night in Canada until 2019?"
+  },
+  "why": "Don Cherry left the show in 2019",
+  "source": "https://en.wikipedia.org/wiki/Don_Cherry"
+ }
+}
