@@ -1,12 +1,13 @@
-import { WAGERS } from '../../shared/config.ts'
+import { wagersFor } from '../../shared/config.ts'
 
-type Props = { left: number[]; chosen: number | null; onChoose: (wager: number) => void }
+type Props = { rounds: number; left: number[]; chosen: number | null; onChoose: (wager: number) => void }
 
-/** The wagers 1-10 as two rows of circles. Used ones are struck through. */
-export function WagerPicker({ left, chosen, onChoose }: Props) {
+/** A circle for every wager, five in a row. Used ones are struck through. */
+export function WagerPicker({ rounds, left, chosen, onChoose }: Props) {
+  const wagers = wagersFor(rounds)
   return (
-    <div className="wagers" role="group" aria-label="Your wager">
-      {WAGERS.map((wager) => {
+    <div className={wagers.length > 10 ? 'wagers many' : 'wagers'} role="group" aria-label="Your wager">
+      {wagers.map((wager) => {
         const isUsed = !left.includes(wager)
         return (
           <button

@@ -11,7 +11,7 @@
 
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { FINAL_ROUND, NORMAL_ROUNDS, PING_MS } from '../shared/config.ts'
+import { PING_MS } from '../shared/config.ts'
 import { CLOSE } from '../shared/types.ts'
 import type { ClientMessage, Difficulty, Question, RoomView, ServerMessage } from '../shared/types.ts'
 import { getTestServer } from './test-server.ts'
@@ -78,10 +78,9 @@ class Phone {
 function checkForLeaks(room: RoomView, raw: string) {
   assert(!raw.includes('simulated-'), 'a secret player token was sent out')
   if (room.phase === 'calculating') {
-    assert.deepEqual([room.correctAnswer, room.results, room.question, room.yourBadge], [null, null, null, null])
-    messagesChecked++
+    assert.deepEqual([room.correctAnswer, room.results, room.yourBadge], [null, null, null])
   }
-  if (room.phase !== 'question') return
+  if (room.phase !== 'question' && room.phase !== 'calculating') return
   assert.equal(room.correctAnswer, null)
   assert.equal(room.results, null)
   const { text, options, ...rest } = room.question!
@@ -117,7 +116,8 @@ function answerQuestion(phone: Phone, isRight: boolean, wager: number | null) {
   phone.send({ type: 'answer', answer: isRight ? question.answer : wrongAnswer, wager })
 }
 
-async function playGame(mode: 'typed' | 'choice') {
+async function playGame(mode: 'typed' | 'choice', rounds: number) {
+  const finalRound = rounds + 1
   const response = await fetch(`${server}/api/rooms`, { method: 'POST' })
   const { code } = (await response.json()) as { code: string }
   const phones = Array.from({ length: PLAYERS }, (_, index) => new Phone(index + 1))
@@ -128,12 +128,12 @@ async function playGame(mode: 'typed' | 'choice') {
   assert.equal(new Set(host.room!.players.map((player) => player.duck)).size, PLAYERS, 'every duck is different')
   await waitUntil(() => phones.every((phone) => phone.photosReceived.size === 1), 'the photo to reach everyone')
 
-  host.send({ type: 'settings', settings: { mode } })
-  await waitUntil(() => phones[5].room!.settings.mode === mode, 'the settings')
+  host.send({ type: 'settings', settings: { mode, rounds } })
+  await waitUntil(() => phones[5].room!.settings.mode === mode && phones[5].room!.settings.rounds === rounds, 'the settings')
   await waitForOpenRoom(code)
   host.send({ type: 'start' })
 
-  for (let round = 1; round <= NORMAL_ROUNDS; round++) {
+  for (let round = 1; round <= rounds; round++) {
     await everyone(phones, 'question', round)
 
     if (round === 5) {
@@ -143,7 +143,7 @@ async function playGame(mode: 'typed' | 'choice') {
       await waitUntil(() => host.room!.players.some((player) => !player.connected), 'the drop to be noticed')
       await dropped.connect(code)
       assert.equal(dropped.you.score, scoreBefore, 'a returning phone keeps its score')
-      assert.equal(dropped.room!.yourWagersLeft.length, NORMAL_ROUNDS - 4, 'and its wagers')
+      assert.equal(dropped.room!.yourWagersLeft.length, rounds - 4, 'and its wagers')
       assert.equal(dropped.room!.phase, 'question')
       console.log(`  round 5: ${dropped.name} dropped out and came back with ${scoreBefore} points`)
     }
@@ -161,19 +161,19 @@ async function playGame(mode: 'typed' | 'choice') {
     host.send({ type: 'next' })
   }
 
-  await everyone(phones, 'vote', FINAL_ROUND)
+  await everyone(phones, 'vote', finalRound)
   phones.forEach((phone, index) => phone.send({ type: 'vote', difficulty: (['easy', 'hard', 'hard'] as Difficulty[])[index % 3] }))
-  await everyone(phones, 'finalWager', FINAL_ROUND)
+  await everyone(phones, 'finalWager', finalRound)
   assert.equal(host.room!.final!.difficulty, 'hard')
   phones.forEach((phone, index) => phone.send({ type: 'finalWager', wager: [0, 10, 20][index % 3] }))
-  await everyone(phones, 'question', FINAL_ROUND)
+  await everyone(phones, 'question', finalRound)
   phones.forEach((phone, index) => {
     const isRight = index % 2 === 0
     const wager = [0, 10, 20][index % 3]
     phone.expectedScore = Math.max(0, phone.expectedScore + (isRight ? wager : -wager))
     answerQuestion(phone, isRight, null)
   })
-  await everyone(phones, 'reveal', FINAL_ROUND)
+  await everyone(phones, 'reveal', finalRound)
   checkScores(phones)
   host.send({ type: 'next' })
   await waitUntil(() => phones.every((phone) => phone.room!.phase === 'awards'), 'the awards')
@@ -238,10 +238,10 @@ async function waitForOpenRoom(code: string) {
   throw new Error('The room did not show up in the open rooms list')
 }
 
-for (const mode of ['typed', 'choice'] as const) {
-  console.log(`${PLAYERS} phones, ${mode} answers`)
+for (const [mode, rounds] of [['typed', 10], ['choice', 5], ['typed', 15]] as const) {
+  console.log(`${PLAYERS} phones, ${mode} answers, ${rounds} questions`)
   const startedAt = Date.now()
-  await playGame(mode)
+  await playGame(mode, rounds)
   console.log(`  full game in ${((Date.now() - startedAt) / 1000).toFixed(1)}s, all scores match`)
 }
 console.log(`No leaks in ${messagesChecked} messages sent before a reveal.`)

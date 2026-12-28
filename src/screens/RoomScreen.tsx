@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AUTO_NEXT_WARNING_SECONDS, FINAL_WAGER_SECONDS, NORMAL_ROUNDS, VOTE_SECONDS } from '../../shared/config.ts'
+import { FINAL_WAGER_SECONDS, VOTE_SECONDS } from '../../shared/config.ts'
 import type { Action, CategoryInfo, PlayerView, RoomView } from '../../shared/types.ts'
 import { PhotosContext } from '../components/Avatar.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
@@ -10,7 +10,6 @@ import { TopBar } from '../components/TopBar.tsx'
 import { save } from '../storage.ts'
 import { useRoom } from '../useRoom.ts'
 import { AwardsScreen } from './AwardsScreen.tsx'
-import { CalculatingScreen } from './CalculatingScreen.tsx'
 import { FinalWagerScreen } from './FinalWagerScreen.tsx'
 import { LobbyScreen } from './LobbyScreen.tsx'
 import { MessageScreen } from './MessageScreen.tsx'
@@ -49,13 +48,11 @@ export function RoomScreen({ code, categories, onExit }: Props) {
     <PhotosContext value={photos}>
       <main className={room.isFinal ? 'screen quackpot' : 'screen'}>
         {room.phase === 'question' && room.heckle && <SkippedBanner key={`skipped before ${room.question!.text}`} line={room.heckle} />}
-        <TopBar title={titleFor(room, secondsLeft)} onLeave={() => setIsLeaving(true)} />
+        <TopBar title={titleFor(room)} onLeave={() => setIsLeaving(true)} />
         {!isConnected && <p className="banner">Connection lost. Reconnecting…</p>}
         {error && <p className="banner">{error}</p>}
         <HostNotice room={room} />
-        {(room.phase === 'question' || room.phase === 'vote' || room.phase === 'finalWager') && (
-          <Countdown secondsLeft={secondsLeft} total={countdownSeconds(room)} />
-        )}
+        {room.phase !== 'reveal' && <Countdown secondsLeft={secondsLeft} total={countdownSeconds(room)} isOver={room.phase === 'calculating'} />}
         {renderPhase(props, categories)}
         {isLeaving && (
           <ConfirmDialog
@@ -78,10 +75,9 @@ function renderPhase(props: GameScreenProps, categories: CategoryInfo[]) {
     case 'lobby':
       return <LobbyScreen {...props} categories={categories} />
     case 'question':
+    case 'calculating': // the same screen, so that nothing moves
       // A new key makes React start fresh, so the last answer isn't still typed in.
       return <QuestionScreen key={props.room.question!.text} {...props} />
-    case 'calculating':
-      return <CalculatingScreen {...props} />
     case 'reveal':
       return <RevealScreen {...props} />
     case 'vote':
@@ -117,13 +113,9 @@ function leaveWarning(room: RoomView) {
   return { title, confirmLabel, text: isPlaying ? 'You will lose your score. The others play on.' : 'You can come back with the room code.' }
 }
 
-function titleFor(room: RoomView, secondsLeft: number | null): string {
-  // The host is taking their time: warn everyone that the game goes on.
-  if (room.phase === 'reveal' && secondsLeft !== null && secondsLeft <= AUTO_NEXT_WARNING_SECONDS) {
-    return `Going on in ${secondsLeft}`
-  }
+function titleFor(room: RoomView): string {
   if (room.phase === 'lobby') return `Room ${room.code}`
   if (room.phase === 'awards') return 'The awards'
   if (room.isFinal) return 'The Quackpot'
-  return `Question ${room.roundNumber} of ${NORMAL_ROUNDS}`
+  return `Question ${room.roundNumber} of ${room.settings.rounds}`
 }

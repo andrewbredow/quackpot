@@ -23,7 +23,7 @@ For a screen without the browser's address bar, add the game to the home screen;
 
 ## The rules
 
-- Ten questions. For each one, wager 1 to 10 points; every number can be used once. Right adds the wager, wrong adds nothing.
+- Ten questions, or five or fifteen. For each one, wager from 1 up to the number of questions; every number can be used once. Right adds the wager, wrong adds nothing.
 - Then The Quackpot: see the category, vote on the difficulty, wager 0, 10 or 20, and answer. Right adds the wager, wrong takes it away.
 - After each question the host can change anyone's result, or skip a bad question so that nobody loses a wager.
 
@@ -37,8 +37,9 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 - A tied vote is settled at random.
 - The final is never true or false.
 - The host is replaced after being gone for a minute, and gets the role back on returning.
-- If the host doesn't go on after the results, the game does it after a minute. **Wait** stops that.
+- Only the host goes on after the results. If the host leaves, another player can.
 - There are three seconds of suspense before the results.
+- If a category doesn't have enough questions of the chosen difficulty, others from that category fill up the game.
 - Heckles are on, and show up about one time in three.
 - The family mix starts on easy; the host can raise it.
 

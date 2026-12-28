@@ -12,11 +12,18 @@ export function useSecondsLeft(endsAt: number | null): number | null {
   return endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000))
 }
 
-export function Countdown({ secondsLeft, total }: { secondsLeft: number | null; total: number }) {
+type Props = {
+  secondsLeft: number | null
+  total: number
+  /** Leaves an empty space, so that the rest of the screen stays where it is. */
+  isOver?: boolean
+}
+
+export function Countdown({ secondsLeft, total, isOver = false }: Props) {
   if (secondsLeft === null) return null
   const share = Math.min(1, secondsLeft / total)
   return (
-    <div className={secondsLeft <= 5 ? 'countdown hurry' : 'countdown'} role="timer">
+    <div className={`countdown ${isOver ? 'over' : secondsLeft <= 5 ? 'hurry' : ''}`} role="timer">
       <div className="countdown-track">
         <div className="countdown-bar" style={{ transform: `scaleX(${share})` }} />
       </div>

@@ -1,4 +1,4 @@
-import { ANSWER_SECONDS_CHOICES, FINAL_ROUND } from '../../shared/config.ts'
+import { ANSWER_SECONDS_CHOICES, ROUNDS_CHOICES } from '../../shared/config.ts'
 import type { CategoryInfo, Settings } from '../../shared/types.ts'
 import { CategorySelect } from './CategorySelect.tsx'
 import { Choice, Switch } from './Choice.tsx'
@@ -12,12 +12,19 @@ type Props = {
 
 /** The host's game options. Every change goes to the server right away. */
 export function SettingsForm({ settings, questionCount, categories, onChange }: Props) {
+  const needed = settings.rounds + 1 // and the final
   return (
     <section className="panel settings">
       <h2>Game options</h2>
 
       <CategorySelect categories={categories} value={settings.category} onChange={(category) => onChange({ category })} />
 
+      <Choice
+        label="Questions, and then the final"
+        value={String(settings.rounds)}
+        onChange={(rounds) => onChange({ rounds: Number(rounds) })}
+        options={ROUNDS_CHOICES.map((rounds) => ({ value: String(rounds), label: String(rounds) }))}
+      />
       <Choice
         label="Difficulty"
         value={settings.difficulty}
@@ -66,9 +73,9 @@ export function SettingsForm({ settings, questionCount, categories, onChange }: 
       />
 
       <p className="hint">
-        {questionCount >= FINAL_ROUND
+        {questionCount >= needed
           ? `${questionCount.toLocaleString('en')} questions fit these options.`
-          : `Only ${questionCount} questions fit these options, so others will be mixed in.`}
+          : `Only ${questionCount} of the ${needed} questions you need fit these options. We’ll add some of another difficulty.`}
       </p>
     </section>
   )

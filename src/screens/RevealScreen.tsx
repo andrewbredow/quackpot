@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { NORMAL_ROUNDS } from '../../shared/config.ts'
 import type { PlayerView, ResultView } from '../../shared/types.ts'
 import { Avatar } from '../components/Avatar.tsx'
 import type { StreakBadge } from '../../shared/humor.ts'
@@ -22,7 +21,7 @@ export function RevealScreen({ room, isHost, send }: GameScreenProps) {
     if (isWrong) quack()
   }, [isWrong])
 
-  const nextLabel = room.isFinal ? 'See the awards' : room.roundNumber === NORMAL_ROUNDS ? 'On to the Quackpot' : 'Next question'
+  const nextLabel = room.isFinal ? 'See the awards' : room.roundNumber === room.settings.rounds ? 'On to the Quackpot' : 'Next question'
 
   return (
     <>
@@ -64,14 +63,9 @@ export function RevealScreen({ room, isHost, send }: GameScreenProps) {
 
       <div className="bottom">
         {isHost ? (
-          <div className="next-row">
-            <button type="button" className="button" onClick={() => send({ type: 'next' })}>
-              {nextLabel}
-            </button>
-            <button type="button" className="button secondary wait" disabled={room.isOnHold} onClick={() => send({ type: 'wait' })}>
-              {room.isOnHold ? 'Waiting' : 'Wait'}
-            </button>
-          </div>
+          <button type="button" className="button" onClick={() => send({ type: 'next' })}>
+            {nextLabel}
+          </button>
         ) : (
           <p className="bottom-note">Waiting for {host?.name ?? 'the host'} to go on</p>
         )}

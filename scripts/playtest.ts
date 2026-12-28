@@ -138,7 +138,8 @@ function findLayoutProblems(): string[] {
   for (const element of document.querySelectorAll('button, select, input:not([type=file]), label.button')) {
     const box = element.getBoundingClientRect()
     if (box.height === 0) continue // hidden while typing
-    if (box.height < 55.5 || box.width < 55.5) found.push(`${describe(element)} is only ${Math.round(box.width)}x${Math.round(box.height)}`)
+    const least = element.matches('.wagers.many .wager') ? 47.5 : 55.5 // fifteen have to be a bit smaller
+    if (box.height < least || box.width < least) found.push(`${describe(element)} is only ${Math.round(box.width)}x${Math.round(box.height)}`)
   }
 
   type Color = [number, number, number, number]
@@ -205,6 +206,17 @@ async function leave(player: Player, warning: RegExp) {
   await player.page.getByRole('dialog').getByText(warning).waitFor()
   await player.page.getByRole('dialog').getByRole('button', { name: /^Leave the/ }).click()
   await player.see('Got a room code?')
+}
+
+/** The places of the question, the box and the player's own answer. */
+function whereThingsAre(player: Player) {
+  return player.page.evaluate(() =>
+    ['.top-bar', '.category', 'h1.question', '.locked-in', '.locked-in h2', '.locked-in .big-text'].map((selector) => {
+      const element = document.querySelector<HTMLElement>(selector)!
+      const { top, left } = element.getBoundingClientRect()
+      return [selector, Math.round(top), Math.round(left), getComputedStyle(element).fontSize]
+    }),
+  )
 }
 
 async function enterName(player: Player, button: string) {
@@ -296,9 +308,12 @@ async function typedGame(all: Player[]) {
   // Listen on Cat's Chrome: the test version of WebKit needs a sound card.
   const tonesBefore = await cat.quackTones()
   await answer(cat, false, 3)
-  for (const player of all.slice(3)) await answer(player, true, 3)
+  for (const player of all.slice(3, -1)) await answer(player, true, 3)
+  const before = await whereThingsAre(ann)
+  await answer(all.at(-1)!, true, 3)
   await Promise.all(all.map((player) => player.page.locator('.calculating').waitFor()))
   await look('calculating', [ann, bob])
+  assert.equal(JSON.stringify(await whereThingsAre(ann)), JSON.stringify(before), 'nothing moves during the suspense')
 
   await Promise.all(all.map((player) => player.see('Scores')))
   await bob.see('Quack!')
@@ -374,6 +389,8 @@ async function choiceGame(all: Player[]) {
   const code = await createRoom(ann)
   console.log(`Multiple choice game in room ${code}`)
   await ann.button('Multiple choice').click()
+  await ann.button('5').click()
+  await ann.page.locator('.choice button[aria-pressed=true]', { hasText: /^5$/ }).waitFor()
 
   // The family mix comes first, starts on easy, and gives the difficulty back.
   const category = ann.page.getByLabel('Category')
@@ -397,15 +414,15 @@ async function choiceGame(all: Player[]) {
   await others[0].see('Multiple choice')
   await ann.button('Start the game').click()
 
-  for (let round = 1; round <= 10; round++) {
-    await Promise.all(all.map((player) => player.see(`Question ${round} of 10`)))
+  for (let round = 1; round <= 5; round++) {
+    await Promise.all(all.map((player) => player.see(`Question ${round} of 5`)))
     if (round <= 3) await look(`choice-question-${round}`, all)
-    for (const [index, player] of all.entries()) await answer(player, (round * index) % 2 === 0, 11 - round)
+    for (const [index, player] of all.entries()) await answer(player, (round * index) % 2 === 0, 6 - round)
     await Promise.all(all.map((player) => player.see('Scores')))
     if (round === 1) await look('choice-reveal', all)
     await noteJokes(all)
     if (await ann.page.locator('.streak-badge').count()) await look(`streak-${round}`, [ann])
-    await ann.button(round === 10 ? 'On to the Quackpot' : 'Next question').click()
+    await ann.button(round === 5 ? 'On to the Quackpot' : 'Next question').click()
   }
   await playFinal(all, ann)
 
@@ -429,7 +446,7 @@ async function choiceGame(all: Player[]) {
   await look('confirm-remove', [ann])
   await ann.button('Keep').click()
   await ann.button('Start the game').click()
-  await Promise.all(all.map((player) => player.see('Question 1 of 10')))
+  await Promise.all(all.map((player) => player.see('Question 1 of 5')))
   for (const player of all) await answer(player, true, 5)
   await Promise.all(all.map((player) => player.see('Scores')))
   await ann.button('Leave the game').click()
@@ -441,31 +458,18 @@ async function choiceGame(all: Player[]) {
   await look('new-host', [bob, others[1]])
   await bob.button('OK').click()
   await bob.button('Next question').click()
-  await Promise.all(others.map((player) => player.see('Question 2 of 10')))
-  for (const player of others) await answer(player, true, 6)
+  await Promise.all(others.map((player) => player.see('Question 2 of 5')))
+  for (const player of others) await answer(player, true, 4)
   await Promise.all(others.map((player) => player.see('Scores')))
-  assert.equal(await scoreOf(bob, 'Bob'), 11)
+  assert.equal(await scoreOf(bob, 'Bob'), 9)
 
   // Ann comes back to the same room, and is the host again.
   await ann.page.goto(`${server}/join/${code}`)
   await enterName(ann, 'Join the game')
-  await ann.button('Wait').waitFor()
+  await ann.button('Next question').waitFor()
   await bob.see('Ann is the host now')
   await look('host-is-back', [ann, bob])
 
-  // She presses Wait, changes a result, and then does nothing for a minute.
-  await ann.button('Wait').click()
-  await ann.button('Waiting').waitFor()
-  await ann.button('Next question').click()
-  await Promise.all(all.map((player) => player.see('Question 3 of 10')))
-  for (const player of all) await answer(player, true, 7)
-  await Promise.all(all.map((player) => player.see('Scores')))
-  const shownAt = Date.now()
-  await bob.page.getByText(/^Going on in \d+$/).waitFor({ timeout: 60_000 })
-  await look('going-on', [ann, bob])
-  await Promise.all(all.map((player) => player.page.getByText('Question 4 of 10').waitFor({ timeout: 20_000 })))
-  const seconds = Math.round((Date.now() - shownAt) / 1000)
-  assert(seconds >= 57 && seconds <= 64, `the game went on after ${seconds} seconds`)
 }
 
 /** Shows pretend rooms at a few sizes, with the longest questions and 20 players. */
@@ -521,6 +525,23 @@ async function worstCases(browser: Browser, name: string, viewport: Size) {
   }
   const counts = Object.entries(tooLong).map(([kind, count]) => `${kind} ${count}`).join(', ')
   console.log(`${viewport.width}x${viewport.height}: ${sample.length} questions, smallest text ${smallest}px, still have to scroll: ${counts}`)
+
+  // Fifteen wagers, on the same questions.
+  const tooLongWith15: Record<string, number> = {}
+  for (const [index, question] of sample.entries()) {
+    if (question.kind !== 'choice') continue
+    const mode = index % 2 ? 'typed' : 'choice'
+    show(showQuestion({ ...question, text: `${question.text}  ` }, mode, false, 15))
+    await page.waitForFunction((text) => document.querySelector('h1.question')?.textContent === text, `${question.text}  `)
+    if (mode === 'choice') await page.locator('.options button').first().click()
+    const missing = await page.evaluate(() => {
+      const [content, heading] = [document.querySelector('.content')!, document.querySelector('h1.question')!]
+      return Math.max(content.scrollHeight - content.clientHeight, heading.scrollHeight - heading.clientHeight)
+    })
+    if (missing > 1) tooLongWith15[mode] = (tooLongWith15[mode] ?? 0) + 1
+    if (index % 100 === 0) await look(`fifteen-${mode}-${index}`, [player])
+  }
+  console.log(`  with 15 wagers, still have to scroll: typed ${tooLongWith15.typed ?? 0}, multiple choice ${tooLongWith15.choice ?? 0}`)
 
   // Typing, with the keyboard taking 260 pixels.
   const typed = sample.filter((question) => question.kind === 'choice').sort((a, b) => b.text.length - a.text.length)[40]

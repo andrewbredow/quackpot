@@ -2,16 +2,18 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { MAX_ANSWER_LENGTH } from '../../shared/config.ts'
 import { useSecondsLeft } from '../components/Countdown.tsx'
 import { FitText } from '../components/FitText.tsx'
+import { LockedIn } from '../components/LockedIn.tsx'
 import { WagerPicker } from '../components/WagerPicker.tsx'
-import { WaitingFor } from '../components/WaitingFor.tsx'
 import { DIFFICULTY_LABELS } from '../labels.ts'
 import type { GameScreenProps } from './RoomScreen.tsx'
 
-export function QuestionScreen({ room, endsAt, send }: GameScreenProps) {
+/** Asks the question. Stays on screen while the answers are checked. */
+export function QuestionScreen({ room, you, endsAt, send }: GameScreenProps) {
   const question = room.question!
   const [answer, setAnswer] = useState('')
   const [wager, setWager] = useState<number | null>(null)
-  const isOutOfTime = useSecondsLeft(endsAt) === 0
+  const isCalculating = room.phase === 'calculating'
+  const isOutOfTime = useSecondsLeft(endsAt) === 0 && !isCalculating
   const wagersRef = useRef<HTMLElement>(null)
 
   const isLockedIn = room.yourAnswer !== null
@@ -47,20 +49,15 @@ export function QuestionScreen({ room, endsAt, send }: GameScreenProps) {
           {room.isFinal && `, you bet ${room.yourWager ?? 0}`}
         </span>
       </p>
-      <FitText text={question.text} />
+      <FitText text={question.text} isFrozen={isCalculating} />
     </>
   )
 
-  if (isLockedIn) {
+  if (isLockedIn || isCalculating) {
     return (
       <div className="content">
         {header}
-        <section className="panel locked-in">
-          <h2>Locked in!</h2>
-          <p className="big-text">{room.yourAnswer || 'No answer'}</p>
-          {!room.isFinal && room.yourWager !== null && <p>Wager: {room.yourWager}</p>}
-          <WaitingFor players={room.players} />
-        </section>
+        <LockedIn room={room} you={you} />
       </div>
     )
   }
@@ -68,7 +65,7 @@ export function QuestionScreen({ room, endsAt, send }: GameScreenProps) {
   const wagers = (
     <section ref={wagersRef} className="wager-section">
       <h2>Your wager</h2>
-      <WagerPicker left={room.yourWagersLeft} chosen={wager} onChoose={setWager} />
+      <WagerPicker rounds={room.settings.rounds} left={room.yourWagersLeft} chosen={wager} onChoose={setWager} />
     </section>
   )
 

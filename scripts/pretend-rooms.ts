@@ -15,7 +15,7 @@ const NAMES = [
 export type PretendScreen = { name: string; view: RoomView; canScroll: boolean }
 
 /** A room with 20 players where `question` is being asked. You are the host. */
-function roomAsking(question: Question, mode: 'typed' | 'choice', isFinal: boolean): { room: Room; tools: Tools } {
+function roomAsking(question: Question, mode: 'typed' | 'choice', isFinal: boolean, rounds = 10): { room: Room; tools: Tools } {
   const plain: Question = { kind: 'choice', difficulty: 'easy', category: 'Art', text: 'Who?', answer: 'Me', wrong: ['a', 'b', 'c'] }
   const tools: Tools = { questions: [plain], now: () => 0, random: Math.random }
   const room = createRoom('WXYZ', tools)
@@ -23,6 +23,7 @@ function roomAsking(question: Question, mode: 'typed' | 'choice', isFinal: boole
   room.players.forEach((player, index) => (player.id = `duck-${index}`))
   room.hostId = 'duck-0'
   room.settings.mode = mode
+  room.settings.rounds = rounds
   handleAction(room, room.hostId!, { type: 'start' }, tools)
   const options = question.kind === 'truefalse' ? ['True', 'False'] : mode === 'choice' ? [question.answer, ...question.wrong] : null
   Object.assign(room.round!, { question, options })
@@ -34,8 +35,8 @@ function roomAsking(question: Question, mode: 'typed' | 'choice', isFinal: boole
   return { room, tools }
 }
 
-export function showQuestion(question: Question, mode: 'typed' | 'choice', isFinal: boolean): RoomView {
-  const { room } = roomAsking(question, mode, isFinal)
+export function showQuestion(question: Question, mode: 'typed' | 'choice', isFinal: boolean, rounds = 10): RoomView {
+  const { room } = roomAsking(question, mode, isFinal, rounds)
   return viewFor(room, room.hostId!, 0)
 }
 
@@ -63,7 +64,7 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
   room.final!.difficulty = 'medium'
   room.final!.votes = Object.fromEntries(room.players.map((player, index) => [player.id, (['easy', 'medium', 'hard'] as const)[index % 3]]))
   const longestWait = [...humor.calculating].sort((a, b) => b.text.length - a.text.length)[0]
-  screens.push({ name: 'calculating', view: { ...view(), phase: 'calculating', heckle: longestWait }, canScroll: false })
+  screens.push({ name: 'calculating', view: { ...showQuestion(longestTyped, 'typed', false), phase: 'calculating', yourAnswer: 'My rather long answer to this question', yourWager: 10, heckle: longestWait }, canScroll: false })
   screens.push({ name: 'final-wager', view: view(), canScroll: false })
 
   const long = roomAsking(longestTyped, 'typed', false)
