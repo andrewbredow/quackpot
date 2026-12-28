@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["node"], "resolveJsonModule": true },
+  "include": ["scripts", "vite.config.ts", "shared/*.test.ts"],
+  "exclude": []
+}

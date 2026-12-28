@@ -1,0 +1,79 @@
+// Turns the server's room into what one phone may see. The right answer and
+// the other players' answers are only added during the reveal, so a curious
+// player can't find them in the browser's developer tools.
+
+import { FINAL_ROUND } from './config.ts'
+import { countVotes, currentScore, isReady, pointsFor, wagersLeft } from './game.ts'
+import type { PlayerView, Room, RoomView } from './types.ts'
+
+export function viewFor(room: Room, youId: string, now: number): RoomView {
+  const { phase, round, final } = room
+  const isReveal = phase === 'reveal'
+  const showQuestion = phase === 'question' || isReveal
+  const isFinal = phase === 'vote' || phase === 'finalWager' || (showQuestion && round!.number === FINAL_ROUND)
+  const yourSubmission = showQuestion ? round!.submissions[youId] : undefined
+
+  const scores = room.players.map((player) => currentScore(room, player.id))
+  const players = room.players.map((player, index): PlayerView => ({
+    id: player.id,
+    name: player.name,
+    duck: player.duck,
+    hasPhoto: player.hasPhoto,
+    connected: player.connected,
+    score: scores[index],
+    rank: 1 + scores.filter((score) => score > scores[index]).length,
+    isReady: isReady(room, player.id),
+  }))
+
+  const records = isReveal ? room.history[room.history.length - 1] : null
+
+  return {
+    code: room.code,
+    phase,
+    settings: room.settings,
+    questionCount: room.questionCount,
+    players,
+    hostId: room.hostId,
+    youId,
+    // How long is left, not the time it ends: phone clocks can't be trusted.
+    timeLeftMs: room.deadline === null ? null : Math.max(0, room.deadline - now),
+    roundNumber: isFinal ? FINAL_ROUND : (round?.number ?? 0),
+    isFinal,
+    question: showQuestion
+      ? {
+          category: round!.question.category,
+          difficulty: round!.question.difficulty,
+          text: round!.question.text,
+          options: round!.options,
+          isTrueFalse: round!.question.kind === 'truefalse',
+        }
+      : null,
+    yourAnswer: yourSubmission?.answer ?? null,
+    yourWager: isFinal ? (final?.wagers[youId] ?? null) : (yourSubmission?.wager ?? null),
+    yourWagersLeft: wagersLeft(room, youId),
+    correctAnswer: isReveal ? round!.question.answer : null,
+    results:
+      records?.map((record) => ({
+        playerId: record.playerId,
+        answered: record.answered,
+        answer: record.answer,
+        correct: record.correct,
+        wager: record.wager,
+        points: pointsFor(record, isFinal),
+      })) ?? null,
+    final:
+      isFinal && final
+        ? {
+            category: final.category,
+            choices: final.choices,
+            yourVote: final.votes[youId] ?? null,
+            difficulty: final.difficulty,
+            voteCounts: final.difficulty ? countVotes(final.votes) : null,
+          }
+        : null,
+    awards: phase === 'awards' ? room.awards : [],
+    yourAward: phase === 'awards' ? (room.personalAwards[youId] ?? null) : null,
+    pickerId: phase === 'awards' ? room.pickerId : null,
+    pickerDone: room.pickerDone,
+  }
+}

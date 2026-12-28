@@ -1,0 +1,205 @@
+// The shapes of the data shared by the server and the phones.
+
+export type Difficulty = 'easy' | 'medium' | 'hard'
+export const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard']
+
+export type Question = {
+  kind: 'choice' | 'truefalse'
+  difficulty: Difficulty
+  category: string
+  text: string
+  answer: string
+  wrong: string[]
+}
+
+export type Settings = {
+  mode: 'typed' | 'choice'
+  trueFalse: boolean
+  answerSeconds: number
+  category: string // a category name, 'mixed' or 'family'
+  difficulty: Difficulty | 'mixed'
+  winnerPicks: boolean // the winner picks the next game's category
+  isPublic: boolean
+}
+
+export type Phase =
+  | 'lobby'
+  | 'question'
+  | 'reveal'
+  | 'vote' // the group votes on the final question's difficulty
+  | 'finalWager'
+  | 'awards'
+
+export type AwardId =
+  | 'topDuck'
+  | 'deadDuck'
+  | 'uglyDuckling'
+  | 'luckyDuck'
+  | 'sittingDuck'
+  | 'oddDuck'
+  | 'totalQuack'
+  | 'lameDuck'
+  | 'ducksInARow'
+
+export type Award = {
+  id: AwardId
+  title: string
+  detail: string
+  playerIds: string[] // more than one only when players tie for Top Duck
+}
+
+// ---------- What the server remembers (never sent to phones as is) ----------
+
+export type Player = {
+  id: string // public
+  token: string // secret: proves a returning phone is this player
+  name: string
+  duck: number // 0-19, see ducks.ts
+  hasPhoto: boolean
+  connected: boolean
+  disconnectedAt: number | null
+}
+
+export type PlayerRecord = {
+  playerId: string
+  answered: boolean
+  answer: string
+  correct: boolean
+  wager: number
+  timeMs: number // how long the answer took
+  category: string
+  score: number // total after this question
+  rank: number // 1 is best
+}
+
+export type Submission = { answer: string; wager: number | null; timeMs: number }
+
+export type Round = {
+  number: number // 1-11
+  questionId: number // position in the questions list
+  question: Question
+  options: string[] | null // shuffled buttons, or null when the answer is typed
+  startedAt: number
+  submissions: Record<string, Submission> // by player id
+}
+
+export type FinalSetup = {
+  category: string
+  choices: Difficulty[]
+  votes: Record<string, Difficulty>
+  difficulty: Difficulty | null // the result of the vote
+  wagers: Record<string, number>
+}
+
+export type Room = {
+  code: string
+  phase: Phase
+  settings: Settings
+  questionCount: number // how many questions fit the settings
+  players: Player[]
+  hostId: string | null
+  deadline: number | null // when the current countdown ends
+  round: Round | null
+  history: PlayerRecord[][] // one list per finished question
+  final: FinalSetup | null
+  awards: Award[]
+  personalAwards: Record<string, Award>
+  pickerId: string | null // who picks the next category
+  pickerDone: boolean
+  askedThisGame: number[]
+  askedBefore: number[] // earlier games in this room
+}
+
+// ---------- What each phone is told ----------
+
+export type PlayerView = {
+  id: string
+  name: string
+  duck: number
+  hasPhoto: boolean
+  connected: boolean
+  score: number
+  rank: number
+  isReady: boolean // has answered, voted or wagered
+}
+
+export type ResultView = {
+  playerId: string
+  answered: boolean
+  answer: string
+  correct: boolean
+  wager: number
+  points: number
+}
+
+export type RoomView = {
+  code: string
+  phase: Phase
+  settings: Settings
+  questionCount: number // how many questions fit the settings
+  players: PlayerView[]
+  hostId: string | null
+  youId: string
+  timeLeftMs: number | null
+  roundNumber: number
+  isFinal: boolean
+  question: {
+    category: string
+    difficulty: Difficulty
+    text: string
+    options: string[] | null
+    isTrueFalse: boolean
+  } | null
+  yourAnswer: string | null
+  yourWager: number | null
+  yourWagersLeft: number[]
+  // Only during the reveal:
+  correctAnswer: string | null
+  results: ResultView[] | null
+  // Only around the final:
+  final: {
+    category: string
+    choices: Difficulty[]
+    yourVote: Difficulty | null
+    difficulty: Difficulty | null
+    voteCounts: Record<Difficulty, number> | null
+  } | null
+  // Only at the end:
+  awards: Award[]
+  yourAward: Award | null
+  pickerId: string | null
+  pickerDone: boolean
+}
+
+// ---------- Messages ----------
+
+/** What a player can do once they are in the room. */
+export type Action =
+  | { type: 'settings'; settings: Partial<Settings> }
+  | { type: 'start' }
+  | { type: 'answer'; answer: string; wager: number | null }
+  | { type: 'correct'; playerId: string; correct: boolean }
+  | { type: 'skip' }
+  | { type: 'next' }
+  | { type: 'vote'; difficulty: Difficulty }
+  | { type: 'finalWager'; wager: number }
+  | { type: 'pickCategory'; category: string }
+  | { type: 'toLobby' }
+  | { type: 'remove'; playerId: string }
+  | { type: 'leave' }
+
+export type JoinMessage = { type: 'join'; token: string; name: string; photo: string | null }
+export type ClientMessage = JoinMessage | Action
+
+export type ServerMessage =
+  | { type: 'room'; room: RoomView }
+  | { type: 'photo'; playerId: string; photo: string }
+  | { type: 'error'; message: string }
+
+/** Why the server hung up, as WebSocket close codes. The phone does not reconnect after these. */
+export const CLOSE = { noRoom: 4404, full: 4429, removed: 4403, left: 4400 } as const
+
+export type OpenRoom = { code: string; hostName: string; playerCount: number; isPlaying: boolean }
+
+export type CategoryInfo = { name: string; count: number }
+export type AppInfo = { needsAccessCode: boolean; categories: CategoryInfo[] }

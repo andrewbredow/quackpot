@@ -1,0 +1,144 @@
+// Choosing which questions to ask.
+
+import { FAMILY, FAMILY_CATEGORIES, MIXED } from './config.ts'
+import { isSameText } from './matching.ts'
+import type { CategoryInfo, Difficulty, Question, Settings } from './types.ts'
+
+const MENTIONS_OPTIONS =
+  /\b(of|from|between|among) (these|those|the following|the options|the below|the choices)\b|\b(the )?following\b|\bthese (\w+ ){0,2}(is|are|was|were|options|choices)\b|\bout of these\b|\boptions\b|\bcorrect(ly)? spell|\bspelled correctly/i
+const ASKS_FOR_THE_ODD_ONE_OUT = /\bNOT\b|\b[Ee][Xx][Cc][Ee][Pp][Tt]\b/
+const WHICH_IS_NOT = /^(which|what|who|in .*(which|what|who))\b.*\b(not|isn't|wasn't|doesn't|didn't|never|cannot)\b/i
+const LATIN_LETTER_OR_DIGIT = /[a-z0-9]/i
+
+// Checking thousands of questions takes a few milliseconds, so do it once.
+const alreadyChecked = new WeakMap<Question, boolean>()
+
+/** Some questions make no sense, or are no fun, if you have to type the answer. */
+export function needsChoices(question: Question): boolean {
+  let result = alreadyChecked.get(question)
+  if (result === undefined) {
+    result = checkNeedsChoices(question)
+    alreadyChecked.set(question, result)
+  }
+  return result
+}
+
+function checkNeedsChoices(question: Question): boolean {
+  if (question.kind === 'truefalse') return false // always shown as two buttons
+  const { text, answer, wrong } = question
+  return (
+    MENTIONS_OPTIONS.test(text) ||
+    ASKS_FOR_THE_ODD_ONE_OUT.test(text) ||
+    WHICH_IS_NOT.test(text) ||
+    /of the above|none of/i.test(answer) ||
+    answer.length > 32 ||
+    answer.split(' ').length > 5 ||
+    !LATIN_LETTER_OR_DIGIT.test(answer) ||
+    // "C++" or "C#": a typed answer can't tell them apart.
+    wrong.some((option) => isSameText(option, answer))
+  )
+}
+
+/** Does the question suit the answer type the host picked? */
+function suitsMode(question: Question, settings: Settings): boolean {
+  if (question.kind === 'truefalse') return settings.trueFalse
+  return settings.mode === 'choice' || !needsChoices(question)
+}
+
+function inCategory(question: Question, category: string): boolean {
+  if (category === MIXED) return true
+  if (category === FAMILY) return FAMILY_CATEGORIES.includes(question.category)
+  return question.category === category
+}
+
+export function countQuestions(questions: Question[], settings: Settings): number {
+  return questions.filter(
+    (question) =>
+      suitsMode(question, settings) &&
+      inCategory(question, settings.category) &&
+      (settings.difficulty === 'mixed' || question.difficulty === settings.difficulty),
+  ).length
+}
+
+export function listCategories(questions: Question[]): CategoryInfo[] {
+  const counts = new Map<string, number>()
+  for (const { category } of questions) counts.set(category, (counts.get(category) ?? 0) + 1)
+  return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export function pickRandom<T>(items: T[], random: () => number): T {
+  return items[Math.floor(random() * items.length)]
+}
+
+export function shuffle<T>(items: T[], random: () => number): T[] {
+  const result = [...items]
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[result[i], result[j]] = [result[j], result[i]]
+  }
+  return result
+}
+
+type Wanted = {
+  category: string
+  difficulty: Difficulty | 'mixed'
+  askedThisGame: number[] // never repeated
+  askedBefore: number[] // repeated only when we run out
+}
+
+/** Picks a question and returns its position in the list. */
+export function pickQuestion(questions: Question[], settings: Settings, wanted: Wanted, random: () => number): number {
+  const askedThisGame = new Set(wanted.askedThisGame)
+  const askedBefore = new Set(wanted.askedBefore)
+  const usable = questions.map((_, id) => id).filter((id) => suitsMode(questions[id], settings) && !askedThisGame.has(id))
+
+  const rightCategory = (id: number) => inCategory(questions[id], wanted.category)
+  const rightDifficulty = (id: number) => wanted.difficulty === 'mixed' || questions[id].difficulty === wanted.difficulty
+  const isNew = (id: number) => !askedBefore.has(id)
+
+  // Small categories can run dry, so relax one wish at a time.
+  const attempts = [
+    usable.filter((id) => rightCategory(id) && rightDifficulty(id) && isNew(id)),
+    usable.filter((id) => rightCategory(id) && isNew(id)),
+    usable.filter(rightCategory),
+    usable,
+  ]
+  const candidates = attempts.find((ids) => ids.length > 0)
+  if (!candidates) throw new Error('There are no questions left to ask')
+
+  // Pick the category first, then a question in it. Otherwise Video Games,
+  // with a fifth of all questions, would turn up all the time.
+  const categoriesAsked = new Set(wanted.askedThisGame.map((id) => questions[id].category))
+  const categories = [...new Set(candidates.map((id) => questions[id].category))]
+  const freshCategories = categories.filter((category) => !categoriesAsked.has(category))
+  const category = pickRandom(freshCategories.length > 0 ? freshCategories : categories, random)
+  return pickRandom(candidates.filter((id) => questions[id].category === category), random)
+}
+
+/** The final's category, and which difficulties the group can vote for. */
+export function pickFinalCategory(
+  questions: Question[],
+  settings: Settings,
+  askedThisGame: number[],
+  random: () => number,
+): { category: string; choices: Difficulty[] } {
+  const asked = new Set(askedThisGame)
+  // A coin flip is a poor finale, so leave true/false out of the final.
+  const usable = questions.filter(
+    (question, id) => !asked.has(id) && question.kind === 'choice' && suitsMode(question, settings),
+  )
+  const difficultiesIn = (category: string) => {
+    const found = new Set(usable.filter((question) => question.category === category).map((question) => question.difficulty))
+    return (['easy', 'medium', 'hard'] as Difficulty[]).filter((difficulty) => found.has(difficulty))
+  }
+
+  const askedCategories = new Set(askedThisGame.map((id) => questions[id].category))
+  const allowed = [...new Set(usable.filter((question) => inCategory(question, settings.category)).map((q) => q.category))]
+  const withFullVote = allowed.filter((category) => difficultiesIn(category).length === 3)
+  const fresh = withFullVote.filter((category) => !askedCategories.has(category))
+  const candidates = [fresh, withFullVote, allowed].find((list) => list.length > 0)
+  if (!candidates) return { category: 'General Knowledge', choices: ['easy', 'medium', 'hard'] }
+
+  const category = pickRandom(candidates, random)
+  return { category, choices: difficultiesIn(category) }
+}
