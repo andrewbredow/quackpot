@@ -1,0 +1,82 @@
+# Quackpot
+
+A trivia game for up to 20 phones, in the same room or far apart. Bet big, answer right, or quack.
+
+## Run it at home
+
+You need Node 22.18 or newer.
+
+```
+npm install
+npm run dev
+```
+
+It prints two addresses. Open the **Network** one (like `http://192.168.1.20:5173`) on any phone or computer on the same network. No Cloudflare account is needed.
+
+## Join a game
+
+One person taps **Start a game**. The others scan the QR code, open the link, or type the 4-letter room code. Rooms marked as open also show up on everyone's home screen. A phone that locks or reloads comes back with its score.
+
+## The rules
+
+- Ten questions. For each one, wager 1 to 10 points; every number can be used once. Right adds the wager, wrong adds nothing.
+- Then The Quackpot: see the category, vote on the difficulty, wager 0, 10 or 20, and answer. Right adds the wager, wrong takes it away.
+- After each question the host can change anyone's result, or skip a bad question so that nobody loses a wager.
+
+Some details that are easy to change, mostly in `shared/config.ts`:
+
+- Scores never drop below zero.
+- 30 seconds for typed answers, 20 for multiple choice.
+- No answer uses up your lowest wager.
+- A tied vote is settled at random.
+- The final is never true or false.
+- The host is replaced after being gone for a minute.
+
+## Find your way in the code
+
+| Folder | What's in it |
+| --- | --- |
+| `shared/` | The rules, with tests. Plain TypeScript that knows nothing about screens or servers. |
+| `worker/` | The server. `RoomObject.ts` is one game room, `OpenRoomsObject.ts` the list of open rooms. |
+| `src/` | The React app: `screens/` has one file per screen, `components/` the pieces they share. |
+| `data/` | The questions. |
+| `scripts/` | Converting questions and playing test games. |
+
+How a tap travels:
+
+1. A screen calls `send({ type: 'answer', ... })`.
+2. `worker/RoomObject.ts` passes it to `handleAction` in `shared/game.ts`, which changes the room.
+3. The server saves the room, and `shared/view.ts` makes a version for each phone, without anything that phone shouldn't know yet.
+4. `src/useRoom.ts` receives it, and React draws the screen for the current phase (see `src/screens/RoomScreen.tsx`).
+
+Good places to start: `shared/game.ts` for the rules, `src/screens/QuestionScreen.tsx` for a typical screen, `src/styles.css` for the colors.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Runs the game, and updates it while you edit |
+| `npm test` | Tests the rules, answer matching and awards |
+| `npm run typecheck` | Checks the types |
+| `npm run build` | Checks the types and makes the version to deploy |
+| `npm run simulate` | Plays full games with 12 pretend phones; needs `npm run dev` running |
+| `npm run playtest` | Plays full games on the real screens in five browsers and saves pictures; needs `npm run dev` running, and `npm run playtest:setup` once |
+| `npm run questions -- opentdb.json` | Rebuilds `data/questions.json` from an export |
+
+## Putting it online later
+
+This hasn't been tried yet. The game is set up for Cloudflare Workers, in `cloudflare.config.ts`:
+
+1. Sign in with `npx cf login`.
+2. Put `ACCESS_CODE=your-secret-word` in a file outside this repository.
+3. Run `npm run deploy -- --secrets-file path/to/that/file`.
+
+### Access code
+
+With an access code set, everyone has to type it once per browser before they can see, join or start games. That keeps strangers from using up the free plan. At home it is off; `.env.development` shows how to try it.
+
+## Questions
+
+The questions come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened. It is shared under the same license.
+
+The game reads that copy and never contacts Open Trivia DB. Typed games leave out questions that only make sense with the choices in view, like "Which of these...".
