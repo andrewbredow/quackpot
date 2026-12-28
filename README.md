@@ -77,7 +77,7 @@ To correct one, add it to `data/difficulty-corrections.json` with the question's
 { "What is the capital of Scotland?": { "typed": "easy", "choice": "easy" } }
 ```
 
-Then run `npm run ratings`, which names any mistake. A mixed game with our ratings asks 5 easy, 4 medium and 1 hard question out of ten. See `shared/ratings.ts`.
+Then run `npm run ratings`, which names any mistake. A mixed game with our ratings asks 5 easy, 4 medium and 1 hard question out of ten. Some categories have only a few easy questions, so with our ratings every question has the same chance, instead of every category. See `shared/ratings.ts`.
 
 ### Changing the jokes
 
@@ -113,6 +113,6 @@ Everyone has to type the code once per browser before they can see, join or star
 
 ## Questions
 
-The questions come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened, and answers that are people marked with `person` (see `scripts/find-people.ts`). It is shared under the same license. The difficulty ratings are an adaptation of Open Trivia DB's, also shared under CC BY-SA 4.0.
+The questions come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened, and answers that are people marked with `person` (see `scripts/find-people.ts`). It is shared under the same license. The difficulty ratings in `data/difficulty-ratings.json` were added by us and are also shared under CC BY-SA 4.0.
 
 The game reads that copy and never contacts Open Trivia DB. Typed games leave out questions that only make sense with the choices in view, like "Which of these...".
