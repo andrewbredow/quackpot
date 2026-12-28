@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MOST_SHOWN, REACTIONS, type Reaction } from '../../shared/reactions.ts'
 import type { AnswerRow, PlayerView, RoomView } from '../../shared/types.ts'
+import { playReaction } from '../sound.ts'
 import type { Reactions, RoomConnection } from '../useRoom.ts'
 import { Avatar } from './Avatar.tsx'
 import { Emoji } from './Emoji.tsx'
@@ -21,6 +22,7 @@ export function AnswerRows({ room, reactions, react }: Props) {
 
   function heckle(row: AnswerRow, reaction: Reaction) {
     const isTakingBack = reactions.yours[row.id] === reaction
+    if (!isTakingBack) playReaction(reaction, room.players.find((player) => player.id === row.id)?.duck ?? 0)
     react(row.id, isTakingBack ? null : reaction)
   }
 

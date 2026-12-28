@@ -7,6 +7,7 @@ import { PING_MS } from '../shared/config.ts'
 import { CLOSE } from '../shared/types.ts'
 import type { Reaction, ReactionCounts } from '../shared/reactions.ts'
 import type { Action, ClientMessage, JoinMessage, RoomView, ServerMessage } from '../shared/types.ts'
+import { playReaction } from './sound.ts'
 import { getToken, load } from './storage.ts'
 
 const PONG_TIMEOUT_MS = 4000
@@ -54,6 +55,7 @@ export function useRoom(code: string): RoomConnection {
     let reconnectTimer = 0
     let pongTimer = 0
     let questionText: string | undefined
+    let yourDuck = 0
 
     function connect() {
       const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
@@ -72,6 +74,7 @@ export function useRoom(code: string): RoomConnection {
         if (message.type === 'room') {
           failures = 0
           setRoom(message.room)
+          yourDuck = message.room.players.find((player) => player.id === message.room.youId)?.duck ?? 0
           if (message.room.question?.text !== questionText) setReactions(NO_REACTIONS) // a new question
           questionText = message.room.question?.text
           const { timeLeftMs } = message.room
@@ -85,6 +88,7 @@ export function useRoom(code: string): RoomConnection {
           setPhotos((photos) => ({ ...photos, [message.playerId]: message.photo }))
         } else if (message.type === 'reactions') {
           setReactions({ counts: message.counts, yours: message.yours })
+          if (message.heard) playReaction(message.heard, yourDuck)
         } else {
           setError(message.message)
         }
