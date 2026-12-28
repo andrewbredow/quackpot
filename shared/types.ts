@@ -30,6 +30,7 @@ export type Settings = {
 export type Phase =
   | 'lobby'
   | 'question'
+  | 'calculating' // a few seconds of suspense, nobody knows the results yet
   | 'reveal'
   | 'vote' // the group votes on the final question's difficulty
   | 'finalWager'
@@ -87,6 +88,8 @@ export type FinalSetup = {
   category: string
   choices: Difficulty[]
   votes: Record<string, Difficulty>
+  isClosed: boolean // everyone has voted
+  wasTie: boolean
   difficulty: Difficulty | null // the result of the vote
   wagers: Record<string, number>
 }
@@ -99,7 +102,10 @@ export type Room = {
   difficultyBeforeFamily: Settings['difficulty'] | null // to put back after the family mix
   players: Player[]
   hostId: string | null
+  hostTokens: string[] // everyone who has been host, the first one first
   deadline: number | null // when the current countdown ends
+  isOnHold: boolean // the host pressed Wait on these results
+  gamesStarted: number
   round: Round | null
   history: PlayerRecord[][] // one list per finished question
   final: FinalSetup | null
@@ -141,6 +147,8 @@ export type RoomView = {
   questionCount: number // how many questions fit the settings
   players: PlayerView[]
   hostId: string | null
+  isOnHold: boolean
+  gamesStarted: number
   youId: string
   timeLeftMs: number | null
   roundNumber: number
@@ -165,7 +173,8 @@ export type RoomView = {
   final: {
     category: string
     choices: Difficulty[]
-    yourVote: Difficulty | null
+    votes: Record<string, Difficulty> // by player id
+    wasTie: boolean
     difficulty: Difficulty | null
     voteCounts: Record<Difficulty, number> | null
   } | null
@@ -186,6 +195,7 @@ export type Action =
   | { type: 'correct'; playerId: string; correct: boolean }
   | { type: 'skip' }
   | { type: 'next' }
+  | { type: 'wait' }
   | { type: 'vote'; difficulty: Difficulty }
   | { type: 'finalWager'; wager: number }
   | { type: 'pickCategory'; category: string }

@@ -8,7 +8,7 @@
 //   - who is on a socket is stored on the socket itself (its "attachment")
 
 import { DurableObject } from 'cloudflare:workers'
-import { EMPTY_ROOM_MS, GRACE_MS, LIST_REFRESH_MS, MAX_PHOTO_LENGTH, STALE_MS } from '../shared/config.ts'
+import { EMPTY_ROOM_MS, LIST_REFRESH_MS, MAX_PHOTO_LENGTH, STALE_MS } from '../shared/config.ts'
 import * as game from '../shared/game.ts'
 import { CLOSE } from '../shared/types.ts'
 import type { ClientMessage, JoinMessage, OpenRoom, Room, ServerMessage } from '../shared/types.ts'
@@ -181,7 +181,8 @@ export class RoomObject extends DurableObject<Env> {
   private async setAlarm(room: Room): Promise<void> {
     const times: number[] = []
     const goneAt = game.hostGoneAt(room)
-    if (room.deadline !== null) times.push(room.deadline + GRACE_MS)
+    const due = game.dueAt(room)
+    if (due !== null) times.push(due)
     if (goneAt !== null) times.push(goneAt)
     const someoneIsHere = room.players.some((player) => player.connected)
     const lastLeftAt = Math.max(0, ...room.players.map((player) => player.disconnectedAt ?? 0))

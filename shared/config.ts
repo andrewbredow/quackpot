@@ -15,6 +15,14 @@ export const DEFAULT_CHOICE_SECONDS = 20
 export const VOTE_SECONDS = 20
 export const FINAL_WAGER_SECONDS = 25
 
+// A little suspense between the last answer and the results.
+export const CALCULATING_MS = 3000
+// Once everyone has voted, the votes stay on screen this long.
+export const VOTE_HOLD_MS = 2000
+// If the host doesn't go on after the results, the game does it by itself.
+export const AUTO_NEXT_MS = 60_000
+export const AUTO_NEXT_WARNING_SECONDS = 10 // from here on everyone sees the countdown
+
 // Phones send whatever is on screen when their own timer hits zero.
 // The server waits this much longer so those answers still arrive in time.
 export const GRACE_MS = 1500

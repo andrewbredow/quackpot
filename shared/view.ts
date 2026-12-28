@@ -11,7 +11,7 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
   const { phase, round, final } = room
   const isReveal = phase === 'reveal'
   const showQuestion = phase === 'question' || isReveal
-  const isFinal = phase === 'vote' || phase === 'finalWager' || (showQuestion && round!.number === FINAL_ROUND)
+  const isFinal = phase === 'vote' || phase === 'finalWager' || ((showQuestion || phase === 'calculating') && round!.number === FINAL_ROUND)
   const yourSubmission = showQuestion ? round!.submissions[youId] : undefined
 
   const scores = room.players.map((player) => currentScore(room, player.id))
@@ -35,9 +35,11 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
     questionCount: room.questionCount,
     players,
     hostId: room.hostId,
+    isOnHold: room.isOnHold,
+    gamesStarted: room.gamesStarted,
     youId,
     // How long is left, not the time it ends: phone clocks can't be trusted.
-    timeLeftMs: room.deadline === null ? null : Math.max(0, room.deadline - now),
+    timeLeftMs: room.deadline === null || (phase === 'vote' && final!.isClosed) ? null : Math.max(0, room.deadline - now),
     roundNumber: isFinal ? FINAL_ROUND : (round?.number ?? 0),
     isFinal,
     question: showQuestion
@@ -69,7 +71,8 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
         ? {
             category: final.category,
             choices: final.choices,
-            yourVote: final.votes[youId] ?? null,
+            votes: final.votes,
+            wasTie: final.wasTie,
             difficulty: final.difficulty,
             voteCounts: final.difficulty ? countVotes(final.votes) : null,
           }

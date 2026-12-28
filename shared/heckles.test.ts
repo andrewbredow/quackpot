@@ -29,7 +29,15 @@ beforeEach(() => {
   tools.random = () => dice
 })
 
-const act = (player: Player, action: Action) => handleAction(room, player.id, action, tools)
+function skipSuspense() {
+  if (room.phase !== 'calculating') return
+  time = room.deadline!
+  checkClock(room, tools)
+}
+function act(player: Player, action: Action) {
+  handleAction(room, player.id, action, tools)
+  skipSuspense()
+}
 const start = () => act(ann, { type: 'start' })
 const next = () => act(ann, { type: 'next' })
 const answer = (player: Player, isRight: boolean, wager: number) =>
@@ -43,6 +51,7 @@ const round = (a: [boolean, number], b: [boolean, number], c: [boolean, number])
 const timeOut = () => {
   time = room.deadline! + config.GRACE_MS
   checkClock(room, tools)
+  skipSuspense()
 }
 const heckle = (player: Player) => viewFor(room, player.id, time).heckle
 const badge = (player: Player) => viewFor(room, player.id, time).yourBadge
@@ -182,12 +191,15 @@ describe('how often', () => {
     expect(new Set(seen).size).toBe(seen.length)
   })
 
-  test('starts over once a group has run out', () => {
+  test('starts over once a group has run out, but not with the line just seen', () => {
     start()
+    let previous = ''
     for (let i = 0; i < humor.heckles.hostSkipped.length + 2; i++) {
       round([true, 5], [true, 5], [true, 5])
       act(ann, { type: 'skip' })
       expect(isFrom(ann, 'hostSkipped')).toBe(true)
+      expect(heckle(ann)!.text).not.toBe(previous)
+      previous = heckle(ann)!.text
     }
   })
 })

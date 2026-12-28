@@ -23,6 +23,7 @@ export type Humor = {
   heckleSettings: { onByDefault: boolean; showAboutOneIn: number }
   streakBadges: { right: StreakBadge[]; wrong: StreakBadge[] }
   awards: AwardText[]
+  calculating: HeckleLine[] // always shown, also with heckles off
   heckles: Record<HeckleGroup, HeckleLine[]>
 }
 
@@ -35,7 +36,7 @@ const LONGEST_EMOJI = 12 // some emoji are made of several characters
 /** Lists everything that's wrong with a joke file, naming each bad entry. */
 export function findHumorMistakes(file: unknown): string[] {
   const mistakes: string[] = []
-  const { heckleSettings, streakBadges, awards, heckles } = (file ?? {}) as Partial<Record<string, any>>
+  const { heckleSettings, streakBadges, awards, calculating, heckles } = (file ?? {}) as Partial<Record<string, any>>
 
   const checkText = (where: string, field: string, value: unknown, longest: number) => {
     if (typeof value !== 'string' || !value.trim()) return void mistakes.push(`${where}: "${field}" is missing or empty`)
@@ -82,13 +83,14 @@ export function findHumorMistakes(file: unknown): string[] {
     checkText(where, 'tagline', award?.tagline, LONGEST_LINE)
   }
 
-  for (const group of HECKLE_GROUPS) {
-    checkList(`heckles, ${group}`, heckles?.[group]).forEach((line, index) => {
-      const where = `heckles, ${group}, number ${index + 1}`
-      checkEmoji(where, line?.emoji)
-      checkText(where, 'text', line?.text, LONGEST_LINE)
+  const checkLines = (where: string, list: unknown) => {
+    checkList(where, list).forEach((line, index) => {
+      checkEmoji(`${where}, number ${index + 1}`, line?.emoji)
+      checkText(`${where}, number ${index + 1}`, 'text', line?.text, LONGEST_LINE)
     })
   }
+  checkLines('calculating', calculating)
+  for (const group of HECKLE_GROUPS) checkLines(`heckles, ${group}`, heckles?.[group])
   for (const group of Object.keys(heckles ?? {})) {
     if (!HECKLE_GROUPS.includes(group as HeckleGroup)) mistakes.push(`heckles, ${group}: the game never uses this group`)
   }

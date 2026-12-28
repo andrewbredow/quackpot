@@ -3,6 +3,7 @@
     "All of Quackpot's jokes live here. Change any emoji, name, tagline or line and rebuild.",
     "To add a line, copy one in the same list and keep the comma between lines. To remove one, delete it.",
     "Leave the id, streak and rule values alone unless the code changes too.",
+    "The calculating lines show while the answers are checked, also with heckles off.",
     "{lead} is replaced with the size of the lead that was lost.",
     "House rule: mock the play, never the person. Kids, grandparents and coworkers all play."
   ],
@@ -40,6 +41,14 @@
     { "id": "gooseEgg", "emoji": "🥚", "name": "Goose Egg", "tagline": "It was a bold plan. It was not a good plan.", "rule": "Bet 20 on the final and lost" },
     { "id": "silverDuck", "emoji": "🥈", "name": "Silver Duck", "tagline": "The best of everyone who lost.", "rule": "Second place, with 4 or more players" },
     { "id": "participationDuck", "emoji": "🎗", "name": "Participation Duck", "tagline": "You were here. Our records confirm it.", "rule": "Anyone left without another award" }
+  ],
+  "calculating": [
+    { "emoji": "🦆", "text": "Getting our ducks in a row..." },
+    { "emoji": "🪶", "text": "Counting the feathers..." },
+    { "emoji": "🚶", "text": "Waddling over to check..." },
+    { "emoji": "🎩", "text": "Consulting the head duck..." },
+    { "emoji": "🌊", "text": "Paddling furiously under the surface..." },
+    { "emoji": "🧮", "text": "Quacking the numbers..." }
   ],
   "heckles": {
     "wrongTyped": [

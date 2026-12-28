@@ -6,44 +6,48 @@ import { pickRandom } from './questions.ts'
 import type { PlayerRecord, Room } from './types.ts'
 
 export type HeckleState = {
-  used: string[] // lines this game has already used
+  used: string[] // lines this game has already used, oldest first
   // For the results on screen. Kept, so that a corrected result and back again
   // doesn't roll the dice twice.
   isTurn: Record<string, boolean> // by player id, or EVERYONE
   lines: Record<string, HeckleLine> // by player id and group
   lobby: HeckleLine | null
   skipped: HeckleLine | null // about the question that was just skipped
+  calculating: HeckleLine | null // while the answers are checked
 }
 
 const EVERYONE = 'everyone'
 
-export const noHeckles = (): HeckleState => ({ used: [], isTurn: {}, lines: {}, lobby: null, skipped: null })
+export const noHeckles = (): HeckleState => ({ used: [], isTurn: {}, lines: {}, lobby: null, skipped: null, calculating: null })
 
 function rollTheDice(random: () => number): boolean {
   return random() < 1 / humor.heckleSettings.showAboutOneIn
 }
 
-/** A line nobody has seen this game, until the groups run out. */
-function pickLine(state: HeckleState, groups: HeckleGroup[], random: () => number): HeckleLine {
-  const all = groups.flatMap((group) => humor.heckles[group])
-  let fresh = all.filter((line) => !state.used.includes(line.text))
-  if (fresh.length === 0) {
-    state.used = state.used.filter((text) => !all.some((line) => line.text === text))
-    fresh = all
+/** A line nobody has seen this game. If there is none left, one from long ago. */
+function pickLine(state: HeckleState, lines: HeckleLine[], random: () => number): HeckleLine {
+  let choices = lines.filter((line) => !state.used.includes(line.text))
+  if (choices.length === 0) {
+    const oldestFirst = [...lines].sort((a, b) => state.used.indexOf(a.text) - state.used.indexOf(b.text))
+    choices = oldestFirst.slice(0, Math.ceil(lines.length / 2))
   }
-  const line = pickRandom(fresh, random)
-  state.used.push(line.text)
+  const line = pickRandom(choices, random)
+  state.used = [...state.used.filter((text) => text !== line.text), line.text]
   return line
 }
 
 // ---------- Lobby and skipped questions ----------
 
 export function heckleLobby(state: HeckleState, random: () => number): void {
-  if (rollTheDice(random)) state.lobby = pickLine(state, ['waitingInLobby'], random)
+  if (rollTheDice(random)) state.lobby = pickLine(state, humor.heckles.waitingInLobby, random)
 }
 
 export function heckleSkip(state: HeckleState, random: () => number): void {
-  if (rollTheDice(random)) state.skipped = pickLine(state, ['hostSkipped'], random)
+  if (rollTheDice(random)) state.skipped = pickLine(state, humor.heckles.hostSkipped, random)
+}
+
+export function pickCalculatingLine(state: HeckleState, random: () => number): void {
+  state.calculating = pickLine(state, humor.calculating, random)
 }
 
 // ---------- Results ----------
@@ -79,14 +83,19 @@ export function heckleResults(room: Room, isNewRound: boolean, random: () => num
     const who = group === 'everybodyMissedIt' ? EVERYONE : record.playerId
     if (!state.isTurn[who] || state.lines[`${who} ${group}`]) continue
     const wasTyped = group === 'wrong' && room.round!.options === null
-    state.lines[`${who} ${group}`] = pickLine(state, wasTyped ? ['wrongTyped', 'wrong'] : [group], random)
+    state.lines[`${who} ${group}`] = pickLine(
+      state,
+      wasTyped ? [...humor.heckles.wrongTyped, ...humor.heckles.wrong] : humor.heckles[group],
+      random,
+    )
   }
 }
 
 /** The heckle on this player's screen right now, if any. */
 export function heckleOnScreen(room: Room, playerId: string): HeckleLine | null {
-  if (!room.settings.heckles) return null
   const state = room.heckles
+  if (room.phase === 'calculating') return state.calculating
+  if (!room.settings.heckles) return null
   if (room.phase === 'lobby') return state.lobby
   if (room.phase === 'question') return state.skipped
   if (room.phase !== 'reveal') return null

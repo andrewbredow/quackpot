@@ -34,7 +34,18 @@ beforeEach(() => {
   cat = join(room, 'token-cat', 'Cat', false, tools)
 })
 
-const act = (player: Player, action: Action) => handleAction(room, player.id, action, tools)
+const actOnly = (player: Player, action: Action) => handleAction(room, player.id, action, tools)
+/** Most tests don't care about the short pauses, so skip them. */
+function skipPauses() {
+  while (room.phase === 'calculating' || (room.phase === 'vote' && room.final!.isClosed)) {
+    time = room.deadline!
+    checkClock(room, tools)
+  }
+}
+function act(player: Player, action: Action) {
+  actOnly(player, action)
+  skipPauses()
+}
 const rightAnswer = () => room.round!.question.answer
 const answer = (player: Player, isRight: boolean, wager: number | null) =>
   act(player, { type: 'answer', answer: isRight ? rightAnswer() : room.round!.options ? 'False' : 'Nonsense', wager })
@@ -42,6 +53,7 @@ const score = (player: Player) => currentScore(room, player.id)
 function timeOut() {
   time = room.deadline! + config.GRACE_MS
   checkClock(room, tools)
+  skipPauses()
 }
 function playToVote() {
   act(ann, { type: 'start' })
@@ -191,7 +203,7 @@ describe('the host', () => {
     checkClock(room, tools)
     expect(room.hostId).toBe(bob.id)
     join(room, 'token-ann', 'Ann', false, tools)
-    expect(room.hostId).toBe(bob.id)
+    expect(room.hostId).toBe(ann.id) // back in charge
   })
 
   test('is replaced at once when they leave', () => {
@@ -316,6 +328,7 @@ describe('coming and going', () => {
     answer(ann, true, 5)
     answer(bob, true, 5)
     setConnected(room, cat.id, false, tools)
+    skipPauses()
     expect(room.phase).toBe('reveal')
   })
 
@@ -439,4 +452,204 @@ test('nonsense from a phone changes nothing', () => {
   act(ann, { type: 'answer' } as Action)
   act(ann, { type: 'vote', difficulty: 'hard' })
   expect(room.phase).toBe('question')
+})
+
+describe('a host who comes back', () => {
+  test('gets the role back, also after leaving for real', () => {
+    act(ann, { type: 'start' })
+    act(ann, { type: 'leave' })
+    expect(room.hostId).toBe(bob.id)
+    const annAgain = join(room, 'token-ann', 'Ann', false, tools)
+    expect(annAgain.id).not.toBe(ann.id) // a new player, but the same browser
+    expect(room.hostId).toBe(annAgain.id)
+  })
+
+  test('the first host goes before a later one', () => {
+    act(ann, { type: 'leave' })
+    act(bob, { type: 'leave' })
+    expect(room.hostId).toBe(cat.id)
+    const bobAgain = join(room, 'token-bob', 'Bob', false, tools)
+    expect(room.hostId).toBe(bobAgain.id)
+    const annAgain = join(room, 'token-ann', 'Ann', false, tools)
+    expect(room.hostId).toBe(annAgain.id)
+    setConnected(room, bobAgain.id, false, tools)
+    join(room, 'token-bob', 'Bob', false, tools)
+    expect(room.hostId).toBe(annAgain.id)
+  })
+
+  test('someone who was never host does not take over', () => {
+    act(cat, { type: 'leave' })
+    join(room, 'token-cat', 'Cat', false, tools)
+    expect(room.hostId).toBe(ann.id)
+  })
+})
+
+describe('when the host does not go on', () => {
+  const toReveal = () => {
+    act(ann, { type: 'start' })
+    timeOut()
+    expect(room.phase).toBe('reveal')
+  }
+  const wait = (ms: number) => {
+    time += ms
+    checkClock(room, tools)
+  }
+
+  test('the game does it by itself after a minute, not sooner', () => {
+    toReveal()
+    wait(config.AUTO_NEXT_MS - 1)
+    expect(room.phase).toBe('reveal')
+    wait(1)
+    expect(room.phase).toBe('question')
+    expect(room.round!.number).toBe(2)
+  })
+
+  test('Wait stops that, but only for these results', () => {
+    toReveal()
+    expect(() => act(bob, { type: 'wait' })).toThrow('Only the host')
+    act(ann, { type: 'wait' })
+    wait(10 * config.AUTO_NEXT_MS)
+    expect(room.phase).toBe('reveal')
+    act(ann, { type: 'next' })
+    timeOut()
+    expect(room.isOnHold).toBe(false)
+    wait(config.AUTO_NEXT_MS)
+    expect(room.round!.number).toBe(3)
+  })
+
+  test('changing a result starts the minute again', () => {
+    toReveal()
+    wait(config.AUTO_NEXT_MS - 5000)
+    act(ann, { type: 'correct', playerId: bob.id, correct: true })
+    wait(config.AUTO_NEXT_MS - 1)
+    expect(room.phase).toBe('reveal')
+    wait(1)
+    expect(room.phase).toBe('question')
+  })
+
+  test('a new host is not stuck with the old one having pressed Wait', () => {
+    toReveal()
+    act(ann, { type: 'wait' })
+    act(ann, { type: 'leave' })
+    expect(room.isOnHold).toBe(false)
+    wait(config.AUTO_NEXT_MS)
+    expect(room.phase).toBe('question')
+  })
+
+  test('nothing happens while nobody is there', () => {
+    toReveal()
+    for (const player of [ann, bob, cat]) setConnected(room, player.id, false, tools)
+    wait(20 * config.AUTO_NEXT_MS)
+    expect(room.phase).toBe('reveal')
+    join(room, 'token-bob', 'Bob', false, tools)
+    wait(0) // Ann is long gone, so Bob becomes the host and gets his own minute
+    expect(room.hostId).toBe(bob.id)
+    wait(config.AUTO_NEXT_MS - 1)
+    expect(room.phase).toBe('reveal')
+    wait(1)
+    expect(room.phase).toBe('question')
+  })
+
+  test('it reaches the awards alone, and never starts a new game', () => {
+    toReveal()
+    for (let i = 0; i < 100; i++) wait(config.AUTO_NEXT_MS + config.GRACE_MS)
+    expect(room.phase).toBe('awards')
+    act(ann, { type: 'toLobby' })
+    for (let i = 0; i < 100; i++) wait(config.AUTO_NEXT_MS + config.GRACE_MS)
+    expect(room.phase).toBe('lobby')
+  })
+})
+
+describe('the suspense before the results', () => {
+  const answerAll = () => {
+    for (const player of [ann, bob, cat]) {
+      actOnly(player, { type: 'answer', answer: player === ann ? rightAnswer() : 'Nonsense', wager: 5 })
+    }
+  }
+  const secretsIn = (player: Player) => {
+    const view = viewFor(room, player.id, time)
+    return [view.correctAnswer, view.results, view.question, view.yourBadge].filter((value) => value !== null)
+  }
+
+  test('lasts three seconds after the last answer, and gives nothing away', () => {
+    act(ann, { type: 'settings', settings: { trueFalse: false, heckles: false } })
+    act(ann, { type: 'start' })
+    answerAll()
+    expect(room.phase).toBe('calculating')
+    expect(secretsIn(bob)).toEqual([])
+    expect(JSON.stringify(viewFor(room, bob.id, time))).not.toContain(rightAnswer())
+    expect(viewFor(room, bob.id, time).players.map((player) => player.score)).toEqual([0, 0, 0])
+    expect(viewFor(room, bob.id, time).heckle).toBeTruthy() // the line shows with heckles off too
+    time += config.CALCULATING_MS - 1
+    checkClock(room, tools)
+    expect(room.phase).toBe('calculating')
+    time += 1
+    checkClock(room, tools)
+    expect(room.phase).toBe('reveal')
+    expect(score(ann)).toBe(5)
+  })
+
+  test('also comes when time runs out, and late answers are refused', () => {
+    act(ann, { type: 'start' })
+    time = room.deadline! + config.GRACE_MS
+    checkClock(room, tools)
+    expect(room.phase).toBe('calculating')
+    actOnly(ann, { type: 'answer', answer: rightAnswer(), wager: 10 })
+    skipPauses()
+    expect(score(ann)).toBe(0)
+  })
+
+  test('also comes in the final, still in Quackpot colors', () => {
+    playToVote()
+    timeOut()
+    timeOut()
+    answerAll()
+    expect(room.phase).toBe('calculating')
+    expect(viewFor(room, bob.id, time)).toMatchObject({ isFinal: true, roundNumber: 11 })
+  })
+})
+
+describe('voting on the difficulty', () => {
+  const vote = (player: Player, difficulty: Difficulty) => actOnly(player, { type: 'vote', difficulty })
+  const votes = () => viewFor(room, cat.id, time).final!.votes
+
+  test('everyone sees the votes come in, and can change theirs', () => {
+    playToVote()
+    vote(ann, 'hard')
+    expect(votes()).toEqual({ [ann.id]: 'hard' })
+    vote(ann, 'easy')
+    vote(bob, 'medium')
+    expect(votes()).toEqual({ [ann.id]: 'easy', [bob.id]: 'medium' })
+  })
+
+  test('the last vote stays on screen for two seconds, and closes the vote', () => {
+    playToVote()
+    vote(ann, 'hard')
+    vote(bob, 'easy')
+    vote(cat, 'hard')
+    expect(room.phase).toBe('vote')
+    vote(cat, 'easy') // too late
+    expect(votes()[cat.id]).toBe('hard')
+    time += config.VOTE_HOLD_MS - 1
+    checkClock(room, tools)
+    expect(room.phase).toBe('vote')
+    time += 1
+    checkClock(room, tools)
+    expect(room.phase).toBe('finalWager')
+    expect(viewFor(room, ann.id, time).final).toMatchObject({ difficulty: 'hard', wasTie: false })
+  })
+
+  test('a tie is announced', () => {
+    playToVote()
+    vote(ann, 'hard')
+    vote(bob, 'easy')
+    timeOut()
+    expect(viewFor(room, ann.id, time).final!.wasTie).toBe(true)
+  })
+
+  test('nobody voting is not a tie', () => {
+    playToVote()
+    timeOut()
+    expect(room.final!.wasTie).toBe(false)
+  })
 })
