@@ -9,6 +9,7 @@ export default defineConfig({
     name: 'quackpot',
     entrypoint,
     compatibilityDate: '2026-12-01',
+    domains: ['quackpot.fun'],
     assets: {
       // Unknown addresses like /join/DUCK get the app itself.
       notFoundHandling: 'single-page-application',
