@@ -43,7 +43,8 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 - Only the host goes on after the results. If the host leaves, another player can.
 - There are three seconds of suspense before the results.
 - If a category doesn't have enough questions of the chosen difficulty, others from that category fill up the game.
-- Heckles are on, and show up about one time in three.
+- Once you've answered, you see what the others answered, but not who is right. Tap an answer to heckle it: its owner hears a duck, and nobody sees who did it.
+- Heckles are on. The game's own ones show up about one time in three.
 - "A bit of everything" leaves out Video Games and Japanese Anime & Manga. You can still pick those by themselves.
 - The family mix starts on easy; the host can raise it.
 
@@ -134,6 +135,6 @@ Everyone has to type the code once per browser before they can see, join or star
 
 ## Questions
 
-The questions come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened, and answers that are people marked with `person` (see `scripts/find-people.ts`). We corrected or left out some questions, listed with the reasons in `data/question-fixes.json`. It is all shared under the same license. The difficulty ratings in `data/difficulty-ratings.json` were added by us and are also shared under CC BY-SA 4.0.
+The questions come from [Open Trivia DB](https://opentdb.com), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by way of the export in [kickturn/opentdb-scraper](https://github.com/kickturn/opentdb-scraper). `data/questions.json` is a converted copy: HTML codes decoded, duplicates dropped, category names shortened, and answers that are people marked with `person` (see `scripts/find-people.ts`). Any questions we corrected or left out are listed with the reasons in `data/question-fixes.json`. It is all shared under the same license. The difficulty ratings in `data/difficulty-ratings.json` were added by us and are also shared under CC BY-SA 4.0.
 
 The game reads that copy and never contacts Open Trivia DB. Typed games leave out questions that only make sense with the choices in view, like "Which of these...".
