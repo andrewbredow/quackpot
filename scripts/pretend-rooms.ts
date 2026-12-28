@@ -83,6 +83,8 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
   const view = () => structuredClone(viewFor(room, room.hostId!, 0))
   const screens: PretendScreen[] = []
 
+  // The longest category name next to the longest difficulty, with a bet.
+  for (const mode of ['typed', 'choice'] as const) screens.push({ name: `final-question-${mode}`, view: showQuestion({ ...longestCategory, difficulty: 'medium' }, mode, true) })
   const longestChoice = questions
     .filter((question) => question.kind === 'choice')
     .sort((a, b) => [b.answer, ...b.wrong].join('').length - [a.answer, ...a.wrong].join('').length)[0]
@@ -133,10 +135,19 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
   finishPhase(room, tools)
   handleAction(room, room.hostId!, { type: 'next' }, tools)
   const longest = (field: 'name' | 'tagline') => [...humor.awards].sort((a, b) => b[field].length - a[field].length)[0][field]
-  const yourAward = { id: 'oddDuck', emoji: '🛸', title: longest('name'), tagline: longest('tagline'), detail: 'Knew their Japanese Anime & Manga and Cartoon & Animations when few others did', playerIds: [] } as const
+  const yourAward = { id: 'oddDuck', emoji: '🛸', title: longest('name'), tagline: longest('tagline'), detail: 'Knew their Movies, TV & Celebrities and Sports & Board Games when few others did', playerIds: [] } as const
   screens.push({ name: 'awards', view: { ...view(), yourAward: { ...yourAward, playerIds: [] } } })
+  room.phase = 'awards'
+  room.settings.category = longestCategory.category
+  room.pickerId = 'duck-1'
+  room.pickerDone = true
+  screens.push({ name: 'awards-picked', view: view() })
+  room.pickerId = 'duck-0'
+  screens.push({ name: 'awards-picker', view: view() })
   room.phase = 'lobby'
   room.gamesStarted = 0
   screens.push({ name: 'lobby', view: { ...view(), heckle: longestLine('waitingInLobby') } })
+  room.hostId = 'duck-1'
+  screens.push({ name: 'lobby-guest', view: structuredClone(viewFor(room, 'duck-0', 0)) })
   return screens
 }

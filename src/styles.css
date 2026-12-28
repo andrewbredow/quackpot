@@ -270,10 +270,11 @@ input::placeholder {
   opacity: 1;
 }
 select {
-  padding-right: 48px;
+  padding: 0 38px 0 12px;
+  font-size: 20px; /* the longest category has to fit on a small phone */
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230c2f38' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-position: right 14px center;
+  background-position: right 10px center;
   background-repeat: no-repeat;
   background-size: 24px;
   text-overflow: ellipsis;
@@ -681,6 +682,9 @@ select {
   margin-bottom: -8px;
   color: var(--quiet);
   font-weight: 700;
+}
+.category span {
+  flex: none;
 }
 /* The question gives way when space is tight: FitText makes it smaller. */
 .content > .question {

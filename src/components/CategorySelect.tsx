@@ -1,4 +1,4 @@
-import { FAMILY, FAMILY_CATEGORIES, MIXED, NOT_IN_MIXES } from '../../shared/config.ts'
+import { FAMILY, MIXED, NOT_IN_MIXES } from '../../shared/config.ts'
 import type { CategoryInfo } from '../../shared/types.ts'
 import { categoryLabel } from '../labels.ts'
 
@@ -16,7 +16,7 @@ export function CategorySelect({ categories, value, onChange }: Props) {
         ))}
       </select>
       {value === MIXED && <span className="hint field-note">Everything except {NOT_IN_MIXES.join(' and ')}.</span>}
-      {value === FAMILY && <span className="hint field-note">Mixes {FAMILY_CATEGORIES.join(', ')}.</span>}
+      {value === FAMILY && <span className="hint field-note">Mixes Animals, Geography, General Knowledge and cartoons.</span>}
     </label>
   )
 }

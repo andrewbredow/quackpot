@@ -5,6 +5,7 @@
 import { giveAwards } from './awards.ts'
 import * as config from './config.ts'
 import { DUCKS, isDuck, nextFreeDuck, type DuckLook } from './ducks.ts'
+import { currentCategory } from './groups.ts'
 import { heckleLobby, heckleResults, heckleSkip, noHeckles, pickCalculatingLine, startRemarks, updateRemark } from './heckles.ts'
 import { humor } from './humor.ts'
 import { countTypos } from './matching.ts'
@@ -53,14 +54,22 @@ export function createRoom(code: string, tools: Tools): Room {
 export function upgradeRoom(saved: Room, tools: Tools): Room {
   const fresh = createRoom(saved.code, tools)
   const hostToken = saved.players.find((player) => player.id === saved.hostId)?.token
+  // Categories may have a new name, or be part of a bigger one.
+  const rename = <Thing extends { category: string }>(thing: Thing): Thing => ({
+    ...thing,
+    category: currentCategory(tools.questions, thing.category) ?? thing.category,
+  })
   return {
     ...fresh,
     ...saved,
     // The results used to go on by themselves.
     deadline: saved.phase === 'reveal' ? null : saved.deadline,
     hostTokens: saved.hostTokens ?? (hostToken ? [hostToken] : []),
-    settings: { ...fresh.settings, ...saved.settings },
+    settings: rename({ ...fresh.settings, ...saved.settings }),
     heckles: { ...fresh.heckles, ...saved.heckles },
+    round: saved.round && { ...saved.round, question: rename(saved.round.question) },
+    final: saved.final && rename(saved.final),
+    history: (saved.history ?? []).map((records) => records.map(rename)),
   }
 }
 
@@ -236,6 +245,7 @@ function startRound(room: Room, number: number, tools: Tools): void {
   const { settings } = room
   const wanted = {
     category: isFinal ? room.final!.category : settings.category,
+    within: settings.category,
     difficulty: isFinal ? room.final!.difficulty! : (room.difficultyPlan?.[number - 1] ?? settings.difficulty),
     askedThisGame: room.askedThisGame,
     askedBefore: room.askedBefore,
@@ -563,11 +573,8 @@ function changeSettings(room: Room, changes: Partial<Settings>, tools: Tools): v
   if (typeof heckles === 'boolean') settings.heckles = heckles
   if (typeof isPublic === 'boolean') settings.isPublic = isPublic
 
-  const isKnownCategory =
-    category === config.MIXED ||
-    category === config.FAMILY ||
-    tools.questions.some((question) => question.category === category)
-  if (category && isKnownCategory && category !== settings.category) changeCategory(room, category)
+  const newCategory = currentCategory(tools.questions, category)
+  if (newCategory && newCategory !== settings.category) changeCategory(room, newCategory)
 
   // After the category, so that a difficulty picked by hand always wins.
   if (difficulty === 'mixed' || DIFFICULTIES.includes(difficulty as Difficulty)) {

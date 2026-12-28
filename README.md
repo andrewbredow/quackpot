@@ -100,6 +100,16 @@ Then run `npm run ratings`, which names any mistake. A mixed game with our ratin
 
 `change` holds only what differs. It can also have an `accept` list: other typed answers that are just as right, like `["Canadiens"]` for Montreal Canadiens. Add a `rating` if the question became easier or harder. Then run `npm run fixes`, which names any mistake, and any entry that no longer matches a question. The game skips entries with a mistake.
 
+### Combining categories
+
+Some categories of Open Trivia DB are too small to play on their own, so `data/category-groups.json` plays them together:
+
+```json
+{ "Arts & Books": ["Art", "Books", "Musicals & Theatres"] }
+```
+
+The first name is what players see, the list has the original names. A category that isn't in the file shows up by itself. `npm run categories` checks the file and lists what the game has. Family mix and "A bit of everything" go by the original names, in `shared/config.ts`.
+
 ### Changing the jokes
 
 Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json), one per line. Change them, then run `npm run humor`: it checks the file and names any entry with a mistake. The rules for who gets what are in `shared/awards.ts` and `shared/heckles.ts`.
@@ -116,6 +126,7 @@ Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json
 | `npm run playtest` | Plays full games on the real screens in five browsers and saves pictures; needs `npm run playtest:setup` once |
 | `npm run ratings` | Checks the difficulty ratings and your corrections |
 | `npm run fixes` | Checks the corrected and left out questions |
+| `npm run categories` | Checks the combined categories and counts their questions |
 | `npm run humor` | Checks `data/humor.json` after you change the jokes |
 | `npm run questions -- opentdb.json` | Rebuilds `data/questions.json` from an export |
 

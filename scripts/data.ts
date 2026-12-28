@@ -2,6 +2,7 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { prepareQuestions, type Fixes } from '../shared/fixes.ts'
+import type { Groups } from '../shared/groups.ts'
 import type { Corrections, Ratings } from '../shared/ratings.ts'
 import type { Question } from '../shared/types.ts'
 
@@ -20,8 +21,9 @@ export const original = read<Question[]>('questions.json')
 export const ratings = read<Ratings>('difficulty-ratings.json')
 export const corrections = read<Corrections>('difficulty-corrections.json')
 export const fixes = read<Fixes>('question-fixes.json', {})
+export const groups = read<Groups>('category-groups.json', {})
 
 /** The questions as the game asks them. */
 export function askedQuestions(withRatings = ratings): Question[] {
-  return prepareQuestions(original, withRatings, corrections, fixes).filter((question) => !question.isOmitted)
+  return prepareQuestions(original, withRatings, corrections, fixes, groups).filter((question) => !question.isOmitted)
 }

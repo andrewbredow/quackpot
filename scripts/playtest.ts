@@ -162,6 +162,18 @@ function findLayoutProblems(): string[] {
     if (inner.top < outer.top - 1 || inner.bottom > outer.bottom + 1) found.push('your own score is not in view')
   }
 
+  // The category fits on one line, also in the select, which has no way to tell.
+  const category = document.querySelector('.category')
+  if (category && category.clientHeight > 30) found.push(`${describe(category)} takes more than one line`)
+  for (const select of document.querySelectorAll('select')) {
+    const style = getComputedStyle(select)
+    const pen = document.createElement('canvas').getContext('2d')!
+    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    const space = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    const width = pen.measureText(select.selectedOptions[0]?.text ?? '').width
+    if (width > space) found.push(`${describe(select)} cuts off "${select.selectedOptions[0].text}" (${Math.round(width)} of ${Math.round(space)}px)`)
+  }
+
   const mainButton = document.querySelector('.bottom .button, .home > .button')
   if (mainButton) {
     const box = mainButton.getBoundingClientRect()
@@ -286,7 +298,7 @@ async function playFinal(all: Player[], host: Player, bets = ['20', '10', '0']) 
   await look('final-wager', all)
   for (const [index, player] of all.entries()) await player.button(bets[index % 3]).click()
 
-  await Promise.all(all.map((player) => player.see(/you bet/)))
+  await Promise.all(all.map((player) => player.see(/You bet/)))
   await look('final-question', all)
   for (const [index, player] of all.entries()) await answer(player, index % 2 === 0, null)
   await Promise.all(all.map((player) => player.see('Scores')))
@@ -467,12 +479,12 @@ async function typedGame(all: Player[]) {
   const pickers: Player[] = []
   for (const player of all) if (await player.page.getByText('You pick the next category').count()) pickers.push(player)
   assert.equal(pickers.length, 1, 'one player picks the next category')
-  await pickers[0].page.getByLabel('Category').selectOption('Geography')
+  await pickers[0].page.getByLabel('Category').selectOption('Arts & Books')
   const others = all.filter((player) => player !== pickers[0])
-  await Promise.all(others.map((player) => player.see(`${pickers[0].name} picked Geography.`)))
+  await Promise.all(others.map((player) => player.see(`${pickers[0].name} picked Arts & Books.`)))
   await ann.button('Play again').click()
   await Promise.all(all.map((player) => player.see('Question 1 of 10')))
-  assert.equal((await readQuestion(ann)).category, 'Geography')
+  assert.equal((await readQuestion(ann)).category, 'Arts & Books')
 
   // Nobody presses the button in time: what is on screen gets sent.
   await bob.page.locator('.wagers').getByRole('button', { name: '7', exact: true }).click()
@@ -503,6 +515,9 @@ async function choiceGame(all: Player[]) {
   assert(await isOn('Easy'), 'the family mix starts on easy')
   await category.scrollIntoViewIfNeeded()
   await look('family-mix', [ann])
+  await category.selectOption('Movies, TV & Celebrities')
+  await ann.page.getByText(/^Mixes Animals/).waitFor({ state: 'detached' })
+  await look('long-category', [ann])
   await category.selectOption('A bit of everything')
   await ann.page.getByText(/^Mixes Animals/).waitFor({ state: 'detached' })
   assert(await isOn('Hard'), 'leaving the family mix puts the difficulty back')
@@ -594,7 +609,7 @@ async function worstCases(browser: Browser, name: string, viewport: Size, withQu
   })
   const fullest = fullestScreens(questions)
   await page.goto(`${server}/join/WXYZ`)
-  await page.locator('.locked-in').waitFor()
+  await page.locator('h1.question').waitFor()
   for (const { name: screen, view, heckles } of fullest) {
     show(view, heckles)
     await page.waitForTimeout(150)

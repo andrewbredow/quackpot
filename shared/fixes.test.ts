@@ -14,13 +14,13 @@ const source = 'https://example.com/facts'
 
 describe('fixing questions', () => {
   test('no fixes: everything stays as it is', () => {
-    expect(prepareQuestions(questions, {}, {}, {})).toEqual(questions)
+    expect(prepareQuestions(questions, {}, {}, {}, {})).toEqual(questions)
   })
 
   test('a change replaces only what it names, and the original is not touched', () => {
     const before = structuredClone(questions)
     const fixes: Fixes = { 'One?': { change: { answer: 'No' }, why, source }, 'Three?': { change: { text: 'Three??', person: false }, why, source } }
-    const [one, two, three] = prepareQuestions(questions, {}, {}, fixes)
+    const [one, two, three] = prepareQuestions(questions, {}, {}, fixes, {})
     expect(one).toEqual({ ...questions[0], answer: 'No' })
     expect(two).toEqual(questions[1])
     expect(three).toMatchObject({ text: 'Three??', person: false })
@@ -28,11 +28,11 @@ describe('fixing questions', () => {
   })
 
   test('a changed true or false answer swaps both buttons', () => {
-    expect(prepareQuestions(questions, {}, {}, { 'Four is even.': { change: { answer: 'True' }, why, source } })[3]).toMatchObject({ answer: 'True', wrong: ['False'] })
+    expect(prepareQuestions(questions, {}, {}, { 'Four is even.': { change: { answer: 'True' }, why, source } }, {})[3]).toMatchObject({ answer: 'True', wrong: ['False'] })
   })
 
   test('an omitted question keeps its place, but is never asked or counted', () => {
-    const list = prepareQuestions(questions, {}, {}, { 'One?': { omit: true, why }, 'Two?': { omit: true, why } })
+    const list = prepareQuestions(questions, {}, {}, { 'One?': { omit: true, why }, 'Two?': { omit: true, why } }, {})
     expect(list.map((question) => question.text)).toEqual(questions.map((question) => question.text))
     const settings = { ...config.DEFAULT_SETTINGS, trueFalse: false }
     expect(countQuestions(list, settings)).toBe(1)
@@ -48,9 +48,9 @@ describe('fixing questions', () => {
     const change = { text: 'New text?' }
     const rating = { typed: 'hard', choice: 'easy' } as const
     const fixes: Fixes = { 'One?': { change, why, source }, 'Two?': { change, why, source, rating } }
-    expect(prepareQuestions(questions, ratings, {}, fixes).map((question) => question.everyday?.typed)).toEqual(['medium', 'hard', 'medium', 'medium'])
-    expect(prepareQuestions(questions, ratings, { 'Two?': { typed: 'easy' } }, fixes)[1].everyday).toEqual({ typed: 'easy', choice: 'easy' })
-    expect(prepareQuestions(questions, {}, {}, fixes)[1].everyday).toBeUndefined()
+    expect(prepareQuestions(questions, ratings, {}, fixes, {}).map((question) => question.everyday?.typed)).toEqual(['medium', 'hard', 'medium', 'medium'])
+    expect(prepareQuestions(questions, ratings, { 'Two?': { typed: 'easy' } }, fixes, {})[1].everyday).toEqual({ typed: 'easy', choice: 'easy' })
+    expect(prepareQuestions(questions, {}, {}, fixes, {})[1].everyday).toBeUndefined()
   })
 })
 

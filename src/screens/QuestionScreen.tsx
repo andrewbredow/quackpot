@@ -44,10 +44,8 @@ export function QuestionScreen({ room, you, endsAt, send, reactions, react }: Ga
     <>
       <p className="category">
         {question.category}
-        <span>
-          {DIFFICULTY_LABELS[question.difficulty]}
-          {room.isFinal && `, you bet ${room.yourWager ?? 0}`}
-        </span>
+        {/* Everyone has just heard how hard the final is. */}
+        <span>{room.isFinal ? `You bet ${room.yourWager ?? 0}` : DIFFICULTY_LABELS[question.difficulty]}</span>
       </p>
       <FitText text={question.text} />
     </>

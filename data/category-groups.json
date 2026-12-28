@@ -1,0 +1,9 @@
+{
+  "Movies, TV & Celebrities": ["Film", "Television", "Celebrities"],
+  "Arts & Books": ["Art", "Books", "Musicals & Theatres"],
+  "History & Politics": ["History", "Politics", "Mythology"],
+  "Science & Math": ["Science & Nature", "Mathematics"],
+  "Tech & Vehicles": ["Computers", "Gadgets", "Vehicles"],
+  "Cartoons & Comics": ["Cartoon & Animations", "Comics"],
+  "Sports & Board Games": ["Sports", "Board Games"]
+}
