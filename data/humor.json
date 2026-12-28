@@ -1,0 +1,92 @@
+{
+  "readMe": [
+    "All of Quackpot's jokes live here. Change any emoji, name, tagline or line and rebuild.",
+    "To add a line, copy one in the same list and keep the comma between lines. To remove one, delete it.",
+    "Leave the id, streak and rule values alone unless the code changes too.",
+    "{lead} is replaced with the size of the lead that was lost.",
+    "House rule: mock the play, never the person. Kids, grandparents and coworkers all play."
+  ],
+  "heckleSettings": { "onByDefault": true, "showAboutOneIn": 3 },
+  "streakBadges": {
+    "right": [
+      { "streak": 3, "emoji": "🤨", "name": "Suspiciously Competent" },
+      { "streak": 5, "emoji": "📱", "name": "Put the Other Phone Down" },
+      { "streak": 7, "emoji": "🙄", "name": "We Get It" },
+      { "streak": 10, "emoji": "🤓", "name": "Insufferable" }
+    ],
+    "wrong": [
+      { "streak": 3, "emoji": "🎭", "name": "Committed to the Bit" },
+      { "streak": 5, "emoji": "⏳", "name": "Are the Questions Loading?" },
+      { "streak": 7, "emoji": "🎲", "name": "Guessing Would Be Faster" },
+      { "streak": 10, "emoji": "💎", "name": "Flawless, Technically" }
+    ]
+  },
+  "awards": [
+    { "id": "topDuck", "emoji": "👑", "name": "Top Duck", "tagline": "Please be normal about this.", "rule": "Winner" },
+    { "id": "deadDuck", "emoji": "💀", "name": "Dead Duck", "tagline": "Someone had to. You volunteered.", "rule": "Last place" },
+    { "id": "uglyDuckling", "emoji": "🦢", "name": "Ugly Duckling", "tagline": "We'd all stopped watching you. Our mistake.", "rule": "Biggest comeback" },
+    { "id": "luckyDuck", "emoji": "🍀", "name": "Lucky Duck", "tagline": "Sure. You \"knew\" that.", "rule": "Right where most players missed" },
+    { "id": "sittingDuck", "emoji": "🐌", "name": "Sitting Duck", "tagline": "Take your time. Oh, you did.", "rule": "Slowest to answer" },
+    { "id": "oddDuck", "emoji": "🛸", "name": "Odd Duck", "tagline": "Useless knowledge, finally used.", "rule": "Best in the least-known categories" },
+    { "id": "totalQuack", "emoji": "📣", "name": "Total Quack", "tagline": "Never in doubt. Never correct.", "rule": "Biggest lost wager, ties to the fastest" },
+    { "id": "lameDuck", "emoji": "📉", "name": "Lame Duck", "tagline": "You had one job, and a {lead}-point lead.", "rule": "Blew a big lead" },
+    { "id": "ducksInARow", "emoji": "🦆", "name": "Ducks in a Row", "tagline": "Very organized. Very smug.", "rule": "Longest streak of right answers" },
+    { "id": "chicken", "emoji": "🐔", "name": "Chicken", "tagline": "Wrong bird entirely.", "rule": "Bet 0 on the final" },
+    { "id": "spellQuack", "emoji": "✏", "name": "Spell Quack", "tagline": "We knew what you meant. Barely.", "rule": "Worst spelling that still counted. Typed games only; a last name alone is not a misspelling" },
+    { "id": "insideJob", "emoji": "🕵", "name": "Inside Job", "tagline": "No further questions.", "rule": "The host wins. Shown as an extra next to Top Duck" },
+    { "id": "decoy", "emoji": "🪵", "name": "Decoy", "tagline": "Looks like a player. Floats like a player.", "rule": "Most unanswered questions while connected, at least 3" },
+    { "id": "friendOfTheHost", "emoji": "🤝", "name": "Friend of the Host", "tagline": "It's who you know.", "rule": "Most answers the host changed to right, at least 2. Never the host" },
+    { "id": "financialAdviser", "emoji": "💸", "name": "Financial Adviser", "tagline": "Please do not manage anyone's money.", "rule": "At least two wagers of 8 to 10 lost and two wagers of 1 to 3 won" },
+    { "id": "gooseEgg", "emoji": "🥚", "name": "Goose Egg", "tagline": "It was a bold plan. It was not a good plan.", "rule": "Bet 20 on the final and lost" },
+    { "id": "silverDuck", "emoji": "🥈", "name": "Silver Duck", "tagline": "The best of everyone who lost.", "rule": "Second place, with 4 or more players" },
+    { "id": "participationDuck", "emoji": "🎗", "name": "Participation Duck", "tagline": "You were here. Our records confirm it.", "rule": "Anyone left without another award" }
+  ],
+  "heckles": {
+    "wrongTyped": [
+      { "emoji": "⌨", "text": "That's certainly a thing you typed." },
+      { "emoji": "📝", "text": "Full marks for typing." },
+      { "emoji": "🤔", "text": "An answer. Not the answer, but an answer." }
+    ],
+    "wrong": [
+      { "emoji": "🎯", "text": "So close. Well, no. But you did answer." },
+      { "emoji": "💪", "text": "Bold. Wrong, but bold." },
+      { "emoji": "🧐", "text": "We checked twice. Still wrong." },
+      { "emoji": "🌍", "text": "Correct, on some other planet." },
+      { "emoji": "🦆", "text": "Even the duck knew that one." }
+    ],
+    "wrongWithTopWager": [
+      { "emoji": "🔥", "text": "Ten points. On that." },
+      { "emoji": "👋", "text": "Say goodbye to your 10." },
+      { "emoji": "🧠", "text": "You saved your 10 for this. Interesting." }
+    ],
+    "rightWithLowestWager": [
+      { "emoji": "🪙", "text": "Correct! Enjoy your point." },
+      { "emoji": "🎉", "text": "One whole point. Don't spend it all at once." },
+      { "emoji": "🫣", "text": "You knew it. You just didn't believe in you." }
+    ],
+    "onlyOneMissedIt": [
+      { "emoji": "👀", "text": "Everyone else got this one. Just mentioning it." },
+      { "emoji": "🏝", "text": "You're the only one who missed it. Very exclusive." },
+      { "emoji": "🙋", "text": "Everyone else got it. You can ask them about it." }
+    ],
+    "everybodyMissedIt": [
+      { "emoji": "👏", "text": "Zero correct. Really proud of this group." },
+      { "emoji": "🤝", "text": "Nobody got it. Finally, something you all agree on." },
+      { "emoji": "📚", "text": "All that education, in one room." }
+    ],
+    "ranOutOfTime": [
+      { "emoji": "⏰", "text": "The shrinking number was a clue." },
+      { "emoji": "💤", "text": "No answer. Bold strategy." },
+      { "emoji": "🐢", "text": "Take all the time you need. Next time, take less." }
+    ],
+    "hostSkipped": [
+      { "emoji": "⏭", "text": "Skipped. The host didn't know it either." },
+      { "emoji": "🙈", "text": "We will not be discussing that question." }
+    ],
+    "waitingInLobby": [
+      { "emoji": "🚗", "text": "Waiting for everyone who was \"five minutes away.\"" },
+      { "emoji": "🔎", "text": "Someone is still looking for their glasses." },
+      { "emoji": "🧂", "text": "Plenty of time to get snacks. Clearly." }
+    ]
+  }
+}

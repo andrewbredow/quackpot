@@ -26,6 +26,19 @@ wanted=$(npx playwright install-deps --dry-run chromium webkit 2>&1 \
 packages=$(apt-get -s install --no-install-recommends $wanted | awk '/^Inst/ { print $2 }')
 (cd "$libs/debs" && apt-get download $packages)
 for package in "$libs"/debs/*.deb; do dpkg-deb -x "$package" "$libs/root"; done
+
+# A color emoji font, so the pictures look like they do on a phone.
+(cd "$libs/debs" && apt-get download fonts-noto-color-emoji)
+dpkg-deb -x "$libs"/debs/fonts-noto-color-emoji*.deb "$libs/root"
+cat > "$libs/fonts.conf" << XML
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <dir>/usr/share/fonts</dir>
+  <dir>$libs/root/usr/share/fonts</dir>
+  <cachedir>$libs/font-cache</cachedir>
+</fontconfig>
+XML
 rm -r "$libs/debs"
 
 # WebKit only looks in its own folder, so link the libraries there.

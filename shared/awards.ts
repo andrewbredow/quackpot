@@ -1,28 +1,21 @@
-// The duck awards at the end of a game.
+// The duck awards at the end of a game. Their names and jokes are in
+// data/humor.json; this file works out who wins them.
 //
 // Each award turns one player's game into a number ("strength"). The highest
 // strength wins it. Zero means the player doesn't qualify.
 
+import { FINAL_ROUND, NORMAL_ROUNDS } from './config.ts'
+import { humor, type AwardId } from './humor.ts'
 import { shuffle } from './questions.ts'
-import type { Award, AwardId, PlayerRecord } from './types.ts'
-
-const TITLES: Record<AwardId, string> = {
-  topDuck: 'Top Duck',
-  deadDuck: 'Dead Duck',
-  uglyDuckling: 'Ugly Duckling',
-  luckyDuck: 'Lucky Duck',
-  sittingDuck: 'Sitting Duck',
-  oddDuck: 'Odd Duck',
-  totalQuack: 'Total Quack',
-  lameDuck: 'Lame Duck',
-  ducksInARow: 'Ducks in a Row',
-}
+import type { Award, PlayerRecord } from './types.ts'
 
 const AWARDS_SHOWN_TO_ALL = 4
 const BIG_LEAD = 5
 const STREAK_WORTH_SHOWING = 3
+const TIMES_ASLEEP = 3 // unanswered questions for Decoy
+const TIMES_HELPED = 2 // corrections for Friend of the Host
 
-type Claim = { id: AwardId; playerId: string; strength: number; detail: string; isWeak?: boolean }
+type Claim = { id: AwardId; playerId: string; strength: number; detail: string; isWeak?: boolean; lead?: number }
 
 function points(count: number): string {
   return count === 1 ? '1 point' : `${count} points`
@@ -101,7 +94,7 @@ function blownLead(id: string, history: PlayerRecord[][]): Claim | null {
   })
   const biggest = Math.max(...leads)
   if (biggest < BIG_LEAD) return null
-  return { id: 'lameDuck', playerId: id, strength: biggest, detail: `Was ahead by ${biggest}, finished ${ordinal(lastRecord.rank)}` }
+  return { id: 'lameDuck', playerId: id, strength: biggest, lead: biggest, detail: `Was ahead by ${biggest}, finished ${ordinal(lastRecord.rank)}` }
 }
 
 function longestStreak(id: string, mine: PlayerRecord[]): Claim | null {
@@ -116,14 +109,55 @@ function longestStreak(id: string, mine: PlayerRecord[]): Claim | null {
   return { id: 'ducksInARow', playerId: id, strength: longest, detail, isWeak: longest < STREAK_WORTH_SHOWING }
 }
 
+/** Bet nothing on the final. Not choosing at all doesn't count. */
+function chickenedOut(id: string, final: PlayerRecord | undefined, before: number): Claim | null {
+  if (!final?.choseWager || final.wager !== 0) return null
+  return { id: 'chicken', playerId: id, strength: 1 + before, detail: `Had ${points(before)} and bet none of them` }
+}
+
+function boldButWrong(id: string, final: PlayerRecord | undefined, before: number): Claim | null {
+  if (!final || final.wager !== 20 || final.correct) return null
+  return { id: 'gooseEgg', playerId: id, strength: 1 + before, detail: 'Bet 20 on the last question and missed' }
+}
+
+function worstSpelling(id: string, mine: PlayerRecord[]): Claim | null {
+  const typos = Math.max(...mine.map((record) => (record.correct && !record.gotHostHelp ? record.typos : 0)))
+  if (typos < 1) return null
+  const letters = typos === 1 ? '1 letter' : `${typos} letters`
+  return { id: 'spellQuack', playerId: id, strength: typos, detail: `Off by ${letters}, and still right` }
+}
+
+function asleep(id: string, mine: PlayerRecord[]): Claim | null {
+  const count = mine.filter((record) => record.connected && !record.answered).length
+  if (count < TIMES_ASLEEP) return null
+  return { id: 'decoy', playerId: id, strength: count, detail: `Didn’t answer ${count} questions` }
+}
+
+function helpedByHost(id: string, mine: PlayerRecord[], hostId: string | null): Claim | null {
+  const count = mine.filter((record) => record.correct && record.gotHostHelp).length
+  if (count < TIMES_HELPED || id === hostId) return null
+  return { id: 'friendOfTheHost', playerId: id, strength: count, detail: `The host changed ${count} answers to right` }
+}
+
+/** Big wagers lost, small wagers won. */
+function badInvestor(id: string, normal: PlayerRecord[]): Claim | null {
+  const bigLosses = normal.filter((record) => !record.correct && record.wager >= 8)
+  const smallWins = normal.filter((record) => record.correct && record.wager <= 3)
+  if (bigLosses.length < 2 || smallWins.length < 2) return null
+  const lost = bigLosses.reduce((sum, record) => sum + record.wager, 0)
+  const won = smallWins.reduce((sum, record) => sum + record.wager, 0)
+  return { id: 'financialAdviser', playerId: id, strength: lost - won / 100, detail: `Lost bets worth ${lost}, won ${won}` }
+}
+
 export function ordinal(number: number): string {
   const lastTwo = number % 100
   if (lastTwo >= 11 && lastTwo <= 13) return `${number}th`
   return `${number}${['th', 'st', 'nd', 'rd'][number % 10] ?? 'th'}`
 }
 
-function toAward({ id, detail }: Claim, playerIds: string[]): Award {
-  return { id, title: TITLES[id], detail, playerIds }
+function toAward({ id, detail, lead }: Claim, playerIds: string[]): Award {
+  const { emoji, name, tagline } = humor.awards.find((award) => award.id === id)!
+  return { id, emoji, title: name, tagline: tagline.replace('{lead}', String(lead)), detail, playerIds }
 }
 
 /**
@@ -133,9 +167,11 @@ function toAward({ id, detail }: Claim, playerIds: string[]): Award {
 export function giveAwards(
   history: PlayerRecord[][],
   playerIds: string[],
+  hostId: string | null,
   random: () => number,
 ): { shared: Award[]; personal: Record<string, Award> } {
   const last = history[history.length - 1] ?? []
+  const finalRound = history[FINAL_ROUND - 1]
   // Someone who joined after the last question has nothing to be judged on.
   const present = playerIds.filter((id) => last.some((record) => record.playerId === id))
   const finals = last.filter((record) => present.includes(record.playerId))
@@ -148,12 +184,19 @@ export function giveAwards(
   const claims: Claim[] = []
   for (const id of present) {
     const mine = history.flat().filter((record) => record.playerId === id)
-    const { score } = finals.find((record) => record.playerId === id)!
+    const normal = history.slice(0, NORMAL_ROUNDS).flat().filter((record) => record.playerId === id)
+    const inFinal = finalRound?.find((record) => record.playerId === id)
+    const scoreBefore = normal[normal.length - 1]?.score ?? 0
+    const totalTime = mine.reduce((sum, record) => sum + record.timeMs, 0)
+    const { score, rank } = finals.find((record) => record.playerId === id)!
     if (score === topScore) {
       claims.push({ id: 'topDuck', playerId: id, strength: 1, detail: `Won with ${points(score)}` })
     } else if (score === lowScore) {
-      const totalTime = mine.reduce((sum, record) => sum + record.timeMs, 0)
       claims.push({ id: 'deadDuck', playerId: id, strength: 1 + totalTime / 1e9, detail: `Finished last with ${points(score)}` })
+    }
+    if (rank === 2 && finals.length >= 4) {
+      // Players who tie for second: the faster one gets it.
+      claims.push({ id: 'silverDuck', playerId: id, strength: 1 - totalTime / 1e9, detail: `Second, with ${points(score)}` })
     }
     const others = [
       comeback(id, mine),
@@ -163,6 +206,12 @@ export function giveAwards(
       biggestLostWager(id, mine),
       blownLead(id, history),
       longestStreak(id, mine),
+      chickenedOut(id, inFinal, scoreBefore),
+      boldButWrong(id, inFinal, scoreBefore),
+      worstSpelling(id, mine),
+      asleep(id, mine),
+      helpedByHost(id, mine, hostId),
+      badInvestor(id, normal),
     ]
     claims.push(...others.filter((claim) => claim !== null))
   }
@@ -174,7 +223,8 @@ export function giveAwards(
   // running for the rest.
   const shared = [toAward(ranked('topDuck')[0], winners)]
   const alreadyHasOne = new Set(winners)
-  const otherIds = shuffle((Object.keys(TITLES) as AwardId[]).filter((id) => id !== 'topDuck'), random)
+  const neverShared: AwardId[] = ['topDuck', 'insideJob', 'participationDuck']
+  const otherIds = shuffle(humor.awards.map((award) => award.id).filter((id) => !neverShared.includes(id)), random)
   const give = (claim: Claim | undefined) => {
     if (!claim || claim.isWeak || alreadyHasOne.has(claim.playerId) || shared.length === AWARDS_SHOWN_TO_ALL) return
     shared.push(toAward(claim, [claim.playerId]))
@@ -189,9 +239,16 @@ export function giveAwards(
     if (!isGiven && id !== 'deadDuck') give(ranked(id).find((claim) => !alreadyHasOne.has(claim.playerId)))
   }
 
-  // Personal awards: the shared one if you have it, otherwise the award
-  // where you came closest to the top of the group. Awards that someone else
-  // was just seen winning come last.
+  // An extra, on top of the others and right after Top Duck.
+  if (hostId && winners.includes(hostId)) {
+    shared.splice(1, 0, toAward({ id: 'insideJob', playerId: hostId, strength: 1, detail: 'The host won' }, [hostId]))
+  }
+
+  // Personal awards: the shared one if you have it, otherwise the award where
+  // you came closest to winning, if you were in the top three. An award that
+  // someone else was just seen winning is theirs. If nothing is left:
+  // Participation Duck.
+  const averageTime = average(present.map((id) => ranked('sittingDuck').find((claim) => claim.playerId === id)!.strength))
   const personal: Record<string, Award> = {}
   for (const id of present) {
     const sharedAward = shared.find((award) => award.playerIds.includes(id))
@@ -199,16 +256,14 @@ export function giveAwards(
       personal[id] = sharedAward
       continue
     }
-    const placeOf = (claim: Claim) => {
-      const place = ranked(claim.id).findIndex((other) => other.playerId === id)
-      const isTaken = shared.some((award) => award.id === claim.id)
-      return place + (claim.isWeak ? 100 : 0) + (isTaken ? 1000 : 0)
-    }
+    const placeOf = (claim: Claim) => ranked(claim.id).findIndex((other) => other.playerId === id)
     const mine = claims
-      .filter((claim) => claim.playerId === id)
-      .map((claim) => ({ claim, place: placeOf(claim) }))
-      .sort((a, b) => a.place - b.place)
-    personal[id] = toAward(mine[0].claim, [id]) // everyone can at least claim Sitting Duck
+      .filter((claim) => claim.playerId === id && !claim.isWeak && !shared.some((award) => award.id === claim.id))
+      .filter((claim) => claim.id !== 'sittingDuck' || claim.strength > averageTime) // everyone has a time; only slow ones count
+      .filter((claim) => placeOf(claim) < 3)
+      .sort((a, b) => placeOf(a) - placeOf(b))
+    const participation: Claim = { id: 'participationDuck', playerId: id, strength: 0, detail: `Finished with ${points(finals.find((record) => record.playerId === id)!.score)}` }
+    personal[id] = toAward(mine[0] ?? participation, [id])
   }
   return { shared, personal }
 }

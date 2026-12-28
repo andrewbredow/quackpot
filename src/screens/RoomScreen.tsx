@@ -5,6 +5,7 @@ import { PhotosContext } from '../components/Avatar.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { Countdown } from '../components/Countdown.tsx'
 import { HostNotice } from '../components/HostNotice.tsx'
+import { SkippedBanner } from '../components/SkippedBanner.tsx'
 import { TopBar } from '../components/TopBar.tsx'
 import { save } from '../storage.ts'
 import { useRoom } from '../useRoom.ts'
@@ -45,6 +46,7 @@ export function RoomScreen({ code, categories, onExit }: Props) {
   return (
     <PhotosContext value={photos}>
       <main className={room.isFinal ? 'screen quackpot' : 'screen'}>
+        {room.phase === 'question' && room.heckle && <SkippedBanner key={`skipped before ${room.question!.text}`} line={room.heckle} />}
         <TopBar title={titleFor(room)} onLeave={() => setIsLeaving(true)} />
         {!isConnected && <p className="banner">Connection lost. Reconnecting…</p>}
         {error && <p className="banner">{error}</p>}

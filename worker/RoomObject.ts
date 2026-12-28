@@ -30,7 +30,8 @@ export class RoomObject extends DurableObject<Env> {
     // Phones send "ping" now and then. This answers without waking us up.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
     ctx.blockConcurrencyWhile(async () => {
-      this.room = (await ctx.storage.get<Room>('room')) ?? null
+      const saved = await ctx.storage.get<Room>('room')
+      this.room = saved ? game.upgradeRoom(saved, tools) : null
       this.listedAs = (await ctx.storage.get<string>('listedAs')) ?? ''
     })
   }

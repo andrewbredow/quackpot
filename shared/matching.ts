@@ -113,11 +113,15 @@ function shortForms(answer: string): string[] {
  * the answer is a person, their last name is enough.
  */
 export function isTypedAnswerRight(guess: string, answer: string, wrong: string[], isPerson = false): boolean {
-  if (guess.trim() && guess.trim() === answer) return true // for answers like "+"
-  const cleanGuess = normalize(guess)
-  if (!cleanGuess) return false
+  return countTypos(guess, answer, wrong, isPerson) !== null
+}
 
-  if (isSameText(guess, answer)) return true
+/** How many letters an accepted guess is off by, or null if it's wrong. */
+export function countTypos(guess: string, answer: string, wrong: string[], isPerson = false): number | null {
+  if (guess.trim() && guess.trim() === answer) return 0 // for answers like "+"
+  const cleanGuess = normalize(guess)
+  if (!cleanGuess) return null
+  if (isSameText(guess, answer)) return 0
 
   const formsOf = (text: string) => {
     const lastNames = isPerson ? lastNamesOf(text).map(normalize) : []
@@ -127,11 +131,13 @@ export function isTypedAnswerRight(guess: string, answer: string, wrong: string[
   const matches = targets
     .map((target) => ({ distance: distanceBetween(cleanGuess, target), allowed: typosAllowed(withoutSpaces(target).length) }))
     .filter(({ distance, allowed }) => distance <= Math.max(allowed, 0.5))
-  if (matches.length === 0) return false
+  if (matches.length === 0) return null
   const distanceToAnswer = Math.min(...matches.map((match) => match.distance))
 
   // A guess at least as close to a wrong option is a wrong guess, not a typo.
   // This also turns down "Roosevelt" when two Roosevelts are among the options.
   const wrongTargets = wrong.flatMap(formsOf)
-  return wrongTargets.every((target) => distanceBetween(cleanGuess, target) > distanceToAnswer)
+  const isCloserToWrong = wrongTargets.some((target) => distanceBetween(cleanGuess, target) <= distanceToAnswer)
+  // A plural "s" too many counts as half: close enough not to be a typo.
+  return isCloserToWrong ? null : Math.floor(distanceToAnswer)
 }

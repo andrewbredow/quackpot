@@ -1,5 +1,6 @@
 import type { Award, CategoryInfo, PlayerView } from '../../shared/types.ts'
 import { Avatar } from '../components/Avatar.tsx'
+import { Emoji } from '../components/Emoji.tsx'
 import { CategorySelect } from '../components/CategorySelect.tsx'
 import { categoryLabel } from '../labels.ts'
 import type { GameScreenProps } from './RoomScreen.tsx'
@@ -8,21 +9,28 @@ export function AwardsScreen({ room, isHost, send, categories }: GameScreenProps
   const { awards, yourAward } = room
   const byScore = [...room.players].sort((a, b) => b.score - a.score)
   const host = room.players.find((player) => player.id === room.hostId)
+  // The host won: an extra on the winner's card, not a card of its own.
+  const insideJob = awards.find((award) => award.id === 'insideJob')
   const isAlreadyShown = awards.some((award) => award.playerIds.includes(room.youId))
 
   return (
     <>
       <div className="content">
         <section className="awards">
-          {awards.map((award) => (
-            <AwardCard key={award.id} award={award} players={room.players} />
-          ))}
+          {awards
+            .filter((award) => award.id !== 'insideJob')
+            .map((award) => (
+              <AwardCard key={award.id} award={award} extra={award.id === 'topDuck' ? insideJob : undefined} players={room.players} />
+            ))}
         </section>
 
         {yourAward && !isAlreadyShown && (
           <section className="panel your-award">
             <h2>Just for you</h2>
-            <p className="award-title">{yourAward.title}</p>
+            <p className="award-title">
+              <Emoji>{yourAward.emoji}</Emoji> {yourAward.title}
+            </p>
+            <p className="tagline">{yourAward.tagline}</p>
             <p>{yourAward.detail}</p>
           </section>
         )}
@@ -62,20 +70,37 @@ export function AwardsScreen({ room, isHost, send, categories }: GameScreenProps
   )
 }
 
-function AwardCard({ award, players }: { award: Award; players: PlayerView[] }) {
+/** "Ann & Bob", or "Ann, Bob and 3 more" when a lot of players tie. */
+function listNames(players: PlayerView[]): string {
+  const names = players.map((player) => player.name)
+  if (names.length <= 3) return names.join(' & ')
+  return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`
+}
+
+type AwardCardProps = { award: Award; extra?: Award; players: PlayerView[] }
+
+function AwardCard({ award, extra, players }: AwardCardProps) {
   const winners = players.filter((player) => award.playerIds.includes(player.id))
   if (winners.length === 0) return null
   return (
     <article className={award.id === 'topDuck' ? 'card award top' : 'card award'}>
       <div className="award-ducks">
         {winners.slice(0, 3).map((player) => (
-          <Avatar key={player.id} player={player} size={award.id === 'topDuck' ? 88 : 64} />
+          <Avatar key={player.id} player={player} size={award.id === 'topDuck' && winners.length === 1 ? 88 : 64} />
         ))}
       </div>
       <div>
-        <p className="award-title">{award.title}</p>
-        <p className="award-name">{winners.map((player) => player.name).join(' & ')}</p>
+        <p className="award-title">
+          <Emoji>{award.emoji}</Emoji> {award.title}
+        </p>
+        <p className="award-name">{listNames(winners)}</p>
+        <p className="tagline">{award.tagline}</p>
         <p>{award.detail}</p>
+        {extra && (
+          <p className="award-extra">
+            <Emoji>{extra.emoji}</Emoji> <strong>{extra.title}.</strong> {extra.tagline}
+          </p>
+        )}
       </div>
     </article>
   )

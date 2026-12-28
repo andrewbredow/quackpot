@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react'
 import { NORMAL_ROUNDS } from '../../shared/config.ts'
 import type { PlayerView, ResultView } from '../../shared/types.ts'
 import { Avatar } from '../components/Avatar.tsx'
+import type { StreakBadge } from '../../shared/humor.ts'
+import { Emoji } from '../components/Emoji.tsx'
+import { Heckle } from '../components/Heckle.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
+import { pointsLabel } from '../labels.ts'
 import { quack } from '../sound.ts'
 import type { GameScreenProps } from './RoomScreen.tsx'
 
@@ -23,7 +27,8 @@ export function RevealScreen({ room, isHost, send }: GameScreenProps) {
   return (
     <>
       <div className="content">
-        {yours && <YourResult result={yours} />}
+        {yours && <YourResult result={yours} badge={room.yourBadge} />}
+        <Heckle line={room.heckle} />
 
         <section className="card answer-card">
           <p className="answer-question">{room.question!.text}</p>
@@ -81,13 +86,14 @@ export function RevealScreen({ room, isHost, send }: GameScreenProps) {
   )
 }
 
-function YourResult({ result }: { result: ResultView }) {
-  const points = result.points > 0 ? `+${result.points}` : `${result.points}`.replace('-', '−')
+function YourResult({ result, badge }: { result: ResultView; badge: StreakBadge | null }) {
+  const points = `${result.points > 0 ? '+' : ''}${pointsLabel(result.points)}`.replace('-', '−')
   if (result.correct) {
     return (
       <div className="your-result right">
         <p className="shout">Right!</p>
-        <p>{points} points</p>
+        <p>{points}</p>
+        <Badge badge={badge} />
       </div>
     )
   }
@@ -95,9 +101,20 @@ function YourResult({ result }: { result: ResultView }) {
     <div className="your-result wrong">
       <p className="shout">Quack!</p>
       <p>
-        {result.answered ? 'Not this time.' : 'No answer in time.'} {points} points
+        {result.answered ? 'Not this time.' : 'No answer in time.'} {points}
       </p>
+      <Badge badge={badge} />
     </div>
+  )
+}
+
+/** For three, five, seven or ten in a row, right or wrong. */
+function Badge({ badge }: { badge: StreakBadge | null }) {
+  if (!badge) return null
+  return (
+    <p className="streak-badge">
+      <Emoji>{badge.emoji}</Emoji> {badge.name} <span>{badge.streak} in a row</span>
+    </p>
   )
 }
 

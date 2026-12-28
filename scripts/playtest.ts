@@ -24,6 +24,7 @@ if (existsSync(libs)) {
   process.env.LD_LIBRARY_PATH = libs
   process.env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = '1'
 }
+if (existsSync(`${root}.browser-libs/fonts.conf`)) process.env.FONTCONFIG_FILE = `${root}.browser-libs/fonts.conf`
 // Imported here because it reads the settings above while loading.
 const { chromium, webkit } = await import('playwright')
 
@@ -90,6 +91,7 @@ class Player {
 async function look(screen: string, players: Player[]) {
   screenNumber++
   const number = String(screenNumber).padStart(2, '0')
+  await noteJokes(players)
   for (const { name, page } of players) {
     // Let animations finish, or text would be measured halfway.
     await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
@@ -163,6 +165,14 @@ function findLayoutProblems(): string[] {
     if (contrast < 4.5) found.push(`${describe(element)} has contrast ${contrast.toFixed(1)}`)
   }
   return found
+}
+
+/** Which jokes came by on the real screens. */
+const jokesSeen = new Set<string>()
+async function noteJokes(players: Player[]) {
+  for (const { page } of players) {
+    for (const text of await page.locator('.heckle, .streak-badge, .award-title').allInnerTexts()) jokesSeen.add(text.replace(/\s+/g, ' ').trim())
+  }
 }
 
 // ---------- Playing ----------
@@ -317,6 +327,8 @@ async function typedGame(all: Player[]) {
     }
     for (const [index, player] of all.entries()) await answer(player, (round + index) % 3 !== 0, round)
     await Promise.all(all.map((player) => player.see('Scores')))
+    await noteJokes(all)
+    if (await ann.page.locator('.streak-badge').count()) await look(`streak-${round}`, [ann])
     await ann.button(round === 10 ? 'On to the Quackpot' : 'Next question').click()
   }
   await playFinal(all, ann)
@@ -377,6 +389,8 @@ async function choiceGame(all: Player[]) {
     for (const [index, player] of all.entries()) await answer(player, (round * index) % 2 === 0, 11 - round)
     await Promise.all(all.map((player) => player.see('Scores')))
     if (round === 1) await look('choice-reveal', all)
+    await noteJokes(all)
+    if (await ann.page.locator('.streak-badge').count()) await look(`streak-${round}`, [ann])
     await ann.button(round === 10 ? 'On to the Quackpot' : 'Next question').click()
   }
   await playFinal(all, ann)
@@ -385,6 +399,10 @@ async function choiceGame(all: Player[]) {
   const [bob] = others
   await ann.button('Change the game options').click()
   await ann.see('Game options')
+  const heckles = ann.page.getByRole('switch', { name: /Heckles/ })
+  assert.equal(await heckles.getAttribute('aria-checked'), 'true')
+  await heckles.click()
+  await ann.page.locator('[role=switch][aria-checked=false]', { hasText: 'Heckles' }).waitFor()
   await ann.button('Remove Dot').click()
   await ann.see('Remove Dot?')
   await look('confirm-remove', [ann])
@@ -500,6 +518,10 @@ try {
 await chrome.close()
 await safari.close()
 testServer.stop()
+
+const badges = [...jokesSeen].filter((text) => text.includes(' in a row'))
+if (badges.length === 0) problems.add('no streak badge appeared, though Ann got ten right in a row')
+console.log(`Jokes seen: ${[...jokesSeen].join(' | ')}`)
 
 if (problems.size > 0) {
   console.error(`\n${problems.size} problems:`)

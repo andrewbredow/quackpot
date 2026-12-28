@@ -9,14 +9,15 @@
   },
   "scripts": {
     "dev": "vite dev --host",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run humor && npm run typecheck && vite build",
     "test": "vitest run",
     "typecheck": "cf workers types && tsc -p tsconfig.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.scripts.json",
     "simulate": "node scripts/simulate.ts",
     "playtest": "node scripts/playtest.ts",
     "playtest:setup": "bash scripts/setup-playtest-browsers.sh",
+    "humor": "node scripts/check-humor.ts",
     "questions": "node scripts/convert-questions.ts",
-    "deploy": "npm run typecheck && cf deploy"
+    "deploy": "npm run humor && npm run typecheck && cf deploy"
   },
   "dependencies": {
     "@fontsource/lilita-one": "^6.0.0",

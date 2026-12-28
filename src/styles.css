@@ -122,6 +122,7 @@ ol {
 */
 
 .screen {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -814,6 +815,51 @@ button.mark {
   text-align: right;
 }
 
+/* ---------- Jokes ---------- */
+
+.heckle {
+  font-size: 20px;
+  font-style: italic;
+  line-height: 1.3;
+  text-align: center;
+}
+.player-grid + .heckle {
+  margin-top: 16px;
+}
+.streak-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 14px;
+  border-radius: 16px;
+  background: var(--chosen);
+  color: var(--chosen-text);
+  line-height: 1.25;
+}
+.streak-badge span:last-child {
+  display: block;
+  font-size: 18px;
+  font-weight: 400;
+}
+.skipped-banner {
+  position: absolute;
+  top: env(safe-area-inset-top);
+  right: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  padding: 0 16px;
+  background: var(--background);
+}
+.skipped-banner .heckle {
+  font-size: 18px;
+}
+.tagline {
+  font-style: italic;
+}
+
 /* ---------- The Quackpot ---------- */
 
 .final-category {
@@ -866,6 +912,11 @@ button.mark {
   font-size: 20px;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+.award-extra {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 2px solid var(--ink);
 }
 .your-award {
   text-align: center;

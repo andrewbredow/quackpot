@@ -5,7 +5,9 @@
 import { giveAwards } from './awards.ts'
 import * as config from './config.ts'
 import { DUCKS } from './ducks.ts'
-import { isTypedAnswerRight } from './matching.ts'
+import { heckleLobby, heckleResults, heckleSkip, noHeckles } from './heckles.ts'
+import { humor } from './humor.ts'
+import { countTypos } from './matching.ts'
 import { countQuestions, pickFinalCategory, pickQuestion, pickRandom, shuffle } from './questions.ts'
 import { DIFFICULTIES } from './types.ts'
 import type { Action, Difficulty, Player, PlayerRecord, Question, Room, Settings } from './types.ts'
@@ -24,7 +26,7 @@ export function createRoom(code: string, tools: Tools): Room {
   return {
     code,
     phase: 'lobby',
-    settings: { ...config.DEFAULT_SETTINGS },
+    settings: { ...config.DEFAULT_SETTINGS, heckles: humor.heckleSettings.onByDefault },
     questionCount: countQuestions(tools.questions, config.DEFAULT_SETTINGS),
     difficultyBeforeFamily: null,
     players: [],
@@ -33,6 +35,7 @@ export function createRoom(code: string, tools: Tools): Room {
     round: null,
     history: [],
     final: null,
+    heckles: noHeckles(),
     awards: [],
     personalAwards: {},
     pickerId: null,
@@ -40,6 +43,12 @@ export function createRoom(code: string, tools: Tools): Room {
     askedThisGame: [],
     askedBefore: [],
   }
+}
+
+/** Fills in what a room saved by an older version of the game doesn't have yet. */
+export function upgradeRoom(saved: Room, tools: Tools): Room {
+  const fresh = createRoom(saved.code, tools)
+  return { ...fresh, ...saved, settings: { ...fresh.settings, ...saved.settings } }
 }
 
 // ---------- Players ----------
@@ -78,6 +87,7 @@ export function join(room: Room, token: string, name: string, hasPhoto: boolean,
   room.players.push(player)
   // The first one in created the room.
   room.hostId ??= player.id
+  if (room.phase === 'lobby') heckleLobby(room.heckles, tools.random)
   return player
 }
 
@@ -140,6 +150,7 @@ function startGame(room: Room, tools: Tools): void {
   room.askedThisGame = []
   room.history = []
   room.final = null
+  room.heckles = noHeckles()
   room.awards = []
   room.personalAwards = {}
   room.pickerId = null
@@ -161,6 +172,7 @@ function startRound(room: Room, number: number, tools: Tools): void {
   const question = tools.questions[questionId]
 
   room.askedThisGame.push(questionId)
+  room.heckles.skipped = null
   room.phase = 'question'
   room.round = { number, questionId, question, options: makeOptions(question, settings, tools), startedAt: tools.now(), submissions: {} }
   room.deadline = tools.now() + settings.answerSeconds * 1000
@@ -181,27 +193,33 @@ export function wagersLeft(room: Room, playerId: string): number[] {
   return config.WAGERS.filter((wager) => !used.includes(wager))
 }
 
-function isRight(room: Room, answer: string): boolean {
+/** 0 for exactly right, more for typos we let through, null for wrong. */
+function checkAnswer(room: Room, answer: string): number | null {
   const { question, options } = room.round!
-  if (options) return answer === question.answer
-  return isTypedAnswerRight(answer, question.answer, question.wrong, question.person)
+  if (options) return answer === question.answer ? 0 : null
+  return countTypos(answer, question.answer, question.wrong, question.person)
 }
 
-function finishRound(room: Room): void {
+function finishRound(room: Room, tools: Tools): void {
   const round = room.round!
   const isFinal = round.number === config.FINAL_ROUND
 
   const records = room.players.map((player): PlayerRecord => {
     const submission = round.submissions[player.id]
     const answered = Boolean(submission?.answer)
+    const typos = answered ? checkAnswer(room, submission.answer) : null
     // No answer (or no wager picked in time) uses up the lowest wager.
     const normalWager = (answered && submission.wager) || wagersLeft(room, player.id)[0]
     return {
       playerId: player.id,
+      connected: player.connected,
       answered,
       answer: submission?.answer ?? '',
-      correct: answered && isRight(room, submission.answer),
+      correct: typos !== null,
+      typos: typos ?? 0,
+      gotHostHelp: false,
       wager: isFinal ? (room.final!.wagers[player.id] ?? 0) : normalWager,
+      choseWager: isFinal ? player.id in room.final!.wagers : Boolean(submission?.wager),
       timeMs: submission?.timeMs ?? room.settings.answerSeconds * 1000,
       category: round.question.category,
       score: 0,
@@ -210,6 +228,7 @@ function finishRound(room: Room): void {
   })
   room.history.push(records)
   updateScores(room)
+  heckleResults(room, true, tools.random)
   room.phase = 'reveal'
   room.deadline = null // the host decides when to go on
 }
@@ -250,6 +269,7 @@ function goOn(room: Room, tools: Tools): void {
 function skipQuestion(room: Room, tools: Tools): void {
   room.history.pop()
   startRound(room, room.round!.number, tools)
+  heckleSkip(room.heckles, tools.random)
 }
 
 // ---------- The final: "The Quackpot" ----------
@@ -278,7 +298,12 @@ function finishVote(room: Room, tools: Tools): void {
 }
 
 function finishGame(room: Room, tools: Tools): void {
-  const { shared, personal } = giveAwards(room.history, room.players.map((player) => player.id), tools.random)
+  const { shared, personal } = giveAwards(
+    room.history,
+    room.players.map((player) => player.id),
+    room.hostId,
+    tools.random,
+  )
   room.awards = shared
   room.personalAwards = personal
   room.phase = 'awards'
@@ -306,7 +331,7 @@ function moveOnIfEveryoneIsReady(room: Room, tools: Tools): void {
 
 /** Ends the current countdown. */
 export function finishPhase(room: Room, tools: Tools): void {
-  if (room.phase === 'question') finishRound(room)
+  if (room.phase === 'question') finishRound(room, tools)
   else if (room.phase === 'vote') finishVote(room, tools)
   else if (room.phase === 'finalWager') startRound(room, config.FINAL_ROUND, tools)
 }
@@ -355,8 +380,14 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
       const records = room.history[room.history.length - 1]
       const record = records.find((candidate) => candidate.playerId === action.playerId)
       if (!record) return
-      record.correct = action.correct === true
+      const isRight = action.correct === true
+      if (isRight === record.correct) return
+      record.correct = isRight
+      // Undoing a change isn't help, and hosts can't be their own friend.
+      const wasRight = record.answered && checkAnswer(room, record.answer) !== null
+      record.gotHostHelp = isRight && !wasRight && record.playerId !== room.hostId
       updateScores(room)
+      heckleResults(room, false, tools.random)
       return
     }
 
@@ -390,7 +421,10 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
 
     case 'toLobby':
       needHost()
-      if (room.phase === 'awards') room.phase = 'lobby'
+      if (room.phase !== 'awards') return
+      room.phase = 'lobby'
+      room.heckles.lobby = null
+      heckleLobby(room.heckles, tools.random)
       return
 
     case 'remove':
@@ -406,7 +440,7 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
 
 function changeSettings(room: Room, changes: Partial<Settings>, tools: Tools): void {
   const settings = room.settings
-  const { mode, trueFalse, answerSeconds, category, difficulty, winnerPicks, isPublic } = changes ?? {}
+  const { mode, trueFalse, answerSeconds, category, difficulty, winnerPicks, heckles, isPublic } = changes ?? {}
 
   if ((mode === 'typed' || mode === 'choice') && mode !== settings.mode) {
     settings.mode = mode
@@ -415,6 +449,7 @@ function changeSettings(room: Room, changes: Partial<Settings>, tools: Tools): v
   if (typeof trueFalse === 'boolean') settings.trueFalse = trueFalse
   if (answerSeconds && config.ANSWER_SECONDS_CHOICES.includes(answerSeconds)) settings.answerSeconds = answerSeconds
   if (typeof winnerPicks === 'boolean') settings.winnerPicks = winnerPicks
+  if (typeof heckles === 'boolean') settings.heckles = heckles
   if (typeof isPublic === 'boolean') settings.isPublic = isPublic
 
   const isKnownCategory =

@@ -1,0 +1,294 @@
+import { beforeEach, describe, expect, test } from 'vitest'
+import * as config from './config.ts'
+import { checkClock, createRoom, handleAction, join, setConnected, upgradeRoom, type Tools } from './game.ts'
+import { humor, type HeckleGroup } from './humor.ts'
+import type { Action, Player, Question, Room } from './types.ts'
+import { viewFor } from './view.ts'
+
+const questions: Question[] = Array.from({ length: 80 }, (_, index) => ({
+  kind: 'choice', difficulty: 'easy', category: ['Animals', 'Art'][index % 2],
+  text: `Question ${index}`, answer: `Elephant ${index}`, wrong: ['Bee', 'Cow', 'Dog'],
+}))
+
+let time: number
+let dice: number // 0: always heckle, 0.99: never
+let tools: Tools
+let room: Room
+let ann: Player
+let bob: Player
+let cat: Player
+
+beforeEach(() => {
+  time = 0
+  tools = { questions, now: () => time, random: Math.random }
+  room = createRoom('DUCK', tools)
+  ann = join(room, 'token-ann', 'Ann', false, tools)
+  bob = join(room, 'token-bob', 'Bob', false, tools)
+  cat = join(room, 'token-cat', 'Cat', false, tools)
+  dice = 0
+  tools.random = () => dice
+})
+
+const act = (player: Player, action: Action) => handleAction(room, player.id, action, tools)
+const start = () => act(ann, { type: 'start' })
+const next = () => act(ann, { type: 'next' })
+const answer = (player: Player, isRight: boolean, wager: number) =>
+  act(player, { type: 'answer', answer: isRight ? room.round!.question.answer : 'My own secret words', wager })
+/** Everyone answers: who is right, and with which wager. */
+const round = (a: [boolean, number], b: [boolean, number], c: [boolean, number]) => {
+  answer(ann, ...a)
+  answer(bob, ...b)
+  answer(cat, ...c)
+}
+const timeOut = () => {
+  time = room.deadline! + config.GRACE_MS
+  checkClock(room, tools)
+}
+const heckle = (player: Player) => viewFor(room, player.id, time).heckle
+const badge = (player: Player) => viewFor(room, player.id, time).yourBadge
+const isFrom = (player: Player, ...groups: HeckleGroup[]) => {
+  const line = heckle(player)
+  return line !== null && groups.some((group) => humor.heckles[group].some(({ text }) => text === line.text))
+}
+
+describe('each trigger', () => {
+  test('wrong, in a typed game: from both lists, and only for that player', () => {
+    start()
+    round([false, 5], [false, 6], [true, 5])
+    expect(isFrom(ann, 'wrong', 'wrongTyped')).toBe(true)
+    expect(isFrom(bob, 'wrong', 'wrongTyped')).toBe(true)
+    expect(heckle(cat)).toBeNull()
+    expect(heckle(ann)).not.toEqual(heckle(bob))
+  })
+
+  test('wrong, in a multiple choice game: never about typing', () => {
+    act(ann, { type: 'settings', settings: { mode: 'choice' } })
+    for (let game = 0; game < 12; game++) {
+      room.phase = 'lobby'
+      start()
+      dice = 0.001 * game
+      act(ann, { type: 'answer', answer: 'Bee', wager: 5 })
+      act(bob, { type: 'answer', answer: 'Bee', wager: 5 })
+      answer(cat, true, 5)
+      expect(isFrom(ann, 'wrong')).toBe(true)
+    }
+  })
+
+  test('wrong with the 10', () => {
+    start()
+    round([false, 10], [false, 6], [true, 10])
+    expect(isFrom(ann, 'wrongWithTopWager')).toBe(true)
+    expect(heckle(cat)).toBeNull()
+  })
+
+  test('right with the 1', () => {
+    start()
+    round([true, 1], [true, 2], [false, 3])
+    expect(isFrom(ann, 'rightWithLowestWager')).toBe(true)
+    expect(heckle(bob)).toBeNull()
+  })
+
+  test('the only one who missed it, even with a 10', () => {
+    start()
+    round([true, 5], [false, 10], [true, 5])
+    expect(isFrom(bob, 'onlyOneMissedIt')).toBe(true)
+    expect(heckle(ann)).toBeNull()
+  })
+
+  test('everybody missed it: the same line for all, also for a late joiner', () => {
+    start()
+    round([false, 5], [false, 10], [false, 1])
+    expect(isFrom(ann, 'everybodyMissedIt')).toBe(true)
+    expect(heckle(bob)).toEqual(heckle(ann))
+    tools.random = Math.random
+    expect(heckle(join(room, 'token-dan', 'Dan', false, tools))).toEqual(heckle(ann))
+  })
+
+  test('out of time', () => {
+    start()
+    answer(ann, true, 5)
+    timeOut()
+    expect(isFrom(bob, 'ranOutOfTime')).toBe(true)
+  })
+
+  test('someone whose phone is off does not count as missing it', () => {
+    start()
+    setConnected(room, cat.id, false, tools)
+    answer(ann, true, 5)
+    answer(bob, true, 5)
+    expect(room.phase).toBe('reveal')
+    expect(isFrom(cat, 'onlyOneMissedIt')).toBe(false)
+  })
+
+  test('the 1 and the 10 mean nothing special in the final', () => {
+    start()
+    for (let wager = 1; wager <= 10; wager++) {
+      round([true, wager], [false, wager], [false, wager])
+      next()
+    }
+    timeOut()
+    for (const player of [ann, bob, cat]) act(player, { type: 'finalWager', wager: 10 })
+    round([true, 0], [false, 0], [false, 0])
+    expect(isFrom(bob, 'wrong', 'wrongTyped')).toBe(true)
+  })
+
+  test('a skipped question: for everyone, only while the next one is asked', () => {
+    start()
+    expect(heckle(bob)).toBeNull()
+    round([true, 5], [true, 5], [true, 5])
+    act(ann, { type: 'skip' })
+    expect(isFrom(ann, 'hostSkipped')).toBe(true)
+    expect(heckle(bob)).toEqual(heckle(ann))
+    round([true, 5], [true, 5], [true, 5])
+    next()
+    expect(heckle(bob)).toBeNull()
+  })
+
+  test('waiting in the lobby', () => {
+    act(ann, { type: 'leave' })
+    let id = 0.1
+    tools.random = () => (id += 0.01) // low enough to heckle, but a different player id
+    join(room, 'token-eve', 'Eve', false, tools)
+    expect(isFrom(bob, 'waitingInLobby')).toBe(true)
+  })
+})
+
+describe('how often', () => {
+  test('about one time in showAboutOneIn', () => {
+    let count = 0
+    tools.random = Math.random
+    for (let game = 0; game < 600; game++) {
+      room.phase = 'lobby'
+      room.settings.heckles = true
+      start()
+      round([false, 5], [false, 6], [true, 5])
+      if (heckle(ann)) count++
+    }
+    const expected = 600 / humor.heckleSettings.showAboutOneIn
+    expect(count).toBeGreaterThan(expected * 0.7)
+    expect(count).toBeLessThan(expected * 1.3)
+  })
+
+  test('no line twice in a game until the group runs out', () => {
+    start()
+    const seen: string[] = []
+    for (let i = 0; i < 4; i++) {
+      round([false, i + 1], [false, i + 1], [true, i + 1])
+      seen.push(heckle(ann)!.text, heckle(bob)!.text)
+      next()
+    }
+    const groupSize = humor.heckles.wrong.length + humor.heckles.wrongTyped.length
+    expect(groupSize).toBeGreaterThanOrEqual(seen.length)
+    expect(new Set(seen).size).toBe(seen.length)
+  })
+
+  test('starts over once a group has run out', () => {
+    start()
+    for (let i = 0; i < humor.heckles.hostSkipped.length + 2; i++) {
+      round([true, 5], [true, 5], [true, 5])
+      act(ann, { type: 'skip' })
+      expect(isFrom(ann, 'hostSkipped')).toBe(true)
+    }
+  })
+})
+
+describe('switching heckles off', () => {
+  test('hides them but keeps badges', () => {
+    expect(room.settings.heckles).toBe(humor.heckleSettings.onByDefault)
+    act(ann, { type: 'settings', settings: { heckles: false } })
+    start()
+    for (let i = 1; i <= 3; i++) {
+      round([false, i], [false, i], [true, i])
+      expect(heckle(ann)).toBeNull()
+      if (i < 3) next()
+    }
+    expect(badge(ann)?.streak).toBe(3)
+    act(ann, { type: 'skip' })
+    expect(heckle(ann)).toBeNull()
+  })
+})
+
+describe('streak badges', () => {
+  test('appear when the streak gets there, and not in between', () => {
+    start()
+    const right: (number | undefined)[] = []
+    const wrong: (number | undefined)[] = []
+    for (let wager = 1; wager <= 10; wager++) {
+      round([true, wager], [false, wager], [true, wager])
+      right.push(badge(ann)?.streak)
+      wrong.push(badge(bob)?.streak)
+      next()
+    }
+    const expected = (badges: { streak: number }[]) =>
+      Array.from({ length: 10 }, (_, index) => badges.find(({ streak }) => streak === index + 1)?.streak)
+    expect(right).toEqual(expected(humor.streakBadges.right))
+    expect(wrong).toEqual(expected(humor.streakBadges.wrong))
+  })
+
+  test('no answer continues a wrong streak, a skipped question changes nothing', () => {
+    start()
+    round([true, 1], [false, 1], [true, 1])
+    next()
+    answer(ann, true, 2)
+    timeOut()
+    next()
+    round([false, 3], [true, 3], [true, 3])
+    act(ann, { type: 'skip' })
+    round([true, 3], [false, 3], [true, 3])
+    expect(badge(ann)?.streak).toBe(3)
+    expect(badge(bob)).toMatchObject(humor.streakBadges.wrong[0])
+  })
+})
+
+test('a correction changes the badge and the heckle, and undoing it brings them back', () => {
+  start()
+  for (let i = 1; i <= 3; i++) {
+    round([true, i], [true, i], [false, i])
+    if (i < 3) next()
+  }
+  const before = heckle(cat)
+  expect(isFrom(cat, 'onlyOneMissedIt')).toBe(true)
+  expect(badge(cat)).toMatchObject(humor.streakBadges.wrong[0])
+
+  act(ann, { type: 'correct', playerId: cat.id, correct: true })
+  expect(heckle(cat)).toBeNull()
+  expect(badge(cat)).toBeNull()
+  act(ann, { type: 'correct', playerId: cat.id, correct: false })
+  expect(heckle(cat)).toEqual(before)
+
+  // Now Bob is wrong too, so Cat is no longer the only one.
+  act(ann, { type: 'correct', playerId: bob.id, correct: false })
+  expect(isFrom(cat, 'wrong', 'wrongTyped')).toBe(true)
+})
+
+test('only a real correction counts as help from the host', () => {
+  start()
+  round([false, 1], [true, 1], [false, 1])
+  const [annRecord, bobRecord, catRecord] = room.history[0]
+  act(ann, { type: 'correct', playerId: bob.id, correct: false })
+  act(ann, { type: 'correct', playerId: bob.id, correct: true })
+  act(ann, { type: 'correct', playerId: cat.id, correct: true })
+  act(ann, { type: 'correct', playerId: ann.id, correct: true })
+  expect([annRecord, bobRecord, catRecord].map((record) => record.gotHostHelp)).toEqual([false, false, true])
+})
+
+test("a typo is counted, and players' own words never end up in a joke", () => {
+  start()
+  const { answer: right } = room.round!.question
+  act(ann, { type: 'answer', answer: right.replace('Elephant', 'Elefant'), wager: 1 })
+  answer(bob, false, 1)
+  answer(cat, false, 1)
+  expect(room.history[0][0]).toMatchObject({ correct: true, typos: 2 })
+  for (const player of [ann, bob, cat]) expect(JSON.stringify([heckle(player), badge(player)])).not.toContain('secret')
+})
+
+test('a room saved by an older version still works', () => {
+  const old = structuredClone(room) as Partial<Room>
+  delete old.heckles
+  delete (old.settings as Partial<Room['settings']>).heckles
+  room = upgradeRoom(old as Room, tools)
+  expect(room.settings.heckles).toBe(true)
+  start()
+  round([false, 5], [false, 5], [true, 5])
+  expect(isFrom(ann, 'wrong', 'wrongTyped')).toBe(true)
+})

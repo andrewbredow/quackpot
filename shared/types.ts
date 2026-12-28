@@ -1,5 +1,8 @@
 // The shapes of the data shared by the server and the phones.
 
+import type { HeckleState } from './heckles.ts'
+import type { AwardId, HeckleLine, StreakBadge } from './humor.ts'
+
 export type Difficulty = 'easy' | 'medium' | 'hard'
 export const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard']
 
@@ -20,6 +23,7 @@ export type Settings = {
   category: string // a category name, 'mixed' or 'family'
   difficulty: Difficulty | 'mixed'
   winnerPicks: boolean // the winner picks the next game's category
+  heckles: boolean
   isPublic: boolean
 }
 
@@ -31,21 +35,12 @@ export type Phase =
   | 'finalWager'
   | 'awards'
 
-export type AwardId =
-  | 'topDuck'
-  | 'deadDuck'
-  | 'uglyDuckling'
-  | 'luckyDuck'
-  | 'sittingDuck'
-  | 'oddDuck'
-  | 'totalQuack'
-  | 'lameDuck'
-  | 'ducksInARow'
-
 export type Award = {
   id: AwardId
+  emoji: string
   title: string
-  detail: string
+  tagline: string // the joke
+  detail: string // what they did
   playerIds: string[] // more than one only when players tie for Top Duck
 }
 
@@ -63,10 +58,14 @@ export type Player = {
 
 export type PlayerRecord = {
   playerId: string
+  connected: boolean // when the question ended
   answered: boolean
   answer: string
   correct: boolean
+  typos: number // how many letters were off in an accepted typed answer
+  gotHostHelp: boolean // the host changed this to right
   wager: number
+  choseWager: boolean // false if time ran out and we picked for them
   timeMs: number // how long the answer took
   category: string
   score: number // total after this question
@@ -104,6 +103,7 @@ export type Room = {
   round: Round | null
   history: PlayerRecord[][] // one list per finished question
   final: FinalSetup | null
+  heckles: HeckleState
   awards: Award[]
   personalAwards: Record<string, Award>
   pickerId: string | null // who picks the next category
@@ -158,6 +158,9 @@ export type RoomView = {
   // Only during the reveal:
   correctAnswer: string | null
   results: ResultView[] | null
+  yourBadge: StreakBadge | null
+  // In the lobby, after a skipped question and during the reveal:
+  heckle: HeckleLine | null
   // Only around the final:
   final: {
     category: string

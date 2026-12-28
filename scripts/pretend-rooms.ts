@@ -2,6 +2,7 @@
 // The rules run right here, so no server is involved.
 
 import { finishPhase, handleAction, join, createRoom, type Tools } from '../shared/game.ts'
+import { HECKLE_GROUPS, humor, type HeckleLine } from '../shared/humor.ts'
 import { needsChoices } from '../shared/questions.ts'
 import type { Question, Room, RoomView } from '../shared/types.ts'
 import { viewFor } from '../shared/view.ts'
@@ -38,6 +39,11 @@ export function showQuestion(question: Question, mode: 'typed' | 'choice', isFin
   return viewFor(room, room.hostId!, 0)
 }
 
+/** The longest joke that can show up in a place. */
+function longestLine(...groups: (typeof HECKLE_GROUPS)[number][]): HeckleLine {
+  return groups.flatMap((group) => humor.heckles[group]).sort((a, b) => b.text.length - a.text.length)[0]
+}
+
 /** Every phase at its fullest. */
 export function fullestScreens(questions: Question[]): PretendScreen[] {
   const byLength = (list: Question[]) => [...list].sort((a, b) => b.text.length - a.text.length)
@@ -61,13 +67,16 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
     long.room.round!.submissions[player.id] = { answer: 'Something rather long to type', wager: 10, timeMs: 9000 }
   }
   finishPhase(long.room, long.tools)
-  screens.push({ name: 'reveal', view: viewFor(long.room, long.room.hostId!, 0), canScroll: true })
+  const resultLine = longestLine('wrong', 'wrongTyped', 'onlyOneMissedIt', 'everybodyMissedIt', 'ranOutOfTime')
+  const yourBadge = [...humor.streakBadges.wrong].sort((a, b) => b.name.length - a.name.length)[0]
+  screens.push({ name: 'reveal', view: { ...viewFor(long.room, long.room.hostId!, 0), heckle: resultLine, yourBadge }, canScroll: true })
+  screens.push({ name: 'skipped', view: { ...showQuestion(longestTyped, 'typed', false), heckle: longestLine('hostSkipped') }, canScroll: false })
 
   room.phase = 'question'
   finishPhase(room, tools)
   handleAction(room, room.hostId!, { type: 'next' }, tools)
   screens.push({ name: 'awards', view: view(), canScroll: true })
   room.phase = 'lobby'
-  screens.push({ name: 'lobby', view: view(), canScroll: true })
+  screens.push({ name: 'lobby', view: { ...view(), heckle: longestLine('waitingInLobby') }, canScroll: true })
   return screens
 }

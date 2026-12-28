@@ -37,6 +37,7 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 - A tied vote is settled at random.
 - The final is never true or false.
 - The host is replaced after being gone for a minute.
+- Heckles are on, and show up about one time in three.
 - The family mix starts on easy; the host can raise it.
 
 ## Find your way in the code
@@ -58,6 +59,10 @@ How a tap travels:
 
 Good places to start: `shared/game.ts` for the rules, `src/screens/QuestionScreen.tsx` for a typical screen, `src/styles.css` for the colors.
 
+### Changing the jokes
+
+Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json), one per line. Change them, then run `npm run humor`: it checks the file and names any entry with a mistake. The rules for who gets what are in `shared/awards.ts` and `shared/heckles.ts`.
+
 ## Commands
 
 | Command | What it does |
@@ -68,6 +73,7 @@ Good places to start: `shared/game.ts` for the rules, `src/screens/QuestionScree
 | `npm run build` | Checks the types and makes the version to deploy |
 | `npm run simulate` | Plays full games with 12 pretend phones, and crashes the server once |
 | `npm run playtest` | Plays full games on the real screens in five browsers and saves pictures; needs `npm run playtest:setup` once |
+| `npm run humor` | Checks `data/humor.json` after you change the jokes |
 | `npm run questions -- opentdb.json` | Rebuilds `data/questions.json` from an export |
 
 The last two start their own server with their own storage, so test rooms never show up in your games.

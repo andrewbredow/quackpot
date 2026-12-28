@@ -171,7 +171,8 @@ async function playGame(mode: 'typed' | 'choice') {
   await waitUntil(() => phones.every((phone) => phone.room!.phase === 'awards'), 'the awards')
 
   const { awards, players } = host.room!
-  assert(awards.length >= 3 && awards.length <= 4)
+  const bigAwards = awards.filter((award) => award.id !== 'insideJob') // that one is an extra
+  assert(bigAwards.length >= 3 && bigAwards.length <= 4)
   assert(phones.every((phone) => phone.room!.yourAward), 'everyone has an award of their own')
   for (const award of awards) {
     const names = players.filter((player) => award.playerIds.includes(player.id)).map((player) => player.name)

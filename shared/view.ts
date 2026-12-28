@@ -3,6 +3,7 @@
 // player can't find them in the browser's developer tools.
 
 import { FINAL_ROUND } from './config.ts'
+import { heckleOnScreen, streakBadge } from './heckles.ts'
 import { countVotes, currentScore, isReady, pointsFor, wagersLeft } from './game.ts'
 import type { PlayerView, Room, RoomView } from './types.ts'
 
@@ -61,6 +62,8 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
         wager: record.wager,
         points: pointsFor(record, isFinal),
       })) ?? null,
+    yourBadge: isReveal ? streakBadge(room.history, youId) : null,
+    heckle: heckleOnScreen(room, youId),
     final:
       isFinal && final
         ? {

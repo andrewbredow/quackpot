@@ -1,0 +1,96 @@
+// All jokes come from data/humor.json. This file gives them types, and finds
+// mistakes in the file (npm run humor, and before every build).
+
+import data from '../data/humor.json' with { type: 'json' }
+
+export const AWARD_IDS = [
+  'topDuck', 'deadDuck', 'uglyDuckling', 'luckyDuck', 'sittingDuck', 'oddDuck', 'totalQuack', 'lameDuck', 'ducksInARow',
+  'chicken', 'spellQuack', 'insideJob', 'decoy', 'friendOfTheHost', 'financialAdviser', 'gooseEgg', 'silverDuck', 'participationDuck',
+] as const
+export type AwardId = (typeof AWARD_IDS)[number]
+
+export const HECKLE_GROUPS = [
+  'wrongTyped', 'wrong', 'wrongWithTopWager', 'rightWithLowestWager', 'onlyOneMissedIt', 'everybodyMissedIt', 'ranOutOfTime',
+  'hostSkipped', 'waitingInLobby',
+] as const
+export type HeckleGroup = (typeof HECKLE_GROUPS)[number]
+
+export type HeckleLine = { emoji: string; text: string }
+export type StreakBadge = { streak: number; emoji: string; name: string }
+export type AwardText = { id: AwardId; emoji: string; name: string; tagline: string; rule: string }
+
+export type Humor = {
+  heckleSettings: { onByDefault: boolean; showAboutOneIn: number }
+  streakBadges: { right: StreakBadge[]; wrong: StreakBadge[] }
+  awards: AwardText[]
+  heckles: Record<HeckleGroup, HeckleLine[]>
+}
+
+export const humor = data as unknown as Humor
+
+export const LONGEST_LINE = 60 // heckles and taglines
+export const LONGEST_NAME = 28 // badges and awards
+const LONGEST_EMOJI = 12 // some emoji are made of several characters
+
+/** Lists everything that's wrong with a joke file, naming each bad entry. */
+export function findHumorMistakes(file: unknown): string[] {
+  const mistakes: string[] = []
+  const { heckleSettings, streakBadges, awards, heckles } = (file ?? {}) as Partial<Record<string, any>>
+
+  const checkText = (where: string, field: string, value: unknown, longest: number) => {
+    if (typeof value !== 'string' || !value.trim()) return void mistakes.push(`${where}: "${field}" is missing or empty`)
+    if (value.length > longest) mistakes.push(`${where}: "${value}" is ${value.length} characters, ${longest} is the most that fits`)
+    const placeholder = value.match(/\{.*?\}/)?.[0]
+    if (placeholder && !(placeholder === '{lead}' && where === 'awards, lameDuck')) {
+      mistakes.push(`${where}: ${placeholder} is not filled in here, only {lead} in the lameDuck award is`)
+    }
+  }
+  const checkEmoji = (where: string, value: unknown) => checkText(where, 'emoji', value, LONGEST_EMOJI)
+  const checkList = (where: string, list: unknown): any[] => {
+    if (Array.isArray(list) && list.length > 0) return list
+    mistakes.push(`${where}: needs a list with at least one entry`)
+    return []
+  }
+
+  if (typeof heckleSettings?.onByDefault !== 'boolean') mistakes.push('heckleSettings: "onByDefault" must be true or false')
+  if (!Number.isInteger(heckleSettings?.showAboutOneIn) || heckleSettings.showAboutOneIn < 1) {
+    mistakes.push('heckleSettings: "showAboutOneIn" must be a whole number from 1')
+  }
+
+  for (const kind of ['right', 'wrong']) {
+    const seen = new Set<number>()
+    checkList(`streakBadges, ${kind}`, streakBadges?.[kind]).forEach((badge, index) => {
+      const where = `streakBadges, ${kind}, number ${index + 1}`
+      checkEmoji(where, badge?.emoji)
+      checkText(where, 'name', badge?.name, LONGEST_NAME)
+      if (!Number.isInteger(badge?.streak) || badge.streak < 2) mistakes.push(`${where}: "streak" must be a whole number from 2`)
+      if (seen.has(badge?.streak)) mistakes.push(`${where}: there is already a badge for a streak of ${badge.streak}`)
+      seen.add(badge?.streak)
+    })
+  }
+
+  const awardIds: unknown[] = checkList('awards', awards).map((award) => award?.id)
+  for (const id of AWARD_IDS) {
+    const count = awardIds.filter((other) => other === id).length
+    if (count !== 1) mistakes.push(`awards: ${count === 0 ? `"${id}" is missing` : `"${id}" is there ${count} times`}`)
+  }
+  for (const award of Array.isArray(awards) ? awards : []) {
+    const where = `awards, ${award?.id}`
+    if (!AWARD_IDS.includes(award?.id)) mistakes.push(`${where}: the game has no award with this id`)
+    checkEmoji(where, award?.emoji)
+    checkText(where, 'name', award?.name, LONGEST_NAME)
+    checkText(where, 'tagline', award?.tagline, LONGEST_LINE)
+  }
+
+  for (const group of HECKLE_GROUPS) {
+    checkList(`heckles, ${group}`, heckles?.[group]).forEach((line, index) => {
+      const where = `heckles, ${group}, number ${index + 1}`
+      checkEmoji(where, line?.emoji)
+      checkText(where, 'text', line?.text, LONGEST_LINE)
+    })
+  }
+  for (const group of Object.keys(heckles ?? {})) {
+    if (!HECKLE_GROUPS.includes(group as HeckleGroup)) mistakes.push(`heckles, ${group}: the game never uses this group`)
+  }
+  return mistakes
+}

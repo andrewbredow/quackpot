@@ -53,6 +53,12 @@ export function SettingsForm({ settings, questionCount, categories, onChange }: 
       <Switch label="True or false questions" isOn={settings.trueFalse} onChange={(trueFalse) => onChange({ trueFalse })} />
       <Switch label="Winner picks the next category" isOn={settings.winnerPicks} onChange={(winnerPicks) => onChange({ winnerPicks })} />
       <Switch
+        label="Heckles"
+        hint="Sarcastic remarks about how it’s going"
+        isOn={settings.heckles}
+        onChange={(heckles) => onChange({ heckles })}
+      />
+      <Switch
         label="Open room"
         hint="Anyone can see it on the home screen"
         isOn={settings.isPublic}

@@ -47,5 +47,6 @@ export const DEFAULT_SETTINGS: Settings = {
   category: MIXED,
   difficulty: 'mixed',
   winnerPicks: true,
+  heckles: true, // a new room asks data/humor.json instead
   isPublic: true, // the access code already keeps strangers out
 }
