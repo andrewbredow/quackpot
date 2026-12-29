@@ -163,7 +163,7 @@ export type ResultView = {
   answer: string
   correct: boolean
   wager: number
-  points: number
+  points: number // really won or lost: a score never drops below zero
 }
 
 export type Helper = 'peek' | 'crumbs'

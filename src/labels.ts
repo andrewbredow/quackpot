@@ -26,6 +26,7 @@ export function describeSettings(settings: Settings): string[] {
   ]
 }
 
-export function pointsLabel(points: number): string {
-  return points === 1 ? '1 point' : `${points} points`
+/** "+7", "0" or "−10", with a real minus sign. */
+export function signed(points: number): string {
+  return points > 0 ? `+${points}` : points < 0 ? `−${-points}` : '0'
 }

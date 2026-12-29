@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FINAL_WAGER_SECONDS, VOTE_SECONDS } from '../../shared/config.ts'
 import type { Action, AppInfo, PlayerView, RoomView } from '../../shared/types.ts'
 import { PhotosContext } from '../components/Avatar.tsx'
@@ -42,6 +42,16 @@ export function RoomScreen({ code, info, onExit }: Props) {
     onExit(goodbye || undefined)
   }, [goodbye])
 
+  // Did this phone see the question end? If not, like after a reload, the results
+  // aren't news and don't move.
+  const phase = room?.phase
+  const lastPhase = useRef(phase)
+  const sawItEnd = useRef(false)
+  if (phase !== lastPhase.current) {
+    sawItEnd.current = phase === 'reveal' && lastPhase.current === 'calculating'
+    lastPhase.current = phase
+  }
+
   const you = room?.players.find((player) => player.id === room.youId)
   if (!room || !you) return <MessageScreen text="Paddling over…" button="Back" onButton={() => onExit()} />
 
@@ -57,7 +67,7 @@ export function RoomScreen({ code, info, onExit }: Props) {
         {error && <p className="banner">{error}</p>}
         <HostNotice room={room} />
         {room.phase !== 'reveal' && <Countdown endsAt={endsAt} total={countdownSeconds(room)} isOver={room.phase === 'calculating'} />}
-        {renderPhase(props, info)}
+        {renderPhase(props, info, sawItEnd.current)}
         {isLeaving && (
           <ConfirmDialog
             {...leaveWarning(room)}
@@ -74,7 +84,7 @@ export function RoomScreen({ code, info, onExit }: Props) {
   )
 }
 
-function renderPhase(props: GameScreenProps, info: AppInfo) {
+function renderPhase(props: GameScreenProps, info: AppInfo, isNewResult: boolean) {
   switch (props.room.phase) {
     case 'lobby':
       return <LobbyScreen {...props} info={info} />
@@ -83,7 +93,7 @@ function renderPhase(props: GameScreenProps, info: AppInfo) {
       // A new key makes React start fresh, so the last answer isn't still typed in.
       return <QuestionScreen key={props.room.question!.text} {...props} />
     case 'reveal':
-      return <RevealScreen {...props} />
+      return <RevealScreen {...props} isNewResult={isNewResult} />
     case 'vote':
       return <VoteScreen {...props} />
     case 'finalWager':

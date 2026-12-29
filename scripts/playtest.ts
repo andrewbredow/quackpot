@@ -320,7 +320,8 @@ async function createRoom(host: Player): Promise<string> {
 
 async function scoreOf(viewer: Player, name: string): Promise<number> {
   const row = viewer.page.locator('.results li, .standings li').filter({ has: viewer.page.getByText(name, { exact: true }) })
-  return Number(await row.locator('.score').innerText())
+  await viewer.page.waitForTimeout(2200) // the scores start from before the question, and count
+  return Number((await row.locator('.score').innerText()).replace('Total', ''))
 }
 
 async function playFinal(all: Player[], host: Player, bets = ['20', '10', '0']) {
@@ -463,13 +464,24 @@ async function typedGame(all: Player[]) {
 
   await Promise.all(all.map((player) => player.see('Scores')))
   await bob.see('Quack!')
+  // First the old scores, then the rows slide to their new places.
+  const order = (player: Player) => player.page.locator('.results strong').allInnerTexts()
+  assert.deepEqual(await order(bob), all.map(({ name }) => name), 'in the order they joined, as nobody had points')
+  assert((await bob.page.locator('.results .score').allInnerTexts()).every((text) => /0$/.test(text)), 'everyone still at 0')
+  await bob.page.locator('.results[aria-busy=false]').waitFor()
+  const [first, last] = [(await order(bob))[0], (await order(bob)).at(-1)]
+  assert.deepEqual([first, last], ['Ann', 'Cat'], 'the most points on top, and Cat joined after Bob')
   await look('reveal', all)
+  await cat.page.reload() // no replay
+  await cat.page.locator('.results').waitFor()
+  assert.equal(await cat.page.locator('.results').getAttribute('aria-busy'), 'false')
+  assert.equal((await order(cat))[0], 'Ann')
   assert((await cat.quackTones()) > tonesBefore, 'a wrong answer quacks')
   assert.equal(await ann.quackTones(), 1, 'a right answer does not: Ann only heard their own heckle')
   assert.equal(await scoreOf(ann, 'Bob'), 0)
 
   // The host changes a result.
-  await ann.button('Mark Bob right').click()
+  await ann.button(/^Mark Bob right/).click()
   await bob.see('Right!')
   assert.equal(await scoreOf(bob, 'Bob'), 9)
   await look('reveal-corrected', [ann, bob])

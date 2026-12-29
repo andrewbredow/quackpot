@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import * as config from './config.ts'
 import { DUCKS, nextFreeDuck } from './ducks.ts'
-import { changeLook, checkClock, createRoom, currentScore, handleAction, join, setConnected, upgradeRoom, wagersLeft, type Tools } from './game.ts'
+import { changeLook, checkClock, createRoom, currentScore, finishPhase, handleAction, join, setConnected, upgradeRoom, wagersLeft, type Tools } from './game.ts'
 import type { Action, Difficulty, Player, Question, Room } from './types.ts'
 import { viewFor } from './view.ts'
 
@@ -836,5 +836,38 @@ describe('changing your look in the lobby', () => {
     const { duck } = cat
     join(room, 'token-cat', 'Cat', false, tools) // never chose one
     expect(cat.duck).toBe(duck)
+  })
+})
+
+describe('the points in the score list', () => {
+  const pointsOf = (player: Player) => viewFor(room, ann.id, time).results!.find((result) => result.playerId === player.id)!
+
+  test('are what was really won or lost, together with the bet', () => {
+    playToVote() // Ann 55, Bob 0, Cat 10
+    finishPhase(room, tools)
+    act(ann, { type: 'finalWager', wager: 10 })
+    act(bob, { type: 'finalWager', wager: 0 })
+    act(cat, { type: 'finalWager', wager: 20 })
+    answer(ann, true, null)
+    answer(bob, true, null)
+    answer(cat, false, null)
+    expect(room.phase).toBe('reveal')
+    expect(pointsOf(ann)).toMatchObject({ points: 10, wager: 10, correct: true })
+    expect(pointsOf(bob)).toMatchObject({ points: 0, wager: 0, correct: true })
+    expect(pointsOf(cat)).toMatchObject({ points: -10, wager: 20, correct: false }) // had only ten
+    // What the phones start their animation from: the scores before this question.
+    const before = room.players.map((player) => score(player) - pointsOf(player).points)
+    expect(before).toEqual([55, 0, 10])
+    act(ann, { type: 'correct', playerId: cat.id, correct: true })
+    expect(pointsOf(cat)).toMatchObject({ points: 20, wager: 20 })
+  })
+
+  test('a wrong answer in a normal question costs nothing', () => {
+    act(ann, { type: 'start' })
+    answer(ann, true, 7)
+    answer(bob, false, 9)
+    timeOut()
+    expect([ann, bob, cat].map((player) => pointsOf(player).points)).toEqual([7, 0, 0])
+    expect(pointsOf(cat)).toMatchObject({ answered: false, wager: 1 })
   })
 })

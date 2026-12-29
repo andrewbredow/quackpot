@@ -6,7 +6,7 @@
 import { groupAnswers, maySeeAnswers } from './answers.ts'
 import { hasRemarkSpace, heckleOnScreen, remarkOnScreen, streakBadge } from './heckles.ts'
 import { helpersLeft, peekIdsFor } from './helpers.ts'
-import { countVotes, currentScore, isFinalRound, isReady, pointsFor, wagersLeft } from './game.ts'
+import { countVotes, currentScore, isFinalRound, isReady, scoreBefore, wagersLeft } from './game.ts'
 import type { PlayerView, Room, RoomView } from './types.ts'
 
 export function viewFor(room: Room, youId: string, now: number): RoomView {
@@ -77,7 +77,7 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
         answer: record.answer,
         correct: record.correct,
         wager: record.wager,
-        points: pointsFor(record, isFinal),
+        points: record.score - scoreBefore(room, record.playerId),
       })) ?? null,
     yourBadge: isReveal ? streakBadge(room.history, youId) : null,
     heckle: heckleOnScreen(room, youId),

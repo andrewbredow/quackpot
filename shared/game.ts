@@ -364,6 +364,12 @@ export function currentScore(room: Room, playerId: string): number {
   return last?.find((record) => record.playerId === playerId)?.score ?? 0
 }
 
+/** A player's score before the question whose results are on screen. */
+export function scoreBefore(room: Room, playerId: string): number {
+  const previous = room.history[room.history.length - 2]
+  return previous?.find((record) => record.playerId === playerId)?.score ?? 0
+}
+
 function goOn(room: Room, tools: Tools): void {
   const { number } = room.round!
   const { rounds } = room.settings
