@@ -365,7 +365,7 @@ async function typedGame(all: Player[]) {
 
   // Players don't choose whose ratings to use, see build-settings.ts.
   assert.equal(await ann.page.getByText('Difficulty ratings').count(), 0)
-  await ann.button('Typed').scrollIntoViewIfNeeded()
+  await ann.button('Freeform').scrollIntoViewIfNeeded()
   await look('options', [ann])
 
   // Bob types the code, Cat follows the link, Dot adds a photo, the rest use the open rooms list.

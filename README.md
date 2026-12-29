@@ -29,12 +29,12 @@ For a screen without the browser's address bar, add the game to the home screen;
 - Then The Quackpot: see the category, vote on the difficulty, wager 0, 10 or 20 (0, 5 or 10 after five questions), and answer. Right adds the wager, wrong takes it away.
 - After each question the host can change anyone's result, or skip a bad question so that nobody loses a wager.
 
-Typed answers may have small typos, and a last name is enough for a person ("Lincoln"), unless a wrong option has the same one.
+There are two ways to answer: Freeform, where you type, and multiple choice. Typed answers may have small typos, and a last name is enough for a person ("Lincoln"), unless a wrong option has the same one.
 
 Some details that are easy to change, mostly in `shared/config.ts`:
 
 - Scores never drop below zero.
-- 30 seconds for typed answers, 20 for multiple choice.
+- 30 seconds for freeform answers, 20 for multiple choice.
 - No answer uses up your lowest wager.
 - The scores are on screen while you vote and bet on the final.
 - A tied vote is settled at random.

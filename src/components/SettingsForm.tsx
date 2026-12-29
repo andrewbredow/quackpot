@@ -41,7 +41,7 @@ export function SettingsForm({ settings, questionCount, categories, onChange }: 
         value={settings.mode}
         onChange={(mode) => onChange({ mode })}
         options={[
-          { value: 'typed', label: 'Typed' },
+          { value: 'typed', label: 'Freeform' },
           { value: 'choice', label: 'Multiple choice' },
         ]}
       />
