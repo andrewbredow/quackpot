@@ -192,7 +192,7 @@ export type RoomView = {
   yourWagersLeft: number[]
   // Helpers. Only the host is told who has them.
   helperIds: string[] | null
-  yourHelpers: Helper[] | null // those you can still use this game; null if you don't have them
+  yourHelpers: Helper[] | null // those you have left, like ['peek', 'peek', 'crumbs']; null if you don't get any
   peekIds: string[] // whose answer you could look at right now
   yourPeek: Pick<Peek, 'playerId' | 'name' | 'answer' | 'line'> | null
   yourCrumbs: Pick<Crumbs, 'hint' | 'line'> | null

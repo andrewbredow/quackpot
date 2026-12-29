@@ -229,6 +229,48 @@ describe('Breadcrumbs', () => {
   })
 })
 
+test('one of each for every five questions, and one of each per question', () => {
+  for (const [rounds, count] of [[5, 1], [10, 2], [15, 3]]) {
+    newRoom({ rounds })
+    const all = [...Array(count).fill('peek'), ...Array(count).fill('crumbs')]
+    expect(see(bob).yourHelpers).toEqual(all)
+    start()
+    for (let used = 0; used <= count; used++) {
+      say(ann, 'One', used + 1)
+      say(cat, 'Two', used + 1)
+      expect(see(bob).peekIds).toHaveLength(used < count ? 2 : 0)
+      for (const other of [ann, cat]) act(bob, { type: 'peek', playerId: other.id }) // the second one does nothing
+      act(bob, { type: 'crumbs' })
+      act(bob, { type: 'crumbs' })
+      if (used < count) expect(see(bob).yourPeek!.playerId).toBe(ann.id)
+      else expect(see(bob)).toMatchObject({ yourPeek: null, yourCrumbs: null })
+      expect(see(bob).yourHelpers).toHaveLength(Math.max(0, 2 * (count - used - 1)))
+      if (used < count) nextQuestion()
+    }
+  }
+})
+
+test('what is left can be used in the final, and it does not add one', () => {
+  start()
+  act(bob, { type: 'crumbs' })
+  playUntil('vote')
+  finishPhase(room, tools)
+  finishPhase(room, tools)
+  expect(see(bob)).toMatchObject({ isFinal: true, yourHelpers: ['peek'] })
+})
+
+test('a skipped question gives back only one of them', () => {
+  newRoom({ rounds: 10 })
+  start()
+  act(bob, { type: 'crumbs' })
+  nextQuestion()
+  act(bob, { type: 'crumbs' })
+  expect(see(bob).yourHelpers).toEqual(['peek', 'peek'])
+  toReveal()
+  act(ann, { type: 'skip' })
+  expect(see(bob).yourHelpers).toEqual(['peek', 'peek', 'crumbs'])
+})
+
 test('a skipped question gives back what was used for it, but not what was used before', () => {
   start()
   act(bob, { type: 'crumbs' })

@@ -48,7 +48,7 @@ export function LobbyScreen({ room, you, isHost, send, changeLook, info }: GameS
           <button type="button" className="button secondary small change-look" onClick={() => setIsChangingLook(true)}>
             Change your look
           </button>
-          {room.yourHelpers && <YourHelpers />}
+          {room.yourHelpers && <YourHelpers room={room} />}
           <PlayerGrid players={room.players} hostId={room.hostId} youId={room.youId} onTapYou={() => setIsChangingLook(true)}>
             {(player) =>
               isHost &&

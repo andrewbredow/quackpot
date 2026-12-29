@@ -238,7 +238,7 @@ async function playGame(mode: 'typed' | 'choice', rounds: number, category: stri
   await waitUntil(() => phones[5].room!.settings.mode === mode && phones[5].room!.settings.rounds === rounds, 'the settings')
   await waitForOpenRoom(code)
   host.send({ type: 'helpers', playerId: phones[3].you.id, isOn: true })
-  await waitUntil(() => phones[3].room!.yourHelpers?.length === 2 && host.room!.helperIds!.length === 1, 'the helpers')
+  await waitUntil(() => phones[3].room!.yourHelpers?.length === 2 * (rounds / 5) && host.room!.helperIds!.length === 1, 'the helpers')
   host.send({ type: 'start' })
   // Just too late: refused without a word. An error would stop this test.
   const looks = JSON.stringify(host.room!.players.map(({ duck, hasPhoto }) => [duck, hasPhoto]))
@@ -303,7 +303,7 @@ async function playGame(mode: 'typed' | 'choice', rounds: number, category: stri
 
   const { awards, players } = host.room!
   const bigAwards = awards.filter((award) => award.id !== 'insideJob') // that one is an extra
-  assert.deepEqual(phones[3].room!.yourHelpers, ['peek', 'crumbs'], 'new helpers for the next game')
+  assert.equal(phones[3].room!.yourHelpers!.length, 2 * (rounds / 5), 'new helpers for the next game')
   assert(bigAwards.length >= 3 && bigAwards.length <= 4)
   assert(phones.every((phone) => phone.room!.yourAward), 'everyone has an award of their own')
   for (const award of awards) {

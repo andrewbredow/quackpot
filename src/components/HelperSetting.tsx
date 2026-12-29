@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { helpers } from '../../data/humor.json'
+import { helpersFor } from '../../shared/config.ts'
 import type { Action, RoomView } from '../../shared/types.ts'
 import { Avatar } from './Avatar.tsx'
 import { Switch } from './Choice.tsx'
@@ -13,6 +14,7 @@ export function HelperSetting({ room, send }: { room: RoomView; send: (action: A
   const [isOpen, setIsOpen] = useState(false)
   const doneRef = useRef<HTMLButtonElement>(null)
   const chosen = room.helperIds ?? []
+  const count = helpersFor(room.settings.rounds)
 
   return (
     <div className="helper-setting">
@@ -28,7 +30,10 @@ export function HelperSetting({ room, send }: { room: RoomView; send: (action: A
 
       {isOpen && (
         <Dialog title="Who gets helpers?" focusRef={doneRef} onCancel={() => setIsOpen(false)}>
-          <p>Once per game each: a look at someone’s answer, and a hint. Only you and that player can see it.</p>
+          <p>
+            {count === 1 ? 'One look at someone’s answer and one hint' : `${count} looks at someone’s answer and ${count} hints`} per game, one for every five questions. Only you and that player
+            can see it.
+          </p>
           <div className="helper-list">
             {room.players.map((player) => (
               <Switch
@@ -54,10 +59,11 @@ export function HelperSetting({ room, send }: { room: RoomView; send: (action: A
 }
 
 /** In the lobby, for a player who has them. */
-export function YourHelpers() {
+export function YourHelpers({ room }: { room: RoomView }) {
+  const count = helpersFor(room.settings.rounds)
   return (
     <p className="your-helpers">
-      <Emoji>{peek.emoji}</Emoji> {peek.name} and <Emoji>{crumbs.emoji}</Emoji> {crumbs.name} are yours, once each per game.
+      Yours this game: {count} × <Emoji>{peek.emoji}</Emoji> {peek.name} and {count} × <Emoji>{crumbs.emoji}</Emoji> {crumbs.name}.
     </p>
   )
 }

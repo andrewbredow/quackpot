@@ -1,7 +1,9 @@
 // Two helpers for players the host picks: the Peeking Duck shows someone else's
-// answer, Breadcrumbs gives a hint. Each works once per game. Their names and
-// all texts are in data/humor.json.
+// answer, Breadcrumbs gives a hint. Players have one of each for every five
+// questions, and can use one of each per question. Their names and all texts
+// are in data/humor.json.
 
+import { helpersFor } from './config.ts'
 import { pickJoke } from './heckles.ts'
 import { humor } from './humor.ts'
 import { lastNamesOf } from './lastNames.ts'
@@ -56,17 +58,23 @@ export function hintFor(question: Question): Hint {
 
 // ---------- Who has what ----------
 
-/** The ones a player can still use, or null for players without helpers. */
+/** The ones a player still has, each as often as they have it, or null for players without helpers. */
 export function helpersLeft(room: Room, player: Player): Helper[] | null {
   if (!player.hasHelpers) return null
   // Between games everyone's are new again.
   const used = room.phase === 'lobby' || room.phase === 'awards' ? [] : (room.helpersUsed[player.id] ?? [])
-  return ALL_HELPERS.filter((helper) => !used.includes(helper))
+  return ALL_HELPERS.flatMap((helper) => {
+    const left = helpersFor(room.settings.rounds) - used.filter((other) => other === helper).length
+    return Array<Helper>(Math.max(0, left)).fill(helper)
+  })
 }
 
 function canUse(room: Room, player: Player, helper: Helper): boolean {
-  const isAnswering = room.phase === 'question' && !(player.id in room.round!.submissions)
-  return isAnswering && Boolean(helpersLeft(room, player)?.includes(helper))
+  if (room.phase !== 'question') return false
+  const { submissions, peeks, crumbs } = room.round!
+  const isAnswering = !(player.id in submissions)
+  const isUsedNow = player.id in (helper === 'peek' ? peeks : crumbs)
+  return isAnswering && !isUsedNow && Boolean(helpersLeft(room, player)?.includes(helper))
 }
 
 /** Whose answer this player can look at: everyone who has locked one in. */
@@ -114,7 +122,8 @@ export function dropCrumbs(room: Room, player: Player, random: () => number): vo
 export function giveHelpersBack(room: Room): void {
   const { peeks, crumbs } = room.round!
   const giveBack = (playerId: string, helper: Helper) => {
-    room.helpersUsed[playerId] = (room.helpersUsed[playerId] ?? []).filter((used) => used !== helper)
+    const used = room.helpersUsed[playerId] ?? []
+    room.helpersUsed[playerId] = used.toSpliced(used.lastIndexOf(helper), 1)
   }
   for (const playerId of Object.keys(peeks)) giveBack(playerId, 'peek')
   for (const playerId of Object.keys(crumbs)) giveBack(playerId, 'crumbs')

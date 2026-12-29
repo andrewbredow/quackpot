@@ -7,6 +7,9 @@ export const MAX_PLAYERS = 20
 export const ROUNDS_CHOICES = [5, 10, 15]
 
 
+/** How many of each helper a player has: one for every five questions, not counting the final. */
+export const helpersFor = (rounds: number) => Math.max(1, Math.floor(rounds / 5))
+
 export const ANSWER_SECONDS_CHOICES = [15, 20, 30, 45, 60, 90]
 export const DEFAULT_TYPED_SECONDS = 30
 export const DEFAULT_CHOICE_SECONDS = 20

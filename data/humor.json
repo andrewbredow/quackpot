@@ -16,7 +16,7 @@
       "emoji": "🦆",
       "name": "Peeking Duck",
       "ask": "Whose answer should the duck look at?",
-      "note": "Once per game. They will hear about it.",
+      "note": "They will hear about it.",
       "waiting": "Nobody has locked in yet. The duck is stretching its neck.",
       "plain": "It could be right, or not.",
       "lines": [
@@ -30,7 +30,6 @@
       "name": "Breadcrumbs",
       "askFreeform": "The duck drops the start of the answer.",
       "askChoice": "The duck eats two wrong answers.",
-      "note": "Once per game.",
       "button": "Drop the crumbs",
       "start": "It starts with",
       "lastNameStart": "The last name starts with",

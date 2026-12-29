@@ -42,27 +42,30 @@ function HintText({ hint: { start, isLastName } }: { hint: NonNullable<NonNullab
 /** A button for each helper you still have. Both open a window first, because there is no way back. */
 export function HelperButtons({ room, endsAt, send }: Props) {
   const [open, setOpen] = useState<Helper | null>(null)
-  const left = room.yourHelpers ?? []
+  // One of each per question. After that the clue is on screen.
+  const left = (helper: Helper) => room.yourHelpers?.filter((other) => other === helper).length ?? 0
   const close = () => setOpen(null)
   // Keep the keyboard open, like the main button does.
   const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault()
 
   return (
     <>
-      {left.includes('peek') && (
+      {left('peek') > 0 && !room.yourPeek && (
         <button
           type="button"
           className={room.peekIds.length === 0 ? 'helper-button waiting-duck' : 'helper-button'}
-          aria-label={helpers.peek.name}
+          aria-label={`${helpers.peek.name}, ${left('peek')} left`}
           onMouseDown={keepFocus}
           onClick={() => setOpen('peek')}
         >
           <Emoji>{helpers.peek.emoji}</Emoji>
+          <span className="helper-count">{left('peek')}</span>
         </button>
       )}
-      {left.includes('crumbs') && !room.question!.isTrueFalse && (
-        <button type="button" className="helper-button" aria-label={helpers.crumbs.name} onMouseDown={keepFocus} onClick={() => setOpen('crumbs')}>
+      {left('crumbs') > 0 && !room.yourCrumbs && !room.question!.isTrueFalse && (
+        <button type="button" className="helper-button" aria-label={`${helpers.crumbs.name}, ${left('crumbs')} left`} onMouseDown={keepFocus} onClick={() => setOpen('crumbs')}>
           <Emoji>{helpers.crumbs.emoji}</Emoji>
+          <span className="helper-count">{left('crumbs')}</span>
         </button>
       )}
       {open === 'peek' && <PeekDialog room={room} endsAt={endsAt} send={send} onClose={close} />}
@@ -123,7 +126,7 @@ function CrumbsDialog({ room, endsAt, send, onClose }: Props & { onClose: () => 
       ) : (
         <>
           <p>
-            {question!.options ? crumbs.askChoice : crumbs.askFreeform} {crumbs.note}
+            {question!.options ? crumbs.askChoice : crumbs.askFreeform}
           </p>
           <button type="button" className="button small" onClick={() => send({ type: 'crumbs' })}>
             {crumbs.button}

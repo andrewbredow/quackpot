@@ -17,7 +17,7 @@ It prints two addresses. Open the **Network** one (like `http://192.168.1.20:517
 
 One person taps **Start a game**. The others scan the QR code, open the link, or type the 4-letter room code. Open rooms, which is the default, also show up on everyone's home screen. A phone that locks or reloads comes back with its score.
 
-The host can turn on **Helpers** for any player, in the game options. That player gets one Peeking Duck (see the answer of someone who has locked in, who then hears about it) and one Breadcrumbs (the first letters of the answer, or two wrong options fewer) per game. Only the host and that player can see who has them.
+The host can turn on **Helpers** for any player, in the game options. That player gets, for every five questions in the game, one Peeking Duck (see the answer of someone who has locked in, who then hears about it) and one Breadcrumbs (the first letters of the answer, or two wrong options fewer). Only one of each works per question, also in the final. Only the host and that player can see who has them.
 
 In the lobby, tap **Change your look** for another duck or a photo. There are 100 ducks, and nobody in a room has the same one.
 

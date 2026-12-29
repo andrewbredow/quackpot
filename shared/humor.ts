@@ -25,7 +25,7 @@ export type AwardText = { id: AwardId; emoji: string; name: string; tagline: str
 
 export type HelperTexts = {
   peek: { emoji: string; name: string; ask: string; note: string; waiting: string; plain: string; lines: HeckleLine[] }
-  crumbs: { emoji: string; name: string; askFreeform: string; askChoice: string; note: string; button: string; start: string; lastNameStart: string; oneCharacter: string; plain: string; lines: HeckleLine[] }
+  crumbs: { emoji: string; name: string; askFreeform: string; askChoice: string; button: string; start: string; lastNameStart: string; oneCharacter: string; plain: string; lines: HeckleLine[] }
   copied: { plain: string; lines: HeckleLine[] } // for the player whose answer was looked at
 }
 
@@ -107,7 +107,7 @@ export function findHumorMistakes(file: unknown): string[] {
   for (const helper of ['peek', 'crumbs'] as const) {
     checkEmoji(`helpers, ${helper}`, helpers?.[helper]?.emoji)
     checkText(`helpers, ${helper}`, 'name', helpers?.[helper]?.name, LONGEST_NAME)
-    const others = helper === 'peek' ? ['ask', 'note', 'waiting', 'plain'] : ['askFreeform', 'askChoice', 'note', 'button', 'start', 'lastNameStart', 'oneCharacter', 'plain']
+    const others = helper === 'peek' ? ['ask', 'note', 'waiting', 'plain'] : ['askFreeform', 'askChoice', 'button', 'start', 'lastNameStart', 'oneCharacter', 'plain']
     for (const field of others) checkText(`helpers, ${helper}`, field, helpers?.[helper]?.[field], LONGEST_LINE)
     checkLines(`helpers, ${helper}`, helpers?.[helper]?.lines)
   }

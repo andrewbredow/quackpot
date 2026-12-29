@@ -250,7 +250,7 @@ async function answer(player: Player, isRight: boolean, wager: number | null) {
 async function giveHelpers(host: Player, player: Player) {
   await host.button('Nobody').click()
   await host.page.getByRole('dialog').getByRole('switch', { name: player.name }).click()
-  await player.see(/are yours, once each per game/)
+  await player.see(/Yours this game/)
   await look('helper-setting', [host, player])
   await host.button('Done').click()
   await host.button('1 player').waitFor()
@@ -259,7 +259,7 @@ async function giveHelpers(host: Player, player: Player) {
 /** `player` looks at `target`'s answer and gets a hint, while the others wait. */
 async function useHelpers(player: Player, target: Player, others: Player[]) {
   const question = await readQuestion(player)
-  await player.button('Peeking Duck').click()
+  await player.button(/^Peeking Duck/).click()
   await look('peeking-duck', [player])
   await player.page.getByRole('dialog').getByRole('button', { name: target.name }).click()
   await player.button('Got it').waitFor()
@@ -267,12 +267,12 @@ async function useHelpers(player: Player, target: Player, others: Player[]) {
   await look('peeked', [player, target])
   await player.button('Got it').click()
   assert((await player.page.locator('.clue').innerText()).includes(`${target.name}: `))
-  assert.equal(await player.button('Peeking Duck').count(), 0, 'once per game')
+  assert.equal(await player.button(/^Peeking Duck/).count(), 0, 'once per question')
 
   const isTrueFalse = question.kind === 'truefalse'
-  assert.equal(await player.button('Breadcrumbs').count(), isTrueFalse ? 0 : 1)
+  assert.equal(await player.button(/^Breadcrumbs/).count(), isTrueFalse ? 0 : 1)
   if (!isTrueFalse) {
-    await player.button('Breadcrumbs').click()
+    await player.button(/^Breadcrumbs/).click()
     await player.button('Drop the crumbs').click()
     await player.button('Got it').waitFor()
     await look('crumbs', [player])
@@ -660,7 +660,7 @@ async function worstCases(browser: Browser, name: string, viewport: Size, withQu
     await page.waitForTimeout(150)
     await look(`fullest-${screen}`, [player])
     for (const button of opens) {
-      await player.button(button).click()
+      await player.button(new RegExp(`^${button}`)).click()
       await page.locator('dialog').waitFor()
       await look(`fullest-${screen}-${button.toLowerCase().replace(/ /g, '-')}`, [player])
       await page.keyboard.press('Escape')

@@ -1299,6 +1299,7 @@ button.mark {
   gap: 8px;
 }
 .helper-button {
+  position: relative;
   flex: none;
   width: 60px;
   min-height: 60px;
@@ -1311,6 +1312,19 @@ button.mark {
 .helper-button ~ .button {
   padding: 8px 6px;
   font-size: 22px;
+}
+/* How many are left. */
+.helper-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 26px;
+  border-radius: 13px;
+  background: var(--chosen);
+  color: var(--chosen-text);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
 }
 .helper-button.waiting-duck {
   opacity: 0.55;
