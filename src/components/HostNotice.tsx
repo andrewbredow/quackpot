@@ -6,6 +6,7 @@ const SHOW_TO_OTHERS_MS = 8000
 /** What the new host can do from here. */
 const NEXT_STEP: Record<Phase, string> = {
   lobby: 'Pick the game options and start when everyone is here.',
+  countdown: 'The game goes on by itself.',
   question: 'After this question you decide when to go on.',
   calculating: 'After the results you decide when to go on.',
   reveal: 'Tap the button below when everyone is ready to go on.',

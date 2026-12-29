@@ -12,6 +12,7 @@ import { save } from '../storage.ts'
 import { useRoom, type Reactions, type RoomConnection } from '../useRoom.ts'
 import { AwardsScreen } from './AwardsScreen.tsx'
 import { FinalWagerScreen } from './FinalWagerScreen.tsx'
+import { GetReadyScreen } from './GetReadyScreen.tsx'
 import { LobbyScreen } from './LobbyScreen.tsx'
 import { MessageScreen } from './MessageScreen.tsx'
 import { QuestionScreen } from './QuestionScreen.tsx'
@@ -66,7 +67,7 @@ export function RoomScreen({ code, info, onExit }: Props) {
         {!isConnected && <p className="banner">Connection lost. Reconnecting…</p>}
         {error && <p className="banner">{error}</p>}
         <HostNotice room={room} />
-        {room.phase !== 'reveal' && <Countdown endsAt={endsAt} total={countdownSeconds(room)} isOver={room.phase === 'calculating'} />}
+        {room.phase !== 'reveal' && room.phase !== 'countdown' && <Countdown endsAt={endsAt} total={countdownSeconds(room)} isOver={room.phase === 'calculating'} />}
         {renderPhase(props, info, sawItEnd.current)}
         {isLeaving && (
           <ConfirmDialog
@@ -88,6 +89,8 @@ function renderPhase(props: GameScreenProps, info: AppInfo, isNewResult: boolean
   switch (props.room.phase) {
     case 'lobby':
       return <LobbyScreen {...props} info={info} />
+    case 'countdown':
+      return <GetReadyScreen {...props} />
     case 'question':
     case 'calculating': // the same screen, so that nothing moves
       // A new key makes React start fresh, so the last answer isn't still typed in.
@@ -129,6 +132,7 @@ function leaveWarning(room: RoomView) {
 
 function titleFor(room: RoomView): string {
   if (room.phase === 'lobby') return `Room ${room.code}`
+  if (room.phase === 'countdown') return '' // the screen says it, much bigger
   if (room.phase === 'awards') return 'The awards'
   if (room.isFinal) return 'The Quackpot'
   return `Question ${room.roundNumber} of ${room.settings.rounds}`

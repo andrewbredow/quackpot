@@ -232,7 +232,18 @@ function startGame(room: Room, tools: Tools): void {
   room.pickerId = null
   room.pickerDone = false
   room.difficultyPlan = planDifficulties(room.settings, tools)
-  startRound(room, 1, tools)
+  startCountdown(room, tools)
+}
+
+/** What comes after it is only picked when it's over, so nobody can look ahead. */
+function startCountdown(room: Room, tools: Tools): void {
+  room.phase = 'countdown'
+  room.deadline = tools.now() + config.COUNTDOWN_MS
+}
+
+/** Have all questions but the final been played? */
+export function isFinalNext(room: Room): boolean {
+  return room.history.length >= room.settings.rounds
 }
 
 /** A mixed game with our ratings gets a fixed share of each, in random order. */
@@ -374,7 +385,7 @@ function goOn(room: Room, tools: Tools): void {
   const { number } = room.round!
   const { rounds } = room.settings
   if (number < rounds) startRound(room, number + 1, tools)
-  else if (number === rounds) startVote(room, tools)
+  else if (number === rounds) startCountdown(room, tools)
   else finishGame(room, tools)
 }
 
@@ -453,6 +464,7 @@ function moveOnIfEveryoneIsReady(room: Room, tools: Tools): void {
 /** Ends the current countdown. */
 export function finishPhase(room: Room, tools: Tools): void {
   if (room.phase === 'question') startCalculating(room, tools)
+  else if (room.phase === 'countdown') isFinalNext(room) ? startVote(room, tools) : startRound(room, 1, tools)
   else if (room.phase === 'calculating') finishRound(room, tools)
   else if (room.phase === 'vote') finishVote(room, tools)
   else if (room.phase === 'finalWager') startRound(room, room.settings.rounds + 1, tools)

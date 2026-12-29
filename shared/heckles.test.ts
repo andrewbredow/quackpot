@@ -31,7 +31,7 @@ beforeEach(() => {
 })
 
 function skipSuspense() {
-  if (room.phase !== 'calculating') return
+  if (room.phase !== 'calculating' && room.phase !== 'countdown') return
   time = room.deadline!
   checkClock(room, tools)
 }

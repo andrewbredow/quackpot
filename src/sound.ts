@@ -61,6 +61,11 @@ export function quack(): void {
   play(WRONG, 1)
 }
 
+/** A soft one for each number of the countdown. */
+export function countingQuack(): void {
+  play([{ at: 0, length: 0.16, from: 210, via: 260, to: 170, loudness: 0.3 }], 1.1)
+}
+
 const QUIET_FOR_MS = 1000
 let lastReactionAt = -Infinity
 

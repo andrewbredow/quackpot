@@ -153,7 +153,7 @@ function findLayoutProblems(): string[] {
   }
 
   // The votes, the bets and the foot of the box never need scrolling.
-  for (const element of document.querySelectorAll('.vote-option, .final-wagers .wager, .final-outcome, .locked-in footer, .helper-button, .clue, .copied-notice, dialog, dialog > .button')) {
+  for (const element of document.querySelectorAll('.big-number, .get-ready h1, .vote-option, .final-wagers .wager, .final-outcome, .locked-in footer, .helper-button, .clue, .copied-notice, dialog, dialog > .button')) {
     const box = element.getBoundingClientRect()
     if (box.bottom > innerHeight + 0.5 || box.top < -0.5) found.push(`${describe(element)} is outside the screen`)
   }
@@ -325,6 +325,7 @@ async function scoreOf(viewer: Player, name: string): Promise<number> {
 }
 
 async function playFinal(all: Player[], host: Player, bets = ['20', '10', '0']) {
+  await Promise.all(all.map((player) => player.see('The Quackpot!')))
   await Promise.all(all.map((player) => player.see('How hard should it be?')))
   await look('vote', all)
   // Votes show up live as faces, and can be changed.
@@ -447,8 +448,12 @@ async function typedGame(all: Player[]) {
   await changeLooks(all)
 
   await giveHelpers(ann, cat)
+  const quiet = await cat.quackTones()
   await ann.button('Start the game').click()
+  await Promise.all(all.map((player) => player.page.locator('.get-ready').waitFor()))
+  await bob.see('Question 1 is next')
   await Promise.all(all.map((player) => player.see('Question 1 of 10')))
+  assert.equal((await cat.quackTones()) - quiet, 3, 'a soft quack for each number')
   await look('question', all)
   await answer(ann, true, 10)
   await ann.see('Locked in!')

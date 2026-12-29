@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { findRatingMistakes } from './checkRatings.ts'
 import * as config from './config.ts'
-import { checkClock, createRoom, handleAction, join, upgradeRoom, type Tools } from './game.ts'
+import { checkClock, createRoom, finishPhase, handleAction, join, upgradeRoom, type Tools } from './game.ts'
 import { countQuestions, needsChoices, pickFinalCategory, pickQuestion } from './questions.ts'
 import { addRatings, difficultyOf, hasRatings, mixFor, NEAREST, type Ratings } from './ratings.ts'
 import { DIFFICULTIES, type Difficulty, type Question, type Room, type Settings } from './types.ts'
@@ -126,6 +126,7 @@ describe('mixed games', () => {
     play({ rounds: 5 })
     const { id } = room.players[0]
     handleAction(room, id, { type: 'start' }, tools)
+    finishPhase(room, tools) // the countdown
     const { difficulty } = room.round!
     for (let i = 0; i < 10; i++) {
       while (room.phase !== 'reveal') {

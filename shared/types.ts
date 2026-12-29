@@ -37,6 +37,7 @@ export type Settings = {
 
 export type Phase =
   | 'lobby'
+  | 'countdown' // three, two, one: before the first question and before the final
   | 'question'
   | 'calculating' // answers are closed, a few seconds of suspense before the results
   | 'reveal'

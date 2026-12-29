@@ -37,7 +37,7 @@ beforeEach(() => {
 const actOnly = (player: Player, action: Action) => handleAction(room, player.id, action, tools)
 /** Most tests don't care about the short pauses, so skip them. */
 function skipPauses() {
-  while (room.phase === 'calculating' || (room.phase === 'vote' && room.final!.isClosed)) {
+  while (room.phase === 'countdown' || room.phase === 'calculating' || (room.phase === 'vote' && room.final!.isClosed)) {
     time = room.deadline!
     checkClock(room, tools)
   }
@@ -869,5 +869,66 @@ describe('the points in the score list', () => {
     timeOut()
     expect([ann, bob, cat].map((player) => pointsOf(player).points)).toEqual([7, 0, 0])
     expect(pointsOf(cat)).toMatchObject({ answered: false, wager: 1 })
+  })
+})
+
+describe('the countdown', () => {
+  const see = (player: Player) => viewFor(room, player.id, time)
+
+  test('three seconds before the first question, which nobody can see yet', () => {
+    actOnly(ann, { type: 'start' })
+    expect(see(bob)).toMatchObject({ phase: 'countdown', timeLeftMs: 3000, roundNumber: 1, isFinal: false, question: null, final: null })
+    expect(room.askedThisGame).toEqual([])
+    actOnly(ann, { type: 'start' }) // a second tap
+    actOnly(bob, { type: 'answer', answer: 'x', wager: 1 })
+    actOnly(ann, { type: 'next' })
+    actOnly(ann, { type: 'skip' })
+    expect(room.phase).toBe('countdown')
+    time += 2999
+    checkClock(room, tools)
+    expect(room.phase).toBe('countdown')
+    time += 1
+    checkClock(room, tools)
+    expect(see(bob)).toMatchObject({ phase: 'question', timeLeftMs: 30_000, roundNumber: 1 })
+  })
+
+  test('and before the vote for the final, in its colors, without the category', () => {
+    act(ann, { type: 'start' })
+    for (let wager = 1; wager <= 10; wager++) {
+      timeOut()
+      if (wager < 10) act(ann, { type: 'next' })
+    }
+    actOnly(ann, { type: 'next' })
+    expect(see(cat)).toMatchObject({ phase: 'countdown', isFinal: true, roundNumber: 11, final: null, results: null })
+    time = room.deadline!
+    checkClock(room, tools)
+    expect(see(cat)).toMatchObject({ phase: 'vote', timeLeftMs: config.VOTE_SECONDS * 1000 })
+  })
+
+  test('the next game has one too', () => {
+    playToVote()
+    while (room.phase !== 'awards') {
+      if (room.phase === 'reveal') act(ann, { type: 'next' })
+      else finishPhase(room, tools)
+    }
+    actOnly(ann, { type: 'start' })
+    expect(see(ann)).toMatchObject({ phase: 'countdown', isFinal: false, roundNumber: 1 })
+  })
+
+  test('goes on when the host or everyone leaves, and for someone who comes back or joins', () => {
+    actOnly(ann, { type: 'start' })
+    actOnly(ann, { type: 'leave' })
+    expect(room.hostId).toBe(bob.id)
+    setConnected(room, bob.id, false, tools)
+    setConnected(room, cat.id, false, tools)
+    expect(room.phase).toBe('countdown')
+    time += 1000
+    join(room, 'token-bob', 'Bob', false, tools)
+    const dan = join(room, 'token-dan', 'Dan', false, tools)
+    expect(see(bob).timeLeftMs).toBe(2000)
+    expect(see(dan).phase).toBe('countdown')
+    time += 2000
+    checkClock(room, tools)
+    expect(room.phase).toBe('question')
   })
 })

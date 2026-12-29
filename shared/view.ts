@@ -6,7 +6,7 @@
 import { groupAnswers, maySeeAnswers } from './answers.ts'
 import { hasRemarkSpace, heckleOnScreen, remarkOnScreen, streakBadge } from './heckles.ts'
 import { helpersLeft, peekIdsFor } from './helpers.ts'
-import { countVotes, currentScore, isFinalRound, isReady, scoreBefore, wagersLeft } from './game.ts'
+import { countVotes, currentScore, isFinalNext, isFinalRound, isReady, scoreBefore, wagersLeft } from './game.ts'
 import type { PlayerView, Room, RoomView } from './types.ts'
 
 export function viewFor(room: Room, youId: string, now: number): RoomView {
@@ -14,7 +14,8 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
   const isReveal = phase === 'reveal'
   // Still there during the suspense, but without anything about the result.
   const showQuestion = phase === 'question' || phase === 'calculating' || isReveal
-  const isFinal = phase === 'vote' || phase === 'finalWager' || (showQuestion && isFinalRound(room, round!.number))
+  const isCountdown = phase === 'countdown'
+  const isFinal = (isCountdown && isFinalNext(room)) || phase === 'vote' || phase === 'finalWager' || (showQuestion && isFinalRound(room, round!.number))
   const yourSubmission = showQuestion ? round!.submissions[youId] : undefined
 
   const scores = room.players.map((player) => currentScore(room, player.id))
@@ -46,7 +47,7 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
     youId,
     // How long is left, not the time it ends: phone clocks can't be trusted.
     timeLeftMs: room.deadline === null || (phase === 'vote' && final!.isClosed) ? null : Math.max(0, room.deadline - now),
-    roundNumber: isFinal ? room.settings.rounds + 1 : (round?.number ?? 0),
+    roundNumber: isFinal ? room.settings.rounds + 1 : isCountdown ? 1 : (round?.number ?? 0),
     isFinal,
     question: showQuestion
       ? {

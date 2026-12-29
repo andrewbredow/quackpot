@@ -26,6 +26,7 @@ function roomAsking(question: Question, mode: 'typed' | 'choice', isFinal: boole
   room.settings.mode = mode
   room.settings.rounds = rounds
   handleAction(room, room.hostId!, { type: 'start' }, tools)
+  finishPhase(room, tools) // the countdown
   const options = question.kind === 'truefalse' ? ['True', 'False'] : mode === 'choice' ? [question.answer, ...question.wrong] : null
   Object.assign(room.round!, { question, options })
   if (isFinal) {
@@ -104,6 +105,15 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
 
   // The longest category name next to the longest difficulty, with a bet.
   for (const mode of ['typed', 'choice'] as const) screens.push({ name: `final-question-${mode}`, view: showQuestion({ ...longestCategory, difficulty: 'medium' }, mode, true) })
+  for (const count of [1, 2, 20]) {
+    const ready = roomAsking(longestCategory, 'typed', false, 10, count).room
+    ready.phase = 'countdown'
+    ready.deadline = 3000
+    ready.history = []
+    screens.push({ name: `get-ready-${count}`, view: viewFor(ready, ready.hostId!, 0) })
+    ready.history = Array.from({ length: 10 }, () => [])
+    screens.push({ name: `get-ready-final-${count}`, view: viewFor(ready, ready.hostId!, 0) })
+  }
   const longestChoice = questions
     .filter((question) => question.kind === 'choice')
     .sort((a, b) => [b.answer, ...b.wrong].join('').length - [a.answer, ...a.wrong].join('').length)[0]

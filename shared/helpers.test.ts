@@ -33,7 +33,10 @@ function newRoom(settings: Partial<Settings> = {}, list = questions) {
 }
 const act = (player: Player, action: Action) => handleAction(room, player.id, action, tools)
 const see = (player: Player) => viewFor(room, player.id, time)
-const start = () => act(ann, { type: 'start' })
+const start = () => {
+  act(ann, { type: 'start' })
+  finishPhase(room, tools) // the countdown
+}
 const say = (player: Player, answer: string, wager: number | null = 1) => act(player, { type: 'answer', answer, wager })
 function toReveal() {
   for (let i = 0; i < 3 && room.phase !== 'reveal'; i++) {
