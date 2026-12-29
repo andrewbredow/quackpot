@@ -56,7 +56,7 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 | Folder | What's in it |
 | --- | --- |
 | `shared/` | The rules, with tests. Plain TypeScript that knows nothing about screens or servers. |
-| `worker/` | The server. `RoomObject.ts` is one game room, `OpenRoomsObject.ts` the list of open rooms, `AccessTriesObject.ts` counts wrong access codes. |
+| `worker/` | The server. `RoomObject.ts` is one game room, `OpenRoomsObject.ts` the list of open rooms, `RoomLimitsObject.ts` counts the open rooms, `AccessTriesObject.ts` counts wrong access codes. |
 | `src/` | The React app: `screens/` has one file per screen, `components/` the pieces they share. |
 | `data/` | The questions of Open Trivia DB, and in `the-trivia-api/` those of The Trivia API. |
 | `build-settings.ts` | Choices for the whole game, made when it is built. |
@@ -150,6 +150,7 @@ Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json
 | `npm run typecheck` | Checks the types |
 | `npm run build` | Checks the types and makes the version to deploy |
 | `npm run simulate` | Plays full games with 12 pretend phones, and crashes the server once |
+| `npm run limits` | Checks the safety limits: a full party of 20 must not notice them, a prankster must |
 | `npm run playtest` | Plays full games on the real screens in five browsers and saves pictures; needs `npm run playtest:setup` once |
 | `npm run ratings` | Checks the difficulty ratings and your corrections |
 | `npm run fixes` | Checks the corrected and left out questions |
@@ -159,7 +160,7 @@ Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json
 | `npm run humor` | Checks `data/humor.json` after you change the jokes |
 | `npm run questions -- opentdb.json` | Rebuilds `data/questions.json` from an export |
 
-`simulate` and `playtest` start their own server with their own storage, so test rooms never show up in your games.
+`simulate`, `limits` and `playtest` start their own server with their own storage, so test rooms never show up in your games.
 
 ## Updates
 
@@ -175,7 +176,15 @@ This hasn't been tried yet. The game is set up for Cloudflare Workers, in `cloud
 
 ### Access code
 
-Everyone has to type the code once per browser before they can see, join or start games. That keeps strangers out of the open rooms and from using up the free plan, so online the game stays closed until a code is set. After 60 wrong codes from one home address within ten minutes, that address has to wait. At home the code is off; `.env.development` shows how to try it.
+Everyone has to type the code once per browser before they can see, join or start games. That keeps strangers out of the open rooms and from using up the free plan, so online the game stays closed until a code is set. After 30 wrong codes from one home address within ten minutes, that address has to wait. At home the code is off; `.env.development` shows how to try it.
+
+### Safety limits
+
+They keep a prank or a broken phone from using up the free plan. The numbers are together in `shared/config.ts`, under "Safety limits".
+
+- **Messages:** a phone can send 30 at once and then 60 a minute. The rest is ignored, and heckles can't use up the last 10, so an answer or a bet always gets through. A phone that goes on far beyond that is hung up on.
+- **Rooms:** 10 open at once, 10 new ones an hour from one home address, and 50 connections in each. A room closes after an hour in which no player did anything, even with phones connected, also in the middle of a game.
+- **Access codes:** see above.
 
 ## Questions
 

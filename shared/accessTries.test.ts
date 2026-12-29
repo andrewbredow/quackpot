@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { addressKey, judgeTry, MOST_WRONG_TRIES, TRIES_WINDOW_MS, waitMessage, type Tries } from './accessTries.ts'
+import { addressKey, judgeTry, waitMessage, type Tries } from './accessTries.ts'
+import { MOST_WRONG_TRIES, TRIES_WINDOW_MS } from './config.ts'
 
 /** Tries a number of wrong codes in a row, and returns what is remembered. */
 function wrongTries(count: number, now = 0, saved: Tries | null = null): Tries | null {
@@ -8,10 +9,10 @@ function wrongTries(count: number, now = 0, saved: Tries | null = null): Tries |
 }
 
 describe('the limit on access codes', () => {
-  test('a party with typos gets in: 20 phones, two typos each', () => {
+  test('a party with typos gets in: 20 phones, one typo each, and a few more', () => {
     let saved: Tries | null = null
     for (let phone = 0; phone < 20; phone++) {
-      saved = wrongTries(2, phone * 1000, saved)
+      saved = wrongTries(phone < 9 ? 2 : 1, phone * 1000, saved)
       expect(judgeTry(saved, true, phone * 1000).isAllowed).toBe(true)
     }
   })

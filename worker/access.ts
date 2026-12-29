@@ -11,6 +11,14 @@ const COOKIE = 'quackpot_access'
 const ONE_YEAR = 365 * 24 * 60 * 60
 const LONGEST_CODE = 200
 
+/**
+ * Addresses that have to wait, and until when. Saves asking AccessTriesObject
+ * each time. Cloudflare may forget this or run several copies of it; then
+ * AccessTriesObject simply says it again.
+ */
+const blockedUntil = new Map<string, number>()
+const MOST_REMEMBERED = 1000
+
 function fingerprintBytes(code: string): Promise<ArrayBuffer> {
   return crypto.subtle.digest('SHA-256', new TextEncoder().encode(`quackpot:${code.trim().toLowerCase()}`))
 }
@@ -44,20 +52,29 @@ export async function hasAccess(request: Request, env: Env): Promise<boolean> {
 export async function checkAccessCode(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (!env.ACCESS_CODE) return Response.json({ ok: true })
 
+  const address = addressKey(request.headers.get('CF-Connecting-IP'))
+  const stillBlockedMs = (blockedUntil.get(address) ?? 0) - Date.now()
+  if (stillBlockedMs > 0) return waitResponse(stillBlockedMs)
+
   const { code } = await request.json<{ code?: unknown }>().catch(() => ({ code: null }))
   const isRight = typeof code === 'string' && code.length <= LONGEST_CODE && (await isSameCode(code, env.ACCESS_CODE))
 
-  const address = addressKey(request.headers.get('CF-Connecting-IP'))
   const waitMs = await ctx.exports.AccessTriesObject.getByName(address).judge(isRight)
   if (waitMs > 0) {
-    const headers = { 'Retry-After': String(Math.ceil(waitMs / 1000)) }
-    return Response.json({ message: waitMessage(waitMs) }, { status: 429, headers })
+    if (blockedUntil.size >= MOST_REMEMBERED) blockedUntil.clear()
+    blockedUntil.set(address, Date.now() + waitMs)
+    return waitResponse(waitMs)
   }
   if (!isRight) return Response.json({ message: 'That code is not right.' }, { status: 403 })
 
   const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : ''
   const cookie = `${COOKIE}=${await fingerprint(env.ACCESS_CODE)}; Path=/; Max-Age=${ONE_YEAR}; HttpOnly; SameSite=Lax${secure}`
   return Response.json({ ok: true }, { headers: { 'Set-Cookie': cookie } })
+}
+
+function waitResponse(waitMs: number): Response {
+  const headers = { 'Retry-After': String(Math.ceil(waitMs / 1000)) }
+  return Response.json({ message: waitMessage(waitMs) }, { status: 429, headers })
 }
 
 export function closedResponse(): Response {

@@ -13,6 +13,7 @@
     "test": "vitest run",
     "typecheck": "cf workers types && tsc -p tsconfig.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.scripts.json",
     "simulate": "node scripts/simulate.ts",
+    "limits": "node scripts/limits.ts",
     "playtest": "node scripts/playtest.ts",
     "playtest:setup": "bash scripts/setup-playtest-browsers.sh",
     "humor": "node scripts/check-humor.ts",

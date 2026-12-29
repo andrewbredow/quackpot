@@ -2,14 +2,17 @@
 // served by Cloudflare directly.
 
 import { BUILD } from '../shared/build.ts'
+import { addressKey } from '../shared/accessTries.ts'
 import { listCategories } from '../shared/questions.ts'
 import { hasRatings } from '../shared/ratings.ts'
+import { refusalMessage } from '../shared/roomLimits.ts'
 import type { AppInfo } from '../shared/types.ts'
 import { checkAccessCode, closedResponse, hasAccess, isClosed } from './access.ts'
 import { questions } from './questions.ts'
 
 export { AccessTriesObject } from './AccessTriesObject.ts'
 export { OpenRoomsObject } from './OpenRoomsObject.ts'
+export { RoomLimitsObject } from './RoomLimitsObject.ts'
 export { RoomObject } from './RoomObject.ts'
 
 // No vowels, so a code never spells a word. No look-alikes either.
@@ -21,9 +24,14 @@ function randomCode(): string {
   return [...numbers].map((number) => CODE_LETTERS[number % CODE_LETTERS.length]).join('')
 }
 
-async function createRoom(ctx: ExecutionContext): Promise<Response> {
+async function createRoom(request: Request, ctx: ExecutionContext): Promise<Response> {
+  const address = addressKey(request.headers.get('CF-Connecting-IP'))
+  const limits = ctx.exports.RoomLimitsObject.getByName('limits')
   for (let attempt = 0; attempt < 10; attempt++) {
     const code = randomCode()
+    const { verdict, waitMs } = await limits.claim(code, address)
+    if (verdict === 'codeTaken') continue
+    if (verdict !== 'ok') return Response.json({ message: refusalMessage(verdict, waitMs) }, { status: 429 })
     const isNew = await ctx.exports.RoomObject.getByName(code).create(code)
     if (isNew) return Response.json({ code })
   }
@@ -45,7 +53,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
   if (!isAllowed) return Response.json({ message: 'Please enter the access code first.' }, { status: 401 })
 
   if (route === 'GET /api/rooms') return Response.json(await ctx.exports.OpenRoomsObject.getByName('list').list())
-  if (route === 'POST /api/rooms') return createRoom(ctx)
+  if (route === 'POST /api/rooms') return createRoom(request, ctx)
 
   const socketRoute = pathname.match(/^\/api\/rooms\/([A-Z]{4})\/socket$/)
   if (socketRoute && request.headers.get('Upgrade') === 'websocket') {

@@ -137,6 +137,7 @@ export type Room = {
   pickerDone: boolean
   askedThisGame: number[]
   askedBefore: number[] // earlier games in this room
+  lastActionAt: number // when a player last did something, see IDLE_ROOM_MS
 }
 
 // ---------- What each phone is told ----------
@@ -264,7 +265,7 @@ export type ServerMessage =
   | { type: 'error'; message: string }
 
 /** Why the server hung up, as WebSocket close codes. The phone does not reconnect after these. */
-export const CLOSE = { noRoom: 4404, full: 4429, removed: 4403, left: 4400 } as const
+export const CLOSE = { noRoom: 4404, full: 4429, removed: 4403, left: 4400, idle: 4410, tooMuch: 4413 } as const
 
 export type OpenRoom = { code: string; hostName: string; playerCount: number; isPlaying: boolean }
 

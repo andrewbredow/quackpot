@@ -49,6 +49,7 @@ export function createRoom(code: string, tools: Tools): Room {
     pickerDone: false,
     askedThisGame: [],
     askedBefore: [],
+    lastActionAt: tools.now(),
   }
 }
 

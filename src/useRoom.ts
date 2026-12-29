@@ -3,7 +3,7 @@
 // scores by itself.
 
 import { useEffect, useRef, useState } from 'react'
-import { PING_MS } from '../shared/config.ts'
+import { IDLE_ROOM_MS, PING_MS } from '../shared/config.ts'
 import { CLOSE } from '../shared/types.ts'
 import type { Reaction, ReactionCounts } from '../shared/reactions.ts'
 import type { Action, ClientMessage, JoinMessage, RoomView, ServerMessage } from '../shared/types.ts'
@@ -19,6 +19,8 @@ const GOODBYES: Record<number, string> = {
   [CLOSE.full]: 'This room is full.',
   [CLOSE.removed]: 'The host removed you from the room.',
   [CLOSE.left]: '',
+  [CLOSE.idle]: `Not a quack for ${IDLE_ROOM_MS / 60_000} minutes, so the ducks went home and the room closed. Start a new one any time!`,
+  [CLOSE.tooMuch]: 'That was too much quacking at once, so we lost you. You can join again.',
 }
 
 export type Look = { duck: number; photo: string | null }

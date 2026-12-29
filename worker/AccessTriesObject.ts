@@ -2,7 +2,8 @@
 // that types a code. It forgets everything after ten minutes.
 
 import { DurableObject } from 'cloudflare:workers'
-import { judgeTry, TRIES_WINDOW_MS, type Tries } from '../shared/accessTries.ts'
+import { judgeTry, type Tries } from '../shared/accessTries.ts'
+import { TRIES_WINDOW_MS } from '../shared/config.ts'
 
 export class AccessTriesObject extends DurableObject<Env> {
   /**

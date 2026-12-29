@@ -1,9 +1,7 @@
 // How many wrong access codes one address may try. Plain functions, so the
 // tests can use them; worker/AccessTriesObject.ts remembers the counts.
 
-// Roomy enough for a party: 20 phones behind one home address, with typos.
-export const MOST_WRONG_TRIES = 60
-export const TRIES_WINDOW_MS = 10 * 60_000
+import { MOST_WRONG_TRIES, TRIES_WINDOW_MS } from './config.ts'
 
 export type Tries = { wrong: number; startedAt: number }
 
@@ -50,6 +48,11 @@ export function addressKey(ip: string | null): string {
 }
 
 export function waitMessage(waitMs: number): string {
-  const minutes = Math.max(1, Math.ceil(waitMs / 60_000))
-  return `Too many wrong codes. Please try again in ${minutes === 1 ? '1 minute' : `${minutes} minutes`}.`
+  return `Too many wrong codes. Please try again in ${inMinutes(waitMs)}.`
+}
+
+/** Like "1 minute" or "12 minutes", rounded up. */
+export function inMinutes(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000))
+  return minutes === 1 ? '1 minute' : `${minutes} minutes`
 }
