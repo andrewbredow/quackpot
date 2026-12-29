@@ -8,6 +8,7 @@ import { Countdown } from '../components/Countdown.tsx'
 import { HostNotice } from '../components/HostNotice.tsx'
 import { SkippedBanner } from '../components/SkippedBanner.tsx'
 import { TopBar } from '../components/TopBar.tsx'
+import { refreshNow, setSafeToRefresh } from '../refresh.ts'
 import { save } from '../storage.ts'
 import { useRoom, type Reactions, type RoomConnection } from '../useRoom.ts'
 import { AwardsScreen } from './AwardsScreen.tsx'
@@ -52,6 +53,12 @@ export function RoomScreen({ code, info, onExit }: Props) {
     sawItEnd.current = phase === 'reveal' && lastPhase.current === 'calculating'
     lastPhase.current = phase
   }
+
+  // A reload brings you back to the same place, but not to a half typed answer.
+  useEffect(() => {
+    setSafeToRefresh(phase === 'lobby' || phase === 'awards')
+    return () => setSafeToRefresh(false)
+  }, [phase])
 
   const you = room?.players.find((player) => player.id === room.youId)
   if (!room || !you) return <MessageScreen text="Paddling over…" button="Back" onButton={() => onExit()} />
@@ -103,7 +110,15 @@ function renderPhase(props: GameScreenProps, info: AppInfo, isNewResult: boolean
       return <FinalWagerScreen {...props} />
     case 'awards':
       return <AwardsScreen {...props} categories={info.categories} />
+    default:
+      return <UnknownScreen />
   }
+}
+
+/** The server is ahead of this version of the game. */
+function UnknownScreen() {
+  useEffect(refreshNow, [])
+  return <div className="content" />
 }
 
 function countdownSeconds(room: RoomView): number {

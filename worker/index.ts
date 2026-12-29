@@ -1,6 +1,7 @@
 // The front door. Everything under /api/ comes here; the app's own files are
 // served by Cloudflare directly.
 
+import { BUILD } from '../shared/build.ts'
 import { listCategories } from '../shared/questions.ts'
 import { hasRatings } from '../shared/ratings.ts'
 import type { AppInfo } from '../shared/types.ts'
@@ -38,7 +39,7 @@ async function handleApi(request: Request, env: Env, ctx: ExecutionContext): Pro
 
   const isAllowed = await hasAccess(request, env)
   if (route === 'GET /api/info') {
-    const info: AppInfo = { needsAccessCode: !isAllowed, categories, hasRatings: hasRatings(questions) }
+    const info: AppInfo = { needsAccessCode: !isAllowed, categories, hasRatings: hasRatings(questions), build: BUILD }
     return Response.json(info)
   }
   if (!isAllowed) return Response.json({ message: 'Please enter the access code first.' }, { status: 401 })

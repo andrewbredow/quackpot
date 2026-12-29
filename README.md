@@ -161,6 +161,10 @@ Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json
 
 `simulate` and `playtest` start their own server with their own storage, so test rooms never show up in your games.
 
+## Updates
+
+The first screen shows which version a phone runs: the start of the commit's hash, or "dev" at home. Quackpot is one page that doesn't load again by itself, so a phone could go on with an old version for days. The server therefore says which version it runs, and a phone with another one reloads on the first screen, in the lobby or at the awards, never during a game. See `src/refresh.ts`.
+
 ## Putting it online later
 
 This hasn't been tried yet. The game is set up for Cloudflare Workers, in `cloudflare.config.ts`:

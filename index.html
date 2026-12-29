@@ -15,6 +15,35 @@
     <meta name="apple-mobile-web-app-title" content="Quackpot" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Quackpot</title>
+    <script>
+      // For a minute or two after an update, a server may not have the game's new
+      // files yet, which would leave the page empty. Then load it again, a few times.
+      ;(function () {
+        var hasFailed = false
+        addEventListener(
+          'error',
+          function (event) {
+            var file = event.target
+            if (hasFailed || !file || !(file.tagName === 'SCRIPT' || file.rel === 'stylesheet')) return
+            hasFailed = true
+            try {
+              var tries = Number(sessionStorage.getItem('quackpot.tries') || 0)
+              if (tries >= 8) return
+              sessionStorage.setItem('quackpot.tries', String(tries + 1))
+              setTimeout(function () { location.reload() }, 2000 + 2000 * tries)
+            } catch (error) {
+              // Can't remember how often, so don't start.
+            }
+          },
+          true,
+        )
+        addEventListener('load', function () {
+          try {
+            if (!hasFailed) sessionStorage.removeItem('quackpot.tries')
+          } catch (error) {}
+        })
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

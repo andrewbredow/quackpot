@@ -2,7 +2,7 @@
 
 import { isDuck } from '../shared/ducks.ts'
 
-type Key = 'token' | 'name' | 'photo' | 'duck' | 'room' | 'sound' | 'homeScreenTip'
+type Key = 'token' | 'name' | 'photo' | 'duck' | 'room' | 'sound' | 'homeScreenTip' | 'refresh'
 
 export function load(key: Key): string | null {
   try {

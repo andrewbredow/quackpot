@@ -7,6 +7,7 @@ import { PING_MS } from '../shared/config.ts'
 import { CLOSE } from '../shared/types.ts'
 import type { Reaction, ReactionCounts } from '../shared/reactions.ts'
 import type { Action, ClientMessage, JoinMessage, RoomView, ServerMessage } from '../shared/types.ts'
+import { noteServerBuild } from './refresh.ts'
 import { playReaction } from './sound.ts'
 import { getToken, load, loadDuck, save } from './storage.ts'
 
@@ -75,6 +76,7 @@ export function useRoom(code: string): RoomConnection {
         if (event.data === 'pong') return
         const message: ServerMessage = JSON.parse(event.data)
         if (message.type === 'room') {
+          noteServerBuild(message.build)
           failures = 0
           setRoom(message.room)
           yourDuck = message.room.players.find((player) => player.id === message.room.youId)?.duck ?? 0

@@ -252,7 +252,7 @@ export type ReactMessage = { type: 'react'; answerId: string; reaction: Reaction
 export type ClientMessage = JoinMessage | LookMessage | ReactMessage | Action
 
 export type ServerMessage =
-  | { type: 'room'; room: RoomView }
+  | { type: 'room'; room: RoomView; build: string }
   | { type: 'photo'; playerId: string; photo: string }
   | {
       type: 'reactions'
@@ -268,4 +268,4 @@ export const CLOSE = { noRoom: 4404, full: 4429, removed: 4403, left: 4400 } as 
 export type OpenRoom = { code: string; hostName: string; playerCount: number; isPlaying: boolean }
 
 export type CategoryInfo = { name: string; count: number }
-export type AppInfo = { needsAccessCode: boolean; categories: CategoryInfo[]; hasRatings: boolean }
+export type AppInfo = { needsAccessCode: boolean; categories: CategoryInfo[]; hasRatings: boolean; build: string }

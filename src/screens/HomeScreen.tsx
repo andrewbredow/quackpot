@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { BUILD } from '../../shared/build.ts'
 import type { OpenRoom } from '../../shared/types.ts'
 import { getOpenRooms } from '../api.ts'
 import { ScreenInfo } from '../components/ScreenInfo.tsx'
@@ -110,6 +111,7 @@ export function HomeScreen({ hasRatings, message, onStart, onJoin }: Props) {
           </a>
           . We corrected some questions and left some out.{hasRatings && ' Difficulty ratings added by us, under the same licenses.'}
         </footer>
+        <p className="build">{BUILD}</p>
       </div>
     </main>
   )

@@ -556,6 +556,12 @@ select {
   margin-top: auto;
   text-align: center;
 }
+.build {
+  margin-top: -14px;
+  color: var(--mist);
+  font-size: 14px;
+  text-align: right;
+}
 .credit a {
   color: inherit;
 }

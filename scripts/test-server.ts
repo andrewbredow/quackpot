@@ -36,7 +36,7 @@ export async function getTestServer(address?: string, ratingsFile?: string): Pro
 async function start(ratingsFile?: string) {
   const server = spawn(process.execPath, [`${root}node_modules/vite/bin/vite.js`, 'dev', '--host'], {
     cwd: root,
-    env: { ...process.env, QUACKPOT_TEST_SERVER: 'yes', ...(ratingsFile && { QUACKPOT_TEST_RATINGS: ratingsFile }) },
+    env: { ...process.env, QUACKPOT_TEST_SERVER: 'yes', QUACKPOT_TEST_BUILD: 'testing', ...(ratingsFile && { QUACKPOT_TEST_RATINGS: ratingsFile }) },
     stdio: 'ignore',
   })
   for (let attempt = 0; attempt < 150; attempt++) {

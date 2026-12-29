@@ -10,6 +10,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import { EMPTY_ROOM_MS, LIST_REFRESH_MS, MAX_PHOTO_LENGTH, STALE_MS } from '../shared/config.ts'
 import { groupAnswers, maySeeAnswers } from '../shared/answers.ts'
+import { BUILD } from '../shared/build.ts'
 import * as game from '../shared/game.ts'
 import { countReactions, isReaction, tap, type Reaction, type Taps } from '../shared/reactions.ts'
 import { CLOSE } from '../shared/types.ts'
@@ -278,7 +279,7 @@ export class RoomObject extends DurableObject<Env> {
     const now = Date.now()
     for (const socket of this.openSockets()) {
       const playerId = playerOn(socket)
-      if (playerId && game.findPlayer(room, playerId)) send(socket, { type: 'room', room: viewFor(room, playerId, now) })
+      if (playerId && game.findPlayer(room, playerId)) send(socket, { type: 'room', room: viewFor(room, playerId, now), build: BUILD })
     }
     await this.updateOpenRoomsList(room)
   }

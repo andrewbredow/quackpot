@@ -6,6 +6,7 @@ import { HomeScreen } from './screens/HomeScreen.tsx'
 import { MessageScreen } from './screens/MessageScreen.tsx'
 import { ProfileScreen } from './screens/ProfileScreen.tsx'
 import { RoomScreen } from './screens/RoomScreen.tsx'
+import { noteServerBuild, setSafeToRefresh, watchForNewBuild } from './refresh.ts'
 import { unlockSound } from './sound.ts'
 import { load, save } from './storage.ts'
 
@@ -33,6 +34,13 @@ export function App() {
     getInfo().then(setInfo, (problem: Error) => setError(problem.message))
   }
   useEffect(loadInfo, [])
+
+  useEffect(() => noteServerBuild(info?.build), [info])
+  useEffect(() => watchForNewBuild(() => getInfo().then((info) => noteServerBuild(info.build), () => {})), [])
+  // Inside a room it depends on what is going on there.
+  useEffect(() => {
+    if (place.at !== 'room') setSafeToRefresh(place.at === 'home')
+  }, [place])
 
   useEffect(() => {
     // The browser's back button.

@@ -11,7 +11,7 @@
 
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import type { Browser, Page } from 'playwright'
+import type { Browser, Locator, Page } from 'playwright'
 import type { Ratings } from '../shared/ratings.ts'
 import { DIFFICULTIES, type Question, type RoomView, type ServerMessage } from '../shared/types.ts'
 import { askedQuestions, original } from './data.ts'
@@ -207,7 +207,7 @@ function findLayoutProblems(): string[] {
     const box = element.getBoundingClientRect()
     if (box.right > innerWidth + 1 || box.left < -1) found.push(`${describe(element)} is cut off`)
     const style = getComputedStyle(element)
-    if (parseFloat(style.fontSize) < 18) found.push(`${describe(element)} is only ${style.fontSize}`)
+    if (parseFloat(style.fontSize) < 18 && !element.matches('.build')) found.push(`${describe(element)} is only ${style.fontSize}`)
 
     let behind: Element | null = element
     while (behind && parse(getComputedStyle(behind).backgroundColor)[3] < 1) behind = behind.parentElement
@@ -244,6 +244,13 @@ async function answer(player: Player, isRight: boolean, wager: number | null) {
   else await player.page.locator('.options button').getByText(isRight ? question.answer : question.wrong[0], { exact: true }).click()
   if (wager !== null) await player.page.locator('.wagers').getByRole('button', { name: String(wager), exact: true }).click()
   await player.button('Lock it in').click()
+}
+
+/** What a duck looks like. Browsers may list the same attributes in another order. */
+function drawing(avatar: Locator): Promise<string> {
+  return avatar.evaluate((element) =>
+    [...element.querySelectorAll('*')].map((part) => part.tagName + [...part.attributes].map(({ name, value }) => `${name}=${value}`).sort().join()).join('|'),
+  )
 }
 
 /** The host turns helpers on for someone, in the lobby. */
@@ -354,10 +361,10 @@ async function playFinal(all: Player[], host: Player, bets = ['20', '10', '0']) 
 
 /** Everyone picks how they look while waiting for the start. */
 async function changeLooks([ann, bob, cat, dot]: Player[]) {
-  const own = (player: Player) => player.page.locator('.your-duck .avatar').innerHTML()
+  const own = (player: Player) => drawing(player.page.locator('.your-duck .avatar'))
   const asSeenBy = (viewer: Player, name: string) =>
     viewer.page.locator('.player-grid li').filter({ has: viewer.page.getByText(name, { exact: true }) }).locator('.avatar').innerHTML()
-  const preview = (player: Player) => player.page.locator('.look-preview .avatar').innerHTML()
+  const preview = (player: Player) => drawing(player.page.locator('.look-preview .avatar'))
 
   // Bob steps through a few ducks, starting with a tap on his own.
   const before = await own(bob)
@@ -367,7 +374,9 @@ async function changeLooks([ann, bob, cat, dot]: Player[]) {
   const chosen = await preview(bob)
   assert.notEqual(chosen, before)
   await bob.button('Done').click()
-  await ann.page.waitForFunction((html) => [...document.querySelectorAll('.player-grid .avatar')].some((avatar) => avatar.innerHTML === html), chosen)
+  const bobOnAnns = ann.page.locator('.player-grid li').filter({ has: ann.page.getByText('Bob', { exact: true }) }).locator('.avatar')
+  for (let i = 0; i < 50 && (await drawing(bobOnAnns)) !== chosen; i++) await ann.page.waitForTimeout(100)
+  assert.equal(await drawing(bobOnAnns), chosen)
   assert.equal(await own(bob), chosen)
 
   // The host takes a photo, which everyone sees without closing the window.
@@ -419,14 +428,14 @@ async function typedGame(all: Player[]) {
   await enterName(bob, 'Join the game')
   await cat.page.goto(`${server}/join/${code}`)
   // Cat wants the duck Ann has, and gets another one.
-  const annsDuck = await ann.page.locator('.your-duck .avatar').innerHTML()
+  const annsDuck = await drawing(ann.page.locator('.your-duck .avatar'))
   await cat.button('Change your look').click()
-  for (let i = 0; i < 100 && (await cat.page.locator('.look-preview .avatar').innerHTML()) !== annsDuck; i++) await cat.button('Next duck').click()
+  for (let i = 0; i < 100 && (await drawing(cat.page.locator('.look-preview .avatar'))) !== annsDuck; i++) await cat.button('Next duck').click()
   await cat.button('Done').click()
-  assert.equal(await cat.page.locator('.photo-picker .avatar').innerHTML(), annsDuck)
+  assert.equal(await drawing(cat.page.locator('.photo-picker .avatar')), annsDuck)
   await enterName(cat, 'Join the game')
   await cat.see('Someone already had your duck')
-  assert.notEqual(await cat.page.locator('.your-duck .avatar').innerHTML(), annsDuck)
+  assert.notEqual(await drawing(cat.page.locator('.your-duck .avatar')), annsDuck)
   await dot.page.goto(`${server}/join/${code}`)
   await dot.button('Change your look').click()
   await dot.see('If someone already has this duck')
@@ -490,12 +499,12 @@ async function typedGame(all: Player[]) {
   const [first, last] = [(await order(bob))[0], (await order(bob)).at(-1)]
   assert.deepEqual([first, last], ['Ann', 'Cat'], 'the most points on top, and Cat joined after Bob')
   await look('reveal', all)
+  assert((await cat.quackTones()) > tonesBefore, 'a wrong answer quacks')
+  assert.equal(await ann.quackTones(), 4, 'a right answer does not: Ann heard the countdown and their own heckle')
   await cat.page.reload() // no replay
   await cat.page.locator('.results').waitFor()
   assert.equal(await cat.page.locator('.results').getAttribute('aria-busy'), 'false')
   assert.equal((await order(cat))[0], 'Ann')
-  assert((await cat.quackTones()) > tonesBefore, 'a wrong answer quacks')
-  assert.equal(await ann.quackTones(), 1, 'a right answer does not: Ann only heard their own heckle')
   assert.equal(await scoreOf(ann, 'Bob'), 0)
 
   // The host changes a result.
@@ -819,6 +828,99 @@ async function iphoneApp(browser: Browser) {
   }
 }
 
+/**
+ * A phone that hears from the server that there is a new version. It reloads
+ * where that costs nothing, once, and ends up where it was.
+ */
+async function refreshes(browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })
+  const page = await context.newPage()
+  const player = new Player('Refresher', page)
+  page.on('pageerror', (error) => problems.add(`Refresher: page error: ${error.message}`))
+  let loads = 0
+  let build = 'testing' // what the server says; the page itself stays "testing"
+  let phase: string | null = null
+  page.on('load', () => loads++)
+  await page.route('**/api/info', async (route) => {
+    const info = await (await route.fetch()).json()
+    await route.fulfill({ json: { ...info, build } })
+  })
+  await page.routeWebSocket(/\/socket$/, (socket) => {
+    const real = socket.connectToServer()
+    real.onMessage((message) => {
+      const text = String(message).replace('"build":"testing"', `"build":"${build}"`)
+      socket.send(phase && text.startsWith('{"type":"room"') ? text.replace(/"phase":"\w+"/, `"phase":"${phase}"`) : text)
+    })
+  })
+  const comesToFront = () => page.evaluate(() => void window.dispatchEvent(new Event('pageshow')))
+  const expectLoads = async (count: number, why: string) => {
+    for (let i = 0; i < 40 && loads < count; i++) await page.waitForTimeout(100)
+    await page.waitForTimeout(1500) // and no more than that
+    assert.equal(loads, count, why)
+  }
+
+  await page.goto(server)
+  await player.see('testing')
+  await look('build', [player])
+  await comesToFront()
+  await expectLoads(1, 'the same version: nothing happens')
+  build = 'newer01'
+  await page.getByLabel('Got a room code?').fill('AB')
+  await comesToFront()
+  await expectLoads(1, 'not while a code is being typed')
+  await page.getByLabel('Got a room code?').fill('')
+  await page.getByLabel('Got a room code?').blur()
+  await comesToFront()
+  await expectLoads(2, 'on the first screen it reloads')
+  await comesToFront()
+  await expectLoads(2, 'but only once, even if it still gets the old version')
+
+  // In the lobby, back to the same room as the host.
+  await player.button('Start a game').click()
+  await enterName(player, 'Create the room')
+  const code = await page.locator('.room-code').innerText()
+  await player.button('5').click()
+  await page.locator('.choice button[aria-pressed=true]', { hasText: /^5$/ }).waitFor()
+  await player.button('Change your look').click()
+  build = 'newer02'
+  await player.button('Next duck').click()
+  await expectLoads(2, 'not while choosing a look')
+  const duck = await drawing(page.locator('.look-preview .avatar'))
+  await player.button('Done').click()
+  await expectLoads(3, 'in the lobby it reloads')
+  assert.equal(await page.locator('.room-code').innerText(), code)
+  assert.equal(await drawing(page.locator('.your-duck .avatar')), duck)
+
+  // Not in the middle of a game, but at the awards.
+  await player.button('Multiple choice').click()
+  await player.button('Start the game').click()
+  await player.page.locator('.get-ready').waitFor()
+  build = 'newer03'
+  for (let round = 1; round <= 5; round++) {
+    await player.see(`Question ${round} of 5`)
+    await answer(player, true, round)
+    await player.button(round === 5 ? 'On to the Quackpot' : 'Next question').click()
+  }
+  await player.button('Easy').click()
+  await player.button('10').click()
+  await player.see(/You bet/)
+  await comesToFront()
+  await answer(player, true, null)
+  await player.button('See the awards').waitFor()
+  assert.equal(loads, 3, 'never during a game')
+  await player.button('See the awards').click()
+  await expectLoads(4, 'at the awards it reloads')
+  await player.see('Final scores')
+  assert.equal(await scoreOf(player, 'Refresher'), 25)
+
+  // A screen this version doesn't know.
+  build = 'newer04'
+  phase = 'mystery'
+  await player.button('Play again').click()
+  await expectLoads(5, 'an unknown screen reloads at once, and only once')
+  await context.close()
+}
+
 const PORTRAIT = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200"><rect width="900" height="1200" fill="#7a9"/><circle cx="450" cy="560" r="260" fill="#e8b98a"/><circle cx="360" cy="520" r="26"/><circle cx="540" cy="520" r="26"/><path d="M340 660q110 90 220 0" fill="none" stroke="#000" stroke-width="18"/></svg>`
 
 rmSync(screens, { recursive: true, force: true })
@@ -841,6 +943,7 @@ try {
   await worstCases(safari, 'iphone-14', { width: 390, height: 844 }, false)
   await worstCases(chrome, 'laptop', { width: 1280, height: 800 }, false)
   await iphoneApp(safari)
+  await refreshes(chrome)
   await typedGame(all)
   await choiceGame(all)
 } catch (error) {
