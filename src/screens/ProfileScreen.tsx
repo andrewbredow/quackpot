@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { MAX_NAME_LENGTH } from '../../shared/config.ts'
 import { Duck } from '../components/Duck.tsx'
-import { PhotoButton } from '../components/PhotoButton.tsx'
+import { LookDialog } from '../components/LookDialog.tsx'
 import { load, loadDuck, save } from '../storage.ts'
 
 type Props = {
@@ -10,18 +10,18 @@ type Props = {
   onBack: () => void
 }
 
-/** Asks for a name, and a photo if they like, before going into a room. */
+/** Asks for a name, and a look if they like, before going into a room. */
 export function ProfileScreen({ code, onReady, onBack }: Props) {
   const [name, setName] = useState(load('name') ?? '')
   const [photo, setPhoto] = useState(load('photo'))
-  const duck = loadDuck()
+  const [duck, setDuck] = useState(loadDuck) // null: never chose one
+  const [isChangingLook, setIsChangingLook] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isBusy, setIsBusy] = useState(false)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     save('name', name.trim())
-    save('photo', photo)
     setIsBusy(true)
     try {
       await onReady()
@@ -55,20 +55,10 @@ export function ProfileScreen({ code, onReady, onBack }: Props) {
             {photo ? <img src={photo} alt="Your photo" /> : <Duck index={duck ?? 0} />}
           </span>
           <div>
-            <p>{photo ? 'Looking good!' : duck === null ? 'You’ll get your own duck. Or show your face:' : 'You’ll be this duck again, if it’s free. Or show your face:'}</p>
-            <PhotoButton
-              label={photo ? 'Change photo' : 'Use a photo'}
-              onPhoto={(photo) => {
-                setPhoto(photo)
-                setError(null)
-              }}
-              onError={setError}
-            />
-            {photo && (
-              <button type="button" className="link-button" onClick={() => setPhoto(null)}>
-                Be a duck instead
-              </button>
-            )}
+            <p>{photo ? 'Looking good!' : duck === null ? 'You’ll get a duck of your own, or pick one:' : 'This is your duck.'}</p>
+            <button type="button" className="button secondary small" onClick={() => setIsChangingLook(true)}>
+              Change your look
+            </button>
           </div>
         </div>
 
@@ -80,6 +70,21 @@ export function ProfileScreen({ code, onReady, onBack }: Props) {
           {code ? 'Join the game' : 'Create the room'}
         </button>
       </div>
+
+      {isChangingLook && (
+        <LookDialog
+          start={{ duck: duck ?? 0, photo }}
+          taken={[]}
+          note={code ? 'If someone already has this duck, you’ll get another one.' : undefined}
+          onChange={(look) => {
+            setDuck(look.duck)
+            setPhoto(look.photo)
+            save('duck', String(look.duck))
+            save('photo', look.photo)
+          }}
+          onClose={() => setIsChangingLook(false)}
+        />
+      )}
     </form>
   )
 }

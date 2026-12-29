@@ -1,8 +1,6 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DUCKS, nextFreeDuck } from '../../shared/ducks.ts'
-import type { PlayerView, RoomView } from '../../shared/types.ts'
 import type { Look } from '../useRoom.ts'
-import { PhotosContext } from './Avatar.tsx'
 import { Dialog } from './Dialog.tsx'
 import { Duck } from './Duck.tsx'
 import { PhotoButton } from './PhotoButton.tsx'
@@ -10,12 +8,17 @@ import { PhotoButton } from './PhotoButton.tsx'
 /** Someone stepping through the ducks sends only the one they stop at. */
 const SETTLED_MS = 1500
 
-type Props = { room: RoomView; you: PlayerView; onChange: (look: Look, isNewPhoto: boolean) => void; onClose: () => void }
+type Props = {
+  start: Look
+  taken: number[] // ducks of the others, as far as we know
+  note?: string
+  onChange: (look: Look, isNewPhoto: boolean) => void
+  onClose: () => void
+}
 
 /** Lets you step through the ducks nobody has, or use a photo. */
-export function LookDialog({ room, you, onChange, onClose }: Props) {
-  const yourPhoto = useContext(PhotosContext)[you.id]
-  const [look, setLook] = useState<Look>({ duck: you.duck, photo: you.hasPhoto && yourPhoto ? yourPhoto : null })
+export function LookDialog({ start, taken, note, onChange, onClose }: Props) {
+  const [look, setLook] = useState(start)
   const [error, setError] = useState<string | null>(null)
   const sentRef = useRef(look)
   const doneRef = useRef<HTMLButtonElement>(null)
@@ -38,7 +41,6 @@ export function LookDialog({ room, you, onChange, onClose }: Props) {
     if (sendNow) send(newest)
   }
   function nextDuck() {
-    const taken = room.players.filter((player) => player.id !== you.id).map((player) => player.duck)
     choose({ duck: nextFreeDuck(look.duck, taken) })
   }
   function close() {
@@ -56,6 +58,7 @@ export function LookDialog({ room, you, onChange, onClose }: Props) {
           {look.photo ? 'Your photo' : `${DUCKS[look.duck].name} duck`}
         </span>
       </div>
+      {note && !look.photo && <p className="look-note">{note}</p>}
       {error && <p className="error">{error}</p>}
       {look.photo ? (
         <button type="button" className="button teal small" onClick={() => choose({ photo: null })}>

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { MAX_PLAYERS } from '../../shared/config.ts'
 import type { AppInfo, PlayerView } from '../../shared/types.ts'
+import { PhotosContext } from '../components/Avatar.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { Heckle } from '../components/Heckle.tsx'
 import { HelperSetting, YourHelpers } from '../components/HelperSetting.tsx'
@@ -13,6 +14,7 @@ import { ScreenInfo } from '../components/ScreenInfo.tsx'
 import { SettingsForm } from '../components/SettingsForm.tsx'
 import { canGoFullScreen, goFullScreen } from '../fullScreen.ts'
 import { describeSettings } from '../labels.ts'
+import { loadDuck } from '../storage.ts'
 import type { GameScreenProps } from './RoomScreen.tsx'
 
 function joinLink(code: string): string {
@@ -24,6 +26,10 @@ function joinLink(code: string): string {
 export function LobbyScreen({ room, you, isHost, send, changeLook, info }: GameScreenProps & { info: AppInfo }) {
   const link = joinLink(room.code)
   const [removing, setRemoving] = useState<PlayerView | null>(null)
+  const yourPhoto = useContext(PhotosContext)[you.id]
+  // Someone was faster with the duck this phone asked for.
+  const chosenDuck = loadDuck()
+  const gotAnotherDuck = chosenDuck !== null && chosenDuck !== you.duck && !you.hasPhoto
   const [isChangingLook, setIsChangingLook] = useState(false)
   const host = room.players.find((player) => player.id === room.hostId)
 
@@ -48,6 +54,7 @@ export function LobbyScreen({ room, you, isHost, send, changeLook, info }: GameS
           <button type="button" className="button secondary small change-look" onClick={() => setIsChangingLook(true)}>
             Change your look
           </button>
+          {gotAnotherDuck && <p className="lobby-line">Someone already had your duck, so you got this one.</p>}
           {room.yourHelpers && <YourHelpers room={room} />}
           <PlayerGrid players={room.players} hostId={room.hostId} youId={room.youId} onTapYou={() => setIsChangingLook(true)}>
             {(player) =>
@@ -94,7 +101,14 @@ export function LobbyScreen({ room, you, isHost, send, changeLook, info }: GameS
         )}
       </div>
 
-      {isChangingLook && <LookDialog room={room} you={you} onChange={changeLook} onClose={() => setIsChangingLook(false)} />}
+      {isChangingLook && (
+        <LookDialog
+          start={{ duck: you.duck, photo: (you.hasPhoto && yourPhoto) || null }}
+          taken={room.players.filter((player) => player.id !== you.id).map((player) => player.duck)}
+          onChange={changeLook}
+          onClose={() => setIsChangingLook(false)}
+        />
+      )}
 
       {removing && (
         <ConfirmDialog

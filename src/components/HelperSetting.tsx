@@ -62,7 +62,7 @@ export function HelperSetting({ room, send }: { room: RoomView; send: (action: A
 export function YourHelpers({ room }: { room: RoomView }) {
   const count = helpersFor(room.settings.rounds)
   return (
-    <p className="your-helpers">
+    <p className="lobby-line">
       Yours this game: {count} × <Emoji>{peek.emoji}</Emoji> {peek.name} and {count} × <Emoji>{crumbs.emoji}</Emoji> {crumbs.name}.
     </p>
   )

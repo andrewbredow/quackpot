@@ -19,7 +19,7 @@ One person taps **Start a game**. The others scan the QR code, open the link, or
 
 The host can turn on **Helpers** for any player, in the game options. That player gets, for every five questions in the game, one Peeking Duck (see the answer of someone who has locked in, who then hears about it) and one Breadcrumbs (the first letters of the answer, or two wrong options fewer). Only one of each works per question, also in the final. Only the host and that player can see who has them.
 
-In the lobby, tap **Change your look** for another duck or a photo. There are 100 ducks, and nobody in a room has the same one.
+Next to your name or in the lobby, tap **Change your look** for another duck or a photo. There are 100 ducks, and nobody in a room has the same one.
 
 If the host leaves, another player becomes the host and the game carries on. A room leaves the list as soon as nobody is connected, or within two minutes if the server was cut off. Its data is deleted when the last player leaves, or half an hour after everyone lost their connection.
 

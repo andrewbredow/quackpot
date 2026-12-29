@@ -568,6 +568,9 @@ select {
 .photo-picker p {
   margin-bottom: 12px;
 }
+.photo-picker .button {
+  padding: 8px 10px; /* one line, also on a small phone */
+}
 
 /* ---------- Lobby ---------- */
 
@@ -1457,7 +1460,7 @@ button.mark {
   width: auto;
   padding: 8px 16px;
 }
-.your-helpers {
+.lobby-line {
   margin: 0 0 16px;
   text-align: center;
 }
@@ -1513,6 +1516,11 @@ button.mark {
   display: flex;
   justify-content: center;
   margin: 14px 0;
+}
+.look p.look-note {
+  margin: 0 0 12px;
+  font-size: 18px;
+  line-height: 1.25;
 }
 .look .error {
   margin: 0 0 12px;
