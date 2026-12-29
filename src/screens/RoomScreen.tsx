@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { FINAL_WAGER_SECONDS, VOTE_SECONDS } from '../../shared/config.ts'
-import type { Action, AppInfo, PlayerView, RoomView } from '../../shared/types.ts'
+import type { Action, AppInfo, Phase, PlayerView, RoomView } from '../../shared/types.ts'
 import { PhotosContext } from '../components/Avatar.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { CopiedNotice } from '../components/CopiedNotice.tsx'
@@ -12,6 +12,7 @@ import { refreshNow, setSafeToRefresh } from '../refresh.ts'
 import { save } from '../storage.ts'
 import { useRoom, type Reactions, type RoomConnection } from '../useRoom.ts'
 import { AwardsScreen } from './AwardsScreen.tsx'
+import { FinalIntroScreen } from './FinalIntroScreen.tsx'
 import { FinalWagerScreen } from './FinalWagerScreen.tsx'
 import { GetReadyScreen } from './GetReadyScreen.tsx'
 import { LobbyScreen } from './LobbyScreen.tsx'
@@ -31,6 +32,9 @@ export type GameScreenProps = {
   react: RoomConnection['react']
   changeLook: RoomConnection['changeLook']
 }
+
+/** These have none, or show it in their own way. */
+const HAVE_NO_TIMER: Phase[] = ['reveal', 'countdown', 'finalIntro']
 
 type Props = { code: string; info: AppInfo; onExit: (message?: string) => void }
 
@@ -74,7 +78,7 @@ export function RoomScreen({ code, info, onExit }: Props) {
         {!isConnected && <p className="banner">Connection lost. Reconnecting…</p>}
         {error && <p className="banner">{error}</p>}
         <HostNotice room={room} />
-        {room.phase !== 'reveal' && room.phase !== 'countdown' && <Countdown endsAt={endsAt} total={countdownSeconds(room)} isOver={room.phase === 'calculating'} />}
+        {!HAVE_NO_TIMER.includes(room.phase) && <Countdown endsAt={endsAt} total={countdownSeconds(room)} isOver={room.phase === 'calculating'} />}
         {renderPhase(props, info, sawItEnd.current)}
         {isLeaving && (
           <ConfirmDialog
@@ -104,6 +108,8 @@ function renderPhase(props: GameScreenProps, info: AppInfo, isNewResult: boolean
       return <QuestionScreen key={props.room.question!.text} {...props} />
     case 'reveal':
       return <RevealScreen {...props} isNewResult={isNewResult} />
+    case 'finalIntro':
+      return <FinalIntroScreen {...props} />
     case 'vote':
       return <VoteScreen {...props} />
     case 'finalWager':
@@ -147,7 +153,7 @@ function leaveWarning(room: RoomView) {
 
 function titleFor(room: RoomView): string {
   if (room.phase === 'lobby') return `Room ${room.code}`
-  if (room.phase === 'countdown') return '' // the screen says it, much bigger
+  if (room.phase === 'countdown' || room.phase === 'finalIntro') return '' // the screen says it, much bigger
   if (room.phase === 'awards') return 'The awards'
   if (room.isFinal) return 'The Quackpot'
   return `Question ${room.roundNumber} of ${room.settings.rounds}`

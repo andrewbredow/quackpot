@@ -15,7 +15,7 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
   // Still there during the suspense, but without anything about the result.
   const showQuestion = phase === 'question' || phase === 'calculating' || isReveal
   const isCountdown = phase === 'countdown'
-  const isFinal = (isCountdown && isFinalNext(room)) || phase === 'vote' || phase === 'finalWager' || (showQuestion && isFinalRound(room, round!.number))
+  const isFinal = (isCountdown && isFinalNext(room)) || phase === 'finalIntro' || phase === 'vote' || phase === 'finalWager' || (showQuestion && isFinalRound(room, round!.number))
   const yourSubmission = showQuestion ? round!.submissions[youId] : undefined
 
   const scores = room.players.map((player) => currentScore(room, player.id))

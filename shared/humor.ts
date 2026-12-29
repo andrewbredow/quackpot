@@ -31,6 +31,7 @@ export type HelperTexts = {
 
 export type Humor = {
   helpers: HelperTexts
+  finalIntro: { answer: string; plain: string } // what the last question is about
   heckleSettings: { onByDefault: boolean; showAboutOneIn: number }
   streakBadges: { right: StreakBadge[]; wrong: StreakBadge[] }
   awards: AwardText[]
@@ -42,6 +43,7 @@ export type Humor = {
 export const humor = data as unknown as Humor
 
 export const LONGEST_LINE = 60 // heckles and taglines
+export const LONGEST_INTRO = 30 // one line next to step 3
 export const LONGEST_NAME = 28 // badges and awards
 /** What the game fills in, and where. */
 const PLACEHOLDERS: Record<string, string> = { '{lead}': 'awards, lameDuck', '{wager}': 'heckles, wrongWithTopWager', '{count}': 'answerRemarks, severalAgree', '{name}': 'helpers, copied' }
@@ -50,7 +52,7 @@ const LONGEST_EMOJI = 12 // some emoji are made of several characters
 /** Lists everything that's wrong with a joke file, naming each bad entry. */
 export function findHumorMistakes(file: unknown): string[] {
   const mistakes: string[] = []
-  const { helpers, heckleSettings, streakBadges, awards, calculating, answerRemarks, heckles } = (file ?? {}) as Partial<Record<string, any>>
+  const { helpers, finalIntro, heckleSettings, streakBadges, awards, calculating, answerRemarks, heckles } = (file ?? {}) as Partial<Record<string, any>>
 
   const checkText = (where: string, field: string, value: unknown, longest: number) => {
     if (typeof value !== 'string' || !value.trim()) return void mistakes.push(`${where}: "${field}" is missing or empty`)
@@ -111,6 +113,7 @@ export function findHumorMistakes(file: unknown): string[] {
     for (const field of others) checkText(`helpers, ${helper}`, field, helpers?.[helper]?.[field], LONGEST_LINE)
     checkLines(`helpers, ${helper}`, helpers?.[helper]?.lines)
   }
+  for (const field of ['answer', 'plain']) checkText('finalIntro', field, finalIntro?.[field], LONGEST_INTRO)
   checkText('helpers, copied', 'plain', helpers?.copied?.plain, LONGEST_LINE)
   checkLines('helpers, copied', helpers?.copied?.lines)
   for (const { text } of [{ text: helpers?.copied?.plain }, ...(helpers?.copied?.lines ?? [])]) {

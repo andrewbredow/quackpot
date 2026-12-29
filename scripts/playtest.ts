@@ -138,7 +138,7 @@ function findLayoutProblems(): string[] {
   if (page.scrollWidth > innerWidth) found.push('scrolls sideways')
   if (Math.max(page.scrollHeight, document.body.scrollHeight) > innerHeight + 1) found.push('the page scrolls')
   const content = document.querySelector('.content')
-  const mustFit = document.querySelector('.question-form, .final-category')
+  const mustFit = document.querySelector('.question-form, .final-category, .final-intro')
   // The very longest questions and options may scroll, once the question can't
   // get smaller or its box is down to the least height (78px in styles.css).
   const heading = document.querySelector<HTMLElement>('h1.question')
@@ -153,7 +153,7 @@ function findLayoutProblems(): string[] {
   }
 
   // The votes, the bets and the foot of the box never need scrolling.
-  for (const element of document.querySelectorAll('.big-number, .get-ready h1, .vote-option, .final-wagers .wager, .final-outcome, .locked-in footer, .helper-button, .clue, .copied-notice, dialog, dialog > .button')) {
+  for (const element of document.querySelectorAll('.big-number, .get-ready h1, .final-intro h1, .steps li, .vote-option, .final-wagers .wager, .final-outcome, .locked-in footer, .helper-button, .clue, .copied-notice, dialog, dialog > .button')) {
     const box = element.getBoundingClientRect()
     if (box.bottom > innerHeight + 0.5 || box.top < -0.5) found.push(`${describe(element)} is outside the screen`)
   }
@@ -332,7 +332,8 @@ async function scoreOf(viewer: Player, name: string): Promise<number> {
 }
 
 async function playFinal(all: Player[], host: Player, bets = ['20', '10', '0']) {
-  await Promise.all(all.map((player) => player.see('The Quackpot!')))
+  await Promise.all(all.map((player) => player.see('Final round')))
+  await look('final-intro', all.slice(0, 2))
   await Promise.all(all.map((player) => player.see('How hard should it be?')))
   await look('vote', all)
   // Votes show up live as faces, and can be changed.
@@ -349,6 +350,7 @@ async function playFinal(all: Player[], host: Player, bets = ['20', '10', '0']) 
   await look('final-wager', all)
   for (const [index, player] of all.entries()) await player.button(bets[index % 3]).click()
 
+  await Promise.all(all.map((player) => player.see('No take-backs!')))
   await Promise.all(all.map((player) => player.see(/You bet/)))
   await look('final-question', all)
   for (const [index, player] of all.entries()) await answer(player, index % 2 === 0, null)

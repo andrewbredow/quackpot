@@ -31,9 +31,10 @@ beforeEach(() => {
 })
 
 function skipSuspense() {
-  if (room.phase !== 'calculating' && room.phase !== 'countdown') return
-  time = room.deadline!
-  checkClock(room, tools)
+  while (['calculating', 'countdown', 'finalIntro'].includes(room.phase)) {
+    time = room.deadline!
+    checkClock(room, tools)
+  }
 }
 function act(player: Player, action: Action) {
   handleAction(room, player.id, action, tools)

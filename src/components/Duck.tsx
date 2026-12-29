@@ -113,14 +113,25 @@ function DuckAccessory({ accessory }: { accessory: Accessory }) {
   }
 }
 
-/** The crowned duck in a pot of gold, for the home screen. */
-export function PotDuck() {
+/**
+ * A duck in a pot of gold: the one with the crown for the home screen, or any
+ * other, in the colors of the final.
+ */
+export function PotDuck({ duck }: { duck?: number }) {
+  const look = duck === undefined ? null : DUCKS[duck % DUCKS.length]
+  const colors = look ? { coin: '#f4a91c', pot: '#0b5563', rim: '#0f6a7a', shine: '#b9dde3' } : { coin: '#ffc21a', pot: '#33444d', rim: '#465b66', shine: '#7b929e' }
   const coins = [[62, 118], [84, 110], [112, 116], [140, 112], [164, 119], [98, 122], [128, 123], [150, 125], [76, 125]]
   return (
     <svg viewBox="0 0 224 200" className="pot-duck" aria-hidden="true">
       <g transform="translate(57 14) scale(1.1)">
-        <DuckBody body="#ffd84d" shade="#e0ae1a" />
-        <g {...OUTLINE}>
+        {look && (
+          <g className="bobbing">
+            <DuckBody body={look.body} shade={look.shade} />
+            <DuckAccessory accessory={look.accessory} />
+          </g>
+        )}
+        {!look && <DuckBody body="#ffd84d" shade="#e0ae1a" />}
+        <g {...OUTLINE} display={look ? 'none' : undefined}>
           <path d="M30 29 26 4l13 11L50 0l11 15L74 4l-4 25q-20 6-40 0z" fill="#ffd23f" />
           <circle cx="50" cy="21" r="3.5" fill="#e0483e" />
           <circle cx="37" cy="22" r="2.5" fill="#3a7bd5" />
@@ -129,11 +140,11 @@ export function PotDuck() {
       </g>
       <g {...OUTLINE}>
         {coins.map(([x, y]) => (
-          <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="15" ry="9" fill="#ffc21a" />
+          <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="15" ry="9" fill={colors.coin} />
         ))}
-        <path d="M40 130q-22 66 34 66h76q56 0 34-66z" fill="#33444d" />
-        <rect x="30" y="121" width="164" height="16" rx="8" fill="#465b66" />
-        <path d="M62 150q-6 20 6 32" fill="none" stroke="#7b929e" strokeWidth="6" />
+        <path d="M40 130q-22 66 34 66h76q56 0 34-66z" fill={colors.pot} />
+        <rect x="30" y="121" width="164" height="16" rx="8" fill={colors.rim} />
+        <path d="M62 150q-6 20 6 32" fill="none" stroke={colors.shine} strokeWidth="6" />
       </g>
     </svg>
   )

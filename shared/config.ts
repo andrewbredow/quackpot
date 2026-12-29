@@ -16,8 +16,10 @@ export const DEFAULT_CHOICE_SECONDS = 20
 export const VOTE_SECONDS = 20
 export const FINAL_WAGER_SECONDS = 25
 
-// Before the first question, and before the final.
+// Before the first question, and before that of the final.
 export const COUNTDOWN_MS = 3000
+// Then the vote starts by itself.
+export const FINAL_INTRO_MS = 3000
 // A little suspense between the last answer and the results.
 export const CALCULATING_MS = 3000
 // Once everyone has voted, the votes stay on screen this long.

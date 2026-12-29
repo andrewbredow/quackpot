@@ -1276,6 +1276,64 @@ button.mark {
 
 /* ---------- The Quackpot ---------- */
 
+/* Everything has to be read in three seconds, so it's all there at once. */
+.final-intro {
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+  text-align: center;
+}
+.final-intro > p {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.final-intro h1 {
+  margin-top: -8px;
+  font-size: min(56px, 15.4vw);
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.final-intro .pot-duck {
+  flex: 0 1 auto; /* the words come first */
+  min-height: 100px;
+  height: clamp(130px, 32vh, 270px);
+}
+.bobbing {
+  animation: bob 1.5s ease-in-out infinite alternate;
+}
+@keyframes bob {
+  to {
+    transform: translateY(-3px);
+  }
+}
+.steps {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 360px);
+  padding: 14px 16px;
+  text-align: left;
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  column-gap: 14px;
+  line-height: 1.2;
+}
+.step-number {
+  grid-row: span 2;
+  border-radius: 50%;
+  background: var(--pond);
+  color: #fff;
+  font: 400 24px/44px 'Lilita One', sans-serif;
+  text-align: center;
+}
+.steps strong {
+  font-size: 20px;
+}
+
 .final-category {
   text-align: center;
   font-size: 20px;

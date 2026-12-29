@@ -113,6 +113,8 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
     screens.push({ name: `get-ready-${count}`, view: viewFor(ready, ready.hostId!, 0) })
     ready.history = Array.from({ length: 10 }, () => [])
     screens.push({ name: `get-ready-final-${count}`, view: viewFor(ready, ready.hostId!, 0) })
+    ready.phase = 'finalIntro'
+    screens.push({ name: `final-intro-${count}`, view: viewFor(ready, ready.hostId!, 0) })
   }
   const longestChoice = questions
     .filter((question) => question.kind === 'choice')

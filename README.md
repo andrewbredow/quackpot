@@ -43,7 +43,7 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 - The final is never true or false.
 - The host is replaced after being gone for a minute, and gets the role back on returning.
 - Only the host goes on after the results. If the host leaves, another player can.
-- A three second countdown comes before the first question and before the final.
+- A three second countdown comes before the first question and before the question of the final. The final starts with a page about it, also for three seconds.
 - There are three seconds of suspense before the results.
 - If a category doesn't have enough questions of the chosen difficulty, others from that category fill up the game.
 - Once you've answered, you see what the others answered, but not who is right. Tap an answer to heckle it: its owner hears a duck, and nobody sees who did it.

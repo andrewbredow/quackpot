@@ -9,6 +9,7 @@
     "{lead} is replaced with the size of the lead that was lost. It only works in lameDuck.",
     "{wager} is replaced with the points that were bet. It only works in wrongWithTopWager.",
     "The helpers are the Peeking Duck and Breadcrumbs, for players the host turns them on for. {name} is replaced with a player's name, only under copied. The plain lines show with heckles off. Joke about the duck or the player who was copied, never about needing help.",
+    "finalIntro is the line next to step 3, Answer, on the page before the final. The plain one shows with heckles off.",
     "House rule: mock the play, never the person. Kids, grandparents and coworkers all play."
   ],
   "helpers": {
@@ -51,6 +52,7 @@
       ]
     }
   },
+  "finalIntro": { "answer": "Get rich or get plucked.", "plain": "Win or lose your bet." },
   "heckleSettings": { "onByDefault": true, "showAboutOneIn": 3 },
   "streakBadges": {
     "right": [

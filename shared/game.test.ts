@@ -37,7 +37,7 @@ beforeEach(() => {
 const actOnly = (player: Player, action: Action) => handleAction(room, player.id, action, tools)
 /** Most tests don't care about the short pauses, so skip them. */
 function skipPauses() {
-  while (room.phase === 'countdown' || room.phase === 'calculating' || (room.phase === 'vote' && room.final!.isClosed)) {
+  while (room.phase === 'countdown' || room.phase === 'finalIntro' || room.phase === 'calculating' || (room.phase === 'vote' && room.final!.isClosed)) {
     time = room.deadline!
     checkClock(room, tools)
   }
@@ -892,17 +892,75 @@ describe('the countdown', () => {
     expect(see(bob)).toMatchObject({ phase: 'question', timeLeftMs: 30_000, roundNumber: 1 })
   })
 
-  test('and before the vote for the final, in its colors, without the category', () => {
+  /** To the results of the last normal question. */
+  function playAlmostToTheFinal() {
     act(ann, { type: 'start' })
     for (let wager = 1; wager <= 10; wager++) {
       timeOut()
       if (wager < 10) act(ann, { type: 'next' })
     }
-    actOnly(ann, { type: 'next' })
-    expect(see(cat)).toMatchObject({ phase: 'countdown', isFinal: true, roundNumber: 11, final: null, results: null })
+  }
+  const letItPass = () => {
     time = room.deadline!
     checkClock(room, tools)
-    expect(see(cat)).toMatchObject({ phase: 'vote', timeLeftMs: config.VOTE_SECONDS * 1000 })
+  }
+
+  test('the final: a page about it, vote, bets, countdown, question', () => {
+    playAlmostToTheFinal()
+    actOnly(ann, { type: 'next' })
+    expect(see(cat)).toMatchObject({ phase: 'finalIntro', timeLeftMs: 3000, isFinal: true, roundNumber: 11, final: null, results: null })
+    actOnly(ann, { type: 'next' }) // the host can't hurry it
+    actOnly(bob, { type: 'vote', difficulty: 'easy' })
+    expect(room.phase).toBe('finalIntro')
+    letItPass()
+    expect(see(cat)).toMatchObject({ phase: 'vote', timeLeftMs: config.VOTE_SECONDS * 1000 }) // with all of its time
+
+    for (const player of [ann, bob, cat]) actOnly(player, { type: 'vote', difficulty: 'hard' })
+    letItPass()
+    expect(room.phase).toBe('finalWager')
+    const asked = room.askedThisGame.length
+    for (const player of [ann, bob, cat]) actOnly(player, { type: 'finalWager', wager: 10 })
+    expect(see(cat)).toMatchObject({ phase: 'countdown', timeLeftMs: 3000, isFinal: true, question: null, yourWager: 10 })
+    expect(room.askedThisGame).toHaveLength(asked)
+    actOnly(ann, { type: 'finalWager', wager: 20 }) // no take-backs
+    expect(room.final!.wagers[ann.id]).toBe(10)
+    letItPass()
+    expect(see(cat)).toMatchObject({ phase: 'question', timeLeftMs: 30_000, isFinal: true, roundNumber: 11 })
+  })
+
+  test('the countdown of the final also comes when time for the bets runs out', () => {
+    playAlmostToTheFinal()
+    act(ann, { type: 'next' })
+    time = room.deadline! + config.GRACE_MS
+    checkClock(room, tools) // the vote
+    time = room.deadline! + config.GRACE_MS
+    checkClock(room, tools) // the bets
+    expect(room.phase).toBe('countdown')
+  })
+
+  test('the page about the final goes on without the host, or anyone', () => {
+    playAlmostToTheFinal()
+    actOnly(ann, { type: 'next' })
+    actOnly(ann, { type: 'leave' })
+    expect(room.hostId).toBe(bob.id)
+    for (const player of [bob, cat]) setConnected(room, player.id, false, tools)
+    time += 1000
+    join(room, 'token-cat', 'Cat', false, tools)
+    expect(see(cat)).toMatchObject({ phase: 'finalIntro', timeLeftMs: 2000 })
+    letItPass()
+    expect(room.phase).toBe('vote')
+  })
+
+  test('a room saved when the countdown still came before the vote goes on to the vote', () => {
+    playAlmostToTheFinal()
+    const saved: Room = { ...structuredClone(room), phase: 'countdown', deadline: time + 1200 }
+    room = upgradeRoom(saved, tools)
+    expect(see(cat)).toMatchObject({ phase: 'finalIntro', timeLeftMs: 1200 })
+    letItPass()
+    expect(room.phase).toBe('vote')
+    // The one before the first question stays what it is, also in a second game.
+    const starting: Room = { ...structuredClone(room), phase: 'countdown', history: [], final: null }
+    expect(upgradeRoom(starting, tools).phase).toBe('countdown')
   })
 
   test('the next game has one too', () => {

@@ -30,8 +30,8 @@ export function GetReadyScreen({ room, endsAt }: GameScreenProps) {
     <div className="get-ready">
       {room.isFinal ? (
         <>
-          <h1>The Quackpot!</h1>
-          <p>One last question. Bets at the ready.</p>
+          <h1>No take-backs!</h1>
+          <p>The bets are in. Here it comes.</p>
         </>
       ) : (
         <>

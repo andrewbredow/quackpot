@@ -68,6 +68,8 @@ export function upgradeRoom(saved: Room, tools: Tools): Room {
     ...saved,
     // The results used to go on by themselves.
     deadline: saved.phase === 'reveal' ? null : saved.deadline,
+    // The countdown of the final used to come before the vote.
+    phase: saved.phase === 'countdown' && saved.final === null && saved.history.length > 0 ? 'finalIntro' : saved.phase,
     hostTokens: saved.hostTokens ?? (hostToken ? [hostToken] : []),
     settings: rename({ ...fresh.settings, ...settings }),
     heckles: { ...fresh.heckles, ...saved.heckles },
@@ -385,7 +387,7 @@ function goOn(room: Room, tools: Tools): void {
   const { number } = room.round!
   const { rounds } = room.settings
   if (number < rounds) startRound(room, number + 1, tools)
-  else if (number === rounds) startCountdown(room, tools)
+  else if (number === rounds) startFinalIntro(room, tools)
   else finishGame(room, tools)
 }
 
@@ -398,6 +400,11 @@ function skipQuestion(room: Room, tools: Tools): void {
 }
 
 // ---------- The final: "The Quackpot" ----------
+
+function startFinalIntro(room: Room, tools: Tools): void {
+  room.phase = 'finalIntro'
+  room.deadline = tools.now() + config.FINAL_INTRO_MS
+}
 
 function startVote(room: Room, tools: Tools): void {
   const { category, choices } = pickFinalCategory(tools.questions, room.settings, room.askedThisGame, tools.random)
@@ -464,10 +471,11 @@ function moveOnIfEveryoneIsReady(room: Room, tools: Tools): void {
 /** Ends the current countdown. */
 export function finishPhase(room: Room, tools: Tools): void {
   if (room.phase === 'question') startCalculating(room, tools)
-  else if (room.phase === 'countdown') isFinalNext(room) ? startVote(room, tools) : startRound(room, 1, tools)
+  else if (room.phase === 'countdown') startRound(room, isFinalNext(room) ? room.settings.rounds + 1 : 1, tools)
+  else if (room.phase === 'finalIntro') startVote(room, tools)
   else if (room.phase === 'calculating') finishRound(room, tools)
   else if (room.phase === 'vote') finishVote(room, tools)
-  else if (room.phase === 'finalWager') startRound(room, room.settings.rounds + 1, tools)
+  else if (room.phase === 'finalWager') startCountdown(room, tools)
 }
 
 /** When the current countdown ends for the server, or null if there is none. */

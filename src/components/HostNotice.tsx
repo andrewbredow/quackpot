@@ -10,6 +10,7 @@ const NEXT_STEP: Record<Phase, string> = {
   question: 'After this question you decide when to go on.',
   calculating: 'After the results you decide when to go on.',
   reveal: 'Tap the button below when everyone is ready to go on.',
+  finalIntro: 'The game goes on by itself. After the last question it’s your turn.',
   vote: 'The game goes on by itself. After the last question it’s your turn.',
   finalWager: 'The game goes on by itself. After the last question it’s your turn.',
   awards: 'You can start another game with the button below.',
