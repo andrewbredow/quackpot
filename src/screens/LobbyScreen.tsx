@@ -65,7 +65,6 @@ export function LobbyScreen({ room, you, isHost, send, changeLook, info }: GameS
             settings={room.settings}
             questionCount={room.questionCount}
             categories={info.categories}
-            hasRatings={info.hasRatings}
             onChange={(settings) => send({ type: 'settings', settings })}
           />
         ) : (

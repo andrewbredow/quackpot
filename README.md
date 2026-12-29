@@ -56,6 +56,7 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 | `worker/` | The server. `RoomObject.ts` is one game room, `OpenRoomsObject.ts` the list of open rooms, `AccessTriesObject.ts` counts wrong access codes. |
 | `src/` | The React app: `screens/` has one file per screen, `components/` the pieces they share. |
 | `data/` | The questions of Open Trivia DB, and in `the-trivia-api/` those of The Trivia API. |
+| `build-settings.ts` | Choices for the whole game, made when it is built. |
 | `scripts/` | Converting questions and playing test games. |
 
 How a tap travels:
@@ -73,7 +74,7 @@ Good places to start: `shared/game.ts` for the rules, `src/screens/QuestionScree
 
 ### Changing a difficulty
 
-Every question has Open Trivia DB's own rating. `data/difficulty-ratings.json` holds ours, for how hard a question is to people who aren't experts: one rating for typing the answer and one for picking it. The host chooses between Everyday (ours) and Original. While that file is empty, the game uses the original ratings and doesn't offer a choice.
+Every question has Open Trivia DB's own rating. `data/difficulty-ratings.json` holds ours, for how hard a question is to people who aren't experts: one rating for typing the answer and one for picking it. The game uses ours. To go back to the original ones, change `DIFFICULTY_RATINGS` in `build-settings.ts` and build again; both stay in the data. Players don't see this choice.
 
 To correct one, add it to `data/difficulty-corrections.json` with the question's exact text, which always wins:
 

@@ -11,6 +11,7 @@ import people from '../data/the-trivia-api/people.json'
 import triviaApiFile from '../data/the-trivia-api/questions.json'
 import triviaApiRatings from '../data/the-trivia-api/ratings.json'
 import skipped from '../data/the-trivia-api/skipped.json'
+import { DIFFICULTY_RATINGS } from '../build-settings.ts'
 import { checkFixes } from '../shared/checkFixes.ts'
 import { checkGroups } from '../shared/groups.ts'
 import { addRatings, type Corrections, type Ratings } from '../shared/ratings.ts'
@@ -45,7 +46,7 @@ const triviaApi = convertTriviaApi({
 const rated = addRatings(original, ratings as Ratings, corrections as Corrections)
 export const questions = allQuestions(
   original,
-  ratings as Ratings,
+  DIFFICULTY_RATINGS === 'everyday' ? (ratings as Ratings) : {},
   corrections as Corrections,
   readGood('question-fixes.json', (fixes) => checkFixes(rated, fixes)),
   readGood('category-groups.json', (groups) => checkGroups([...original, ...triviaApi], groups)),

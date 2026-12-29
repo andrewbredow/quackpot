@@ -21,7 +21,6 @@ export function describeSettings(settings: Settings): string[] {
     categoryLabel(settings.category),
     `${settings.rounds} questions and a final`,
     settings.difficulty === 'mixed' ? 'Mixed difficulty' : `${DIFFICULTY_LABELS[settings.difficulty]} questions`,
-    ...(settings.ratings === 'original' ? ['Original difficulty ratings'] : []),
     settings.mode === 'typed' ? 'Type your answers' : 'Multiple choice',
     `${settings.answerSeconds} seconds per question`,
   ]

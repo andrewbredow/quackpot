@@ -1,11 +1,12 @@
-// Two opinions on how hard a question is. Open Trivia DB's own rating
-// ("original") comes with the question. Ours ("everyday") says how hard it is
+// Two opinions on how hard a question is. The site's own rating ("original")
+// comes with the question. Ours ("everyday") says how hard it is
 // for people around a kitchen table, and typing an answer is harder than
 // picking one, so it has a rating for each.
 //
 // Ours are in data/difficulty-ratings.json, by the question's exact text, with
-// corrections by hand in data/difficulty-corrections.json. While the first file
-// is empty, the game only knows the original ratings.
+// corrections by hand in data/difficulty-corrections.json. Which of the two the
+// game uses is decided in build-settings.ts. With the original ones, questions
+// don't get an `everyday` at all.
 
 import { DIFFICULTIES } from './types.ts'
 import type { Difficulty, Question, Settings } from './types.ts'
@@ -28,6 +29,7 @@ export function addRatings(questions: Question[], ratings: Ratings, corrections:
 // Asked for every pick, so remember the answer.
 const known = new WeakMap<Question[], boolean>()
 
+/** Is the game played with our ratings? */
 export function hasRatings(questions: Question[]): boolean {
   let result = known.get(questions)
   if (result === undefined) {
@@ -37,14 +39,9 @@ export function hasRatings(questions: Question[]): boolean {
   return result
 }
 
-/** Are these settings playing with our ratings? */
-export function isEveryday(questions: Question[], settings: Settings): boolean {
-  return settings.ratings === 'everyday' && hasRatings(questions)
-}
-
 /** How hard this question is in a game with these settings. */
 export function difficultyOf(question: Question, settings: Settings): Difficulty {
-  return (settings.ratings === 'everyday' && question.everyday?.[settings.mode]) || question.difficulty
+  return question.everyday?.[settings.mode] ?? question.difficulty
 }
 
 /** What to try when there is nothing left of a difficulty: the closest first. */

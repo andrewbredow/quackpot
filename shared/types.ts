@@ -29,7 +29,6 @@ export type Settings = {
   answerSeconds: number
   category: string // a category name, 'mixed' or 'family'
   difficulty: Difficulty | 'mixed'
-  ratings: 'everyday' | 'original' // whose opinion on what is hard, see ratings.ts
   winnerPicks: boolean // the winner picks the next game's category
   heckles: boolean
   isPublic: boolean
@@ -87,7 +86,7 @@ export type Round = {
   number: number // from 1; the final comes after settings.rounds
   questionId: number // position in the questions list
   question: Question
-  difficulty: Difficulty // by the ratings this game uses
+  difficulty: Difficulty // by the ratings the game uses
   options: string[] | null // shuffled buttons, or null when the answer is typed
   startedAt: number
   submissions: Record<string, Submission> // by player id

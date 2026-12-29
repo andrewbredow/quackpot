@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { findRatingMistakes } from './checkRatings.ts'
 import * as config from './config.ts'
-import { checkClock, createRoom, handleAction, join, type Tools } from './game.ts'
+import { checkClock, createRoom, handleAction, join, upgradeRoom, type Tools } from './game.ts'
 import { countQuestions, needsChoices, pickFinalCategory, pickQuestion } from './questions.ts'
 import { addRatings, difficultyOf, hasRatings, mixFor, NEAREST, type Ratings } from './ratings.ts'
 import { DIFFICULTIES, type Difficulty, type Question, type Room, type Settings } from './types.ts'
@@ -62,7 +62,7 @@ function play(changes: Partial<Settings>, questions = rated): Difficulty[] {
 const countOf = (asked: Difficulty[]) => DIFFICULTIES.map((difficulty) => asked.filter((other) => other === difficulty).length)
 
 describe('without ratings', () => {
-  test('nothing changes, whatever the setting or the corrections say', () => {
+  test('nothing changes, whatever the corrections say', () => {
     expect(addRatings(plain, {}, { [plain[0].text]: { choice: 'hard' } })).toBe(plain)
     expect(hasRatings(plain)).toBe(false)
     for (const question of plain.slice(0, 20)) expect(difficultyOf(question, settings)).toBe(question.difficulty)
@@ -72,11 +72,11 @@ describe('without ratings', () => {
 })
 
 describe('which rating counts', () => {
-  test('typed or multiple choice, by the mode being played; original on request', () => {
+  test('typed or multiple choice, by the mode being played, or else the original', () => {
     const question = rated[2]
     expect(difficultyOf(question, { ...settings, mode: 'typed' })).toBe(question.everyday!.typed)
     expect(difficultyOf(question, { ...settings, mode: 'choice' })).toBe(question.everyday!.choice)
-    expect(difficultyOf(question, { ...settings, ratings: 'original' })).toBe(question.difficulty)
+    expect(difficultyOf(plain[2], settings)).toBe(question.difficulty)
   })
 
   test('a correction wins, also for just one of the two', () => {
@@ -90,13 +90,13 @@ describe('which rating counts', () => {
 
   test('picking, counting and what the phones show all follow it', () => {
     for (const mode of ['typed', 'choice'] as const) {
-      for (const source of ['everyday', 'original'] as const) {
+      for (const questions of [rated, plain]) {
         for (const difficulty of DIFFICULTIES) {
-          const chosen: Settings = { ...settings, mode, ratings: source, difficulty }
-          const id = pickQuestion(rated, chosen, { category: 'mixed', difficulty, ...nothingAsked }, Math.random)
-          expect(difficultyOf(rated[id], chosen)).toBe(difficulty)
-          expect(countQuestions(rated, chosen)).toBeGreaterThan(0)
-          expect(countOf(play({ mode, ratings: source, difficulty, rounds: 5 }).slice(0, 5))[DIFFICULTIES.indexOf(difficulty)]).toBe(5)
+          const chosen: Settings = { ...settings, mode, difficulty }
+          const id = pickQuestion(questions, chosen, { category: 'mixed', difficulty, ...nothingAsked }, Math.random)
+          expect(difficultyOf(questions[id], chosen)).toBe(difficulty)
+          expect(countQuestions(questions, chosen)).toBeGreaterThan(0)
+          expect(countOf(play({ mode, difficulty, rounds: 5 }, questions).slice(0, 5))[DIFFICULTIES.indexOf(difficulty)]).toBe(5)
         }
       }
     }
@@ -138,7 +138,7 @@ describe('mixed games', () => {
   })
 
   test('with the original ratings, there is no fixed share', () => {
-    const counts = new Set(Array.from({ length: 30 }, () => countOf(play({ ratings: 'original' }).slice(0, 10)).join()))
+    const counts = new Set(Array.from({ length: 30 }, () => countOf(play({}, plain).slice(0, 10)).join()))
     expect(room.difficultyPlan).toBeNull()
     expect(counts.size).toBeGreaterThan(3)
   })
@@ -149,7 +149,7 @@ test('the final offers and asks the difficulties of the ratings in use', () => {
   const all = plain.filter((question) => question.kind === 'choice' && !needsChoices(question)).map((question) => ({ ...question, category: 'Art' }))
   const easy = addRatings(all, Object.fromEntries(all.map(({ text }) => [text, { typed: 'easy', choice: 'easy' }])), {})
   expect(pickFinalCategory(easy, settings, [], Math.random).choices).toEqual(['easy'])
-  expect(pickFinalCategory(easy, { ...settings, ratings: 'original' }, [], Math.random).choices).toEqual(DIFFICULTIES)
+  expect(pickFinalCategory(all, settings, [], Math.random).choices).toEqual(DIFFICULTIES)
   expect(play({ rounds: 5 }, easy).at(-1)).toBe('easy')
 })
 
@@ -224,15 +224,29 @@ test('a category with one easy question does not repeat it in every new room', (
       kind: 'choice', difficulty: 'easy', category, text: `${category} ${index}`, answer: 'Yes', wrong: ['a', 'b', 'c'], everyday: { typed: 'easy', choice: 'easy' },
     }))
   const list = [...make('Art', 1), ...make('History', 100), ...make('Music', 100)]
-  const timesArt = (ratings: Settings['ratings']) => {
-    const picks = Array.from({ length: 1000 }, () => pickQuestion(list, { ...config.DEFAULT_SETTINGS, ratings }, { category: 'mixed', difficulty: 'easy', askedThisGame: [], askedBefore: [] }, Math.random))
+  const original = list.map(({ everyday: _, ...question }) => question)
+  const timesArt = (questions: Question[]) => {
+    const picks = Array.from({ length: 1000 }, () => pickQuestion(questions, config.DEFAULT_SETTINGS, { category: 'mixed', difficulty: 'easy', askedThisGame: [], askedBefore: [] }, Math.random))
     return picks.filter((id) => id === 0).length
   }
-  expect(timesArt('everyday')).toBeLessThan(40) // about 5
-  expect(timesArt('original')).toBeGreaterThan(250) // still a third
+  expect(timesArt(list)).toBeLessThan(40) // about 5
+  expect(timesArt(original)).toBeGreaterThan(250) // still a third
 
   // And still a new category for as long as there is one.
   const asked: number[] = []
   for (let i = 0; i < 3; i++) asked.push(pickQuestion(list, config.DEFAULT_SETTINGS, { category: 'mixed', difficulty: 'easy', askedThisGame: asked, askedBefore: [] }, Math.random))
   expect(new Set(asked.map((id) => list[id].category)).size).toBe(3)
+})
+
+test('a room that still has the old choice between ratings follows the build', () => {
+  play({}, rated)
+  const saved = structuredClone(room) as Room & { settings: { ratings?: string } }
+  saved.settings.ratings = 'original'
+  const after = upgradeRoom(saved, tools)
+  expect(after.settings).not.toHaveProperty('ratings')
+  expect(after.settings).toEqual(room.settings)
+  // And a phone that hasn't reloaded can still send it.
+  after.phase = 'lobby'
+  handleAction(after, after.hostId!, { type: 'settings', settings: { ratings: 'original' } as Partial<Settings> }, tools)
+  expect(after.settings).toEqual(room.settings)
 })

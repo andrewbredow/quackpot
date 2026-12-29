@@ -1,5 +1,6 @@
 // Checks the difficulty ratings and your corrections:  npm run ratings
 
+import { DIFFICULTY_RATINGS } from '../build-settings.ts'
 import { findRatingMistakes } from '../shared/checkRatings.ts'
 import { addRatings, hasRatings } from '../shared/ratings.ts'
 import { DIFFICULTIES } from '../shared/types.ts'
@@ -15,6 +16,7 @@ if (mistakes.length > 0) {
   process.exit(1)
 }
 
+console.log(`The game uses ${DIFFICULTY_RATINGS === 'everyday' ? 'our own' : 'the original'} ratings, see build-settings.ts.`)
 const rated = addRatings(questions, ratings, corrections)
 if (!hasRatings(rated)) {
   console.log('No difficulty ratings yet, so the game uses the original ones.')

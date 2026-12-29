@@ -9,7 +9,7 @@ import { currentCategory } from './groups.ts'
 import { heckleLobby, heckleResults, heckleSkip, noHeckles, pickCalculatingLine, startRemarks, updateRemark } from './heckles.ts'
 import { humor } from './humor.ts'
 import { countTypos } from './matching.ts'
-import { difficultyOf, isEveryday, mixFor } from './ratings.ts'
+import { difficultyOf, hasRatings, mixFor } from './ratings.ts'
 import { countQuestions, pickFinalCategory, pickQuestion, pickRandom, shuffle } from './questions.ts'
 import { DIFFICULTIES } from './types.ts'
 import type { Action, Difficulty, Player, PlayerRecord, Question, Room, Settings } from './types.ts'
@@ -59,13 +59,15 @@ export function upgradeRoom(saved: Room, tools: Tools): Room {
     ...thing,
     category: currentCategory(tools.questions, thing.category) ?? thing.category,
   })
+  // Whose ratings to use was up to the host once.
+  const { ratings: _, ...settings } = saved.settings as Settings & { ratings?: string }
   return {
     ...fresh,
     ...saved,
     // The results used to go on by themselves.
     deadline: saved.phase === 'reveal' ? null : saved.deadline,
     hostTokens: saved.hostTokens ?? (hostToken ? [hostToken] : []),
-    settings: rename({ ...fresh.settings, ...saved.settings }),
+    settings: rename({ ...fresh.settings, ...settings }),
     heckles: { ...fresh.heckles, ...saved.heckles },
     round: saved.round && { ...saved.round, question: rename(saved.round.question) },
     final: saved.final && rename(saved.final),
@@ -232,7 +234,7 @@ function startGame(room: Room, tools: Tools): void {
 
 /** A mixed game with our ratings gets a fixed share of each, in random order. */
 function planDifficulties(settings: Settings, tools: Tools): Difficulty[] | null {
-  if (settings.difficulty !== 'mixed' || !isEveryday(tools.questions, settings)) return null
+  if (settings.difficulty !== 'mixed' || !hasRatings(tools.questions)) return null
   const mix = mixFor(settings.rounds)
   return shuffle(
     DIFFICULTIES.flatMap((difficulty) => Array<Difficulty>(mix[difficulty]).fill(difficulty)),
@@ -559,14 +561,13 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
 
 function changeSettings(room: Room, changes: Partial<Settings>, tools: Tools): void {
   const settings = room.settings
-  const { rounds, ratings, mode, trueFalse, answerSeconds, category, difficulty, winnerPicks, heckles, isPublic } = changes ?? {}
+  const { rounds, mode, trueFalse, answerSeconds, category, difficulty, winnerPicks, heckles, isPublic } = changes ?? {}
 
   if ((mode === 'typed' || mode === 'choice') && mode !== settings.mode) {
     settings.mode = mode
     settings.answerSeconds = mode === 'typed' ? config.DEFAULT_TYPED_SECONDS : config.DEFAULT_CHOICE_SECONDS
   }
   if (rounds && config.ROUNDS_CHOICES.includes(rounds)) settings.rounds = rounds
-  if (ratings === 'everyday' || ratings === 'original') settings.ratings = ratings
   if (typeof trueFalse === 'boolean') settings.trueFalse = trueFalse
   if (answerSeconds && config.ANSWER_SECONDS_CHOICES.includes(answerSeconds)) settings.answerSeconds = answerSeconds
   if (typeof winnerPicks === 'boolean') settings.winnerPicks = winnerPicks

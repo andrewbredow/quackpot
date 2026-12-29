@@ -1,6 +1,7 @@
 // The files in data/ with questions, for the scripts.
 
 import { existsSync, readFileSync } from 'node:fs'
+import { DIFFICULTY_RATINGS } from '../build-settings.ts'
 import type { Fixes } from '../shared/fixes.ts'
 import type { Groups } from '../shared/groups.ts'
 import type { Corrections, Ratings } from '../shared/ratings.ts'
@@ -35,6 +36,6 @@ export const triviaApiData: TriviaApiData = {
 export const triviaApi = convertTriviaApi(triviaApiData)
 
 /** The questions as the game asks them. */
-export function askedQuestions(withRatings = ratings): Question[] {
+export function askedQuestions(withRatings: Ratings = DIFFICULTY_RATINGS === 'everyday' ? ratings : {}): Question[] {
   return allQuestions(original, withRatings, corrections, fixes, groups, triviaApi).filter((question) => !question.isOmitted)
 }

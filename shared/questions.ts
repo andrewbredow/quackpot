@@ -3,7 +3,7 @@
 import { FAMILY, FAMILY_CATEGORIES, MIXED, NOT_IN_MIXES } from './config.ts'
 import { originalCategoryOf } from './groups.ts'
 import { isSameText } from './matching.ts'
-import { difficultyOf, hasRatings, isEveryday, NEAREST } from './ratings.ts'
+import { difficultyOf, hasRatings, NEAREST } from './ratings.ts'
 import type { CategoryInfo, Difficulty, Question, Settings } from './types.ts'
 
 const MENTIONS_OPTIONS =
@@ -129,7 +129,7 @@ export function pickQuestion(questions: Question[], settings: Settings, wanted: 
 
   // By our ratings some categories have only one or two easy questions. Giving
   // every question the same chance keeps those from coming back in every room.
-  if (isEveryday(questions, settings)) return pickRandom(choices, random)
+  if (hasRatings(questions)) return pickRandom(choices, random)
 
   // Otherwise the category comes first, then a question in it, so that big
   // categories don't turn up all the time.

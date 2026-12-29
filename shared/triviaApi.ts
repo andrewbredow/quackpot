@@ -62,7 +62,7 @@ export function convertTriviaApi({ file, categories, choiceOnly, people, ratings
     const rating = ratings[id]
     const question: Question = {
       kind: 'choice',
-      difficulty: raw.difficulty,
+      difficulty: raw.difficulty ?? rating?.choice ?? 'medium',
       category: category ?? raw.category,
       text: raw.question.text.trim(),
       answer: raw.correctAnswer.trim(),

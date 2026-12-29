@@ -363,15 +363,10 @@ async function typedGame(all: Player[]) {
   console.log(`Typed game in room ${code}`)
   assert.equal(await ann.page.getByRole('switch', { name: /Open room/ }).getAttribute('aria-checked'), 'true')
 
-  // Whose difficulty ratings to use.
-  const isPressed = async (name: string) => (await ann.button(name).getAttribute('aria-pressed')) === 'true'
-  assert(await isPressed('Everyday'), 'our own ratings are the default')
-  await ann.button('Original').click()
-  await ann.see('As rated by the sites the questions come from.')
-  await ann.button('Original').scrollIntoViewIfNeeded()
-  await look('ratings', [ann])
-  await ann.button('Everyday').click()
-  await ann.see('Easy means most people would know it.')
+  // Players don't choose whose ratings to use, see build-settings.ts.
+  assert.equal(await ann.page.getByText('Difficulty ratings').count(), 0)
+  await ann.button('Typed').scrollIntoViewIfNeeded()
+  await look('options', [ann])
 
   // Bob types the code, Cat follows the link, Dot adds a photo, the rest use the open rooms list.
   await bob.page.goto(server)
