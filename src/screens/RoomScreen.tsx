@@ -3,6 +3,7 @@ import { FINAL_WAGER_SECONDS, VOTE_SECONDS } from '../../shared/config.ts'
 import type { Action, AppInfo, PlayerView, RoomView } from '../../shared/types.ts'
 import { PhotosContext } from '../components/Avatar.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
+import { CopiedNotice } from '../components/CopiedNotice.tsx'
 import { Countdown } from '../components/Countdown.tsx'
 import { HostNotice } from '../components/HostNotice.tsx'
 import { SkippedBanner } from '../components/SkippedBanner.tsx'
@@ -50,6 +51,7 @@ export function RoomScreen({ code, info, onExit }: Props) {
     <PhotosContext value={photos}>
       <main className={room.isFinal ? 'screen quackpot' : 'screen'}>
         {room.phase === 'question' && room.heckle && <SkippedBanner key={`skipped before ${room.question!.text}`} line={room.heckle} />}
+        {room.copiedLines.length > 0 && <CopiedNotice key={`copied ${room.roundNumber}`} lines={room.copiedLines} />}
         <TopBar title={titleFor(room)} onLeave={() => setIsLeaving(true)} />
         {!isConnected && <p className="banner">Connection lost. Reconnecting…</p>}
         {error && <p className="banner">{error}</p>}

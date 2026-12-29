@@ -12,7 +12,8 @@ const NAMES = [
   'Kim', 'Oli', 'Priya', 'Mo', 'Tess', 'Ursula', 'Sam', 'Wolfgang Amadé', 'Lee', 'MMMMMMMMMMMMMM',
 ]
 
-export type PretendScreen = { name: string; view: RoomView; heckles?: ServerMessage }
+/** `opens` is a button that opens a window, to look at too. */
+export type PretendScreen = { name: string; view: RoomView; heckles?: ServerMessage; opens?: string[] }
 
 /** A room, with 20 players unless you say so, where `question` is being asked. You are the host. */
 function roomAsking(question: Question, mode: 'typed' | 'choice', isFinal: boolean, rounds = 10, playerCount = NAMES.length): { room: Room; tools: Tools } {
@@ -73,6 +74,24 @@ function lockedIn(question: Question, mode: 'typed' | 'choice', playerCount: num
   }
 }
 
+const LONG_ANSWER = 'The Hunchback of Notre-Dame, the musical and not the film, by whoever wrote that one'
+
+/** You have helpers, before and after using both. */
+export function withHelpers(question: Question, mode: 'typed' | 'choice', isFinal: boolean, playerCount: number, isUsed: boolean, typed = LONG_ANSWER): RoomView {
+  const { room, tools } = roomAsking(question, mode, isFinal, 10, playerCount)
+  const you = room.players[0]
+  you.hasHelpers = true
+  for (const player of room.players.slice(1)) {
+    const answer = room.round!.options?.[1] ?? typed
+    room.round!.submissions[player.id] = { answer, wager: 5, timeMs: 1000 }
+  }
+  if (isUsed) {
+    handleAction(room, you.id, { type: 'peek', playerId: room.players[1].id }, tools)
+    handleAction(room, you.id, { type: 'crumbs' }, tools)
+  }
+  return structuredClone(viewFor(room, you.id, 0))
+}
+
 /** Every phase at its fullest. */
 export function fullestScreens(questions: Question[]): PretendScreen[] {
   const byLength = (list: Question[]) => [...list].sort((a, b) => b.text.length - a.text.length)
@@ -88,6 +107,20 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
   const longestChoice = questions
     .filter((question) => question.kind === 'choice')
     .sort((a, b) => [b.answer, ...b.wrong].join('').length - [a.answer, ...a.wrong].join('').length)[0]
+  for (const mode of ['typed', 'choice'] as const) {
+    for (const isFinal of [false, true]) {
+      const question = mode === 'typed' ? longestTyped : longestChoice
+      const name = `helpers-${mode}${isFinal ? '-final' : ''}`
+      for (const count of [2, 7, 20]) screens.push({ name: `${name}-${count}`, view: withHelpers(question, mode, isFinal, count, false), opens: ['Peeking Duck', 'Breadcrumbs'] })
+      screens.push({ name: `${name}-used`, view: withHelpers(question, mode, isFinal, 20, true) })
+    }
+  }
+  const nobodyYet = withHelpers(longestTyped, 'typed', false, 20, false)
+  screens.push({ name: 'helpers-nobody-yet', view: { ...nobodyYet, peekIds: [] }, opens: ['Peeking Duck'] })
+  const longestCopied = [...humor.helpers.copied.lines].sort((a, b) => b.text.length - a.text.length)[0]
+  const copied = lockedIn(longestTyped, 'typed', 7, 'question').view
+  screens.push({ name: 'copied', view: { ...copied, copiedLines: [{ ...longestCopied, text: longestCopied.text.replace('{name}', 'MMMMMMMMMMMMMM') }] } })
+
   for (const count of [2, 7, 20]) {
     for (const phase of ['question', 'calculating'] as const) {
       screens.push({ name: `locked-in-${phase}-${count}`, ...lockedIn(longestTyped, 'typed', count, phase) })
@@ -146,7 +179,8 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
   screens.push({ name: 'awards-picker', view: view() })
   room.phase = 'lobby'
   room.gamesStarted = 0
-  screens.push({ name: 'lobby', view: { ...view(), heckle: longestLine('waitingInLobby') } })
+  room.players.forEach((player, index) => (player.hasHelpers = index % 3 === 0))
+  screens.push({ name: 'lobby', view: { ...view(), heckle: longestLine('waitingInLobby') }, opens: ['7 players'] })
   room.hostId = 'duck-1'
   screens.push({ name: 'lobby-guest', view: structuredClone(viewFor(room, 'duck-0', 0)) })
   return screens

@@ -5,6 +5,7 @@
 
 import { groupAnswers, maySeeAnswers } from './answers.ts'
 import { hasRemarkSpace, heckleOnScreen, remarkOnScreen, streakBadge } from './heckles.ts'
+import { helpersLeft, peekIdsFor } from './helpers.ts'
 import { countVotes, currentScore, isFinalRound, isReady, pointsFor, wagersLeft } from './game.ts'
 import type { PlayerView, Room, RoomView } from './types.ts'
 
@@ -28,6 +29,10 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
     isReady: isReady(room, player.id),
   }))
 
+  const you = room.players.find((player) => player.id === youId)!
+  const yourPeek = showQuestion ? round!.peeks[youId] : undefined
+  const yourCrumbs = showQuestion ? round!.crumbs[youId] : undefined
+
   const records = isReveal ? room.history[room.history.length - 1] : null
 
   return {
@@ -48,13 +53,19 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
           category: round!.question.category,
           difficulty: round!.difficulty ?? round!.question.difficulty, // older rooms don't have the first
           text: round!.question.text,
-          options: round!.options,
+          options: yourCrumbs?.options ?? round!.options,
           isTrueFalse: round!.question.kind === 'truefalse',
         }
       : null,
     yourAnswer: yourSubmission?.answer ?? null,
     yourWager: isFinal ? (final?.wagers[youId] ?? null) : (yourSubmission?.wager ?? null),
     yourWagersLeft: wagersLeft(room, youId),
+    helperIds: room.hostId === youId ? room.players.filter((player) => player.hasHelpers).map((player) => player.id) : null,
+    yourHelpers: helpersLeft(room, you),
+    peekIds: peekIdsFor(room, you),
+    yourPeek: yourPeek ? { playerId: yourPeek.playerId, name: yourPeek.name, answer: yourPeek.answer, line: yourPeek.line } : null,
+    yourCrumbs: yourCrumbs ? { hint: yourCrumbs.hint, line: yourCrumbs.line } : null,
+    copiedLines: maySeeAnswers(room, youId) ? Object.values(round!.peeks).filter((peek) => peek.playerId === youId).map((peek) => peek.copiedLine) : [],
     answers: maySeeAnswers(room, youId) ? groupAnswers(room) : null,
     hasRemarkSpace: hasRemarkSpace(room, youId),
     remark: remarkOnScreen(room, youId),

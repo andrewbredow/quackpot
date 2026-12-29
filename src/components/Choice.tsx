@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 type Props<Value> = {
   label: string
   options: { value: Value; label: string }[]
@@ -21,7 +23,7 @@ export function Choice<Value extends string>({ label, options, value, onChange }
   )
 }
 
-type SwitchProps = { label: string; hint?: string; isOn: boolean; onChange: (isOn: boolean) => void }
+type SwitchProps = { label: ReactNode; hint?: string; isOn: boolean; onChange: (isOn: boolean) => void }
 
 export function Switch({ label, hint, isOn, onChange }: SwitchProps) {
   return (

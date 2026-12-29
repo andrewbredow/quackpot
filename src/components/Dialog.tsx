@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 type Props = {
   title: string
   className?: string
+  aside?: ReactNode // next to the title
   /** What has the focus at first. */
   focusRef: RefObject<HTMLElement | null>
   onCancel: () => void
@@ -13,7 +14,7 @@ type Props = {
  * A window over a grayed-out screen. This is the browser's own <dialog>, which
  * keeps the focus inside and closes on Escape by itself.
  */
-export function Dialog({ title, className = '', focusRef, onCancel, children }: Props) {
+export function Dialog({ title, className = '', aside, focusRef, onCancel, children }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -36,6 +37,7 @@ export function Dialog({ title, className = '', focusRef, onCancel, children }: 
         onCancel()
       }}
     >
+      {aside}
       <h2 id={titleId}>{title}</h2>
       {children}
     </dialog>

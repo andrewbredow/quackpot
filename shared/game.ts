@@ -7,6 +7,7 @@ import * as config from './config.ts'
 import { DUCKS, isDuck, nextFreeDuck, type DuckLook } from './ducks.ts'
 import { currentCategory } from './groups.ts'
 import { heckleLobby, heckleResults, heckleSkip, noHeckles, pickCalculatingLine, startRemarks, updateRemark } from './heckles.ts'
+import { dropCrumbs, giveHelpersBack, peek } from './helpers.ts'
 import { humor } from './humor.ts'
 import { countTypos } from './matching.ts'
 import { difficultyOf, hasRatings, mixFor } from './ratings.ts'
@@ -38,6 +39,7 @@ export function createRoom(code: string, tools: Tools): Room {
     gamesStarted: 0,
     difficultyPlan: null,
     round: null,
+    helpersUsed: {},
     history: [],
     final: null,
     heckles: noHeckles(),
@@ -69,7 +71,7 @@ export function upgradeRoom(saved: Room, tools: Tools): Room {
     hostTokens: saved.hostTokens ?? (hostToken ? [hostToken] : []),
     settings: rename({ ...fresh.settings, ...settings }),
     heckles: { ...fresh.heckles, ...saved.heckles },
-    round: saved.round && { ...saved.round, question: rename(saved.round.question) },
+    round: saved.round && { ...saved.round, peeks: saved.round.peeks ?? {}, crumbs: saved.round.crumbs ?? {}, question: rename(saved.round.question) },
     final: saved.final && rename(saved.final),
     history: (saved.history ?? []).map((records) => records.map(rename)),
   }
@@ -222,6 +224,7 @@ function startGame(room: Room, tools: Tools): void {
   room.askedBefore.push(...room.askedThisGame)
   room.askedThisGame = []
   room.history = []
+  room.helpersUsed = {}
   room.final = null
   room.heckles = noHeckles()
   room.awards = []
@@ -268,6 +271,8 @@ function startRound(room: Room, number: number, tools: Tools): void {
     options: makeOptions(question, settings, tools),
     startedAt: tools.now(),
     submissions: {},
+    peeks: {},
+    crumbs: {},
   }
   room.deadline = tools.now() + settings.answerSeconds * 1000
 }
@@ -367,9 +372,10 @@ function goOn(room: Room, tools: Tools): void {
   else finishGame(room, tools)
 }
 
-/** Throws the current question away and asks another. Everyone keeps their wager. */
+/** Throws the current question away and asks another. Everyone keeps their wager and helpers. */
 function skipQuestion(room: Room, tools: Tools): void {
   room.history.pop()
+  giveHelpersBack(room)
   startRound(room, room.round!.number, tools)
   heckleSkip(room.heckles, tools.random)
 }
@@ -482,7 +488,8 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
 
     case 'answer': {
       if (room.phase !== 'question' || isReady(room, playerId)) return
-      const { options, startedAt } = room.round!
+      const { startedAt } = room.round!
+      const options = room.round!.crumbs[playerId]?.options ?? room.round!.options
       const text = String(action.answer ?? '').trim()
       if (options && text && !options.includes(text)) return
       // Only typed answers have a limit; a few of the options are longer.
@@ -494,6 +501,21 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
       moveOnIfEveryoneIsReady(room, tools)
       return
     }
+
+    case 'helpers': {
+      needHost()
+      const player = findPlayer(room, action.playerId)
+      if (player && room.phase === 'lobby') player.hasHelpers = action.isOn === true
+      return
+    }
+
+    case 'peek':
+      peek(room, findPlayer(room, playerId)!, action.playerId, tools.random)
+      return
+
+    case 'crumbs':
+      if (room.phase === 'question') dropCrumbs(room, findPlayer(room, playerId)!, tools.random)
+      return
 
     case 'correct': {
       needHost()

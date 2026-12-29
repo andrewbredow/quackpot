@@ -32,7 +32,7 @@ describe('a mistake is explained by naming the entry', () => {
     expect(broken((file) => (file.streakBadges.right[1].streak = 3))).toContain('already a badge for a streak of 3')
     expect(broken((file) => (file.heckles.wrong[0].text = 'You lost {lead}.'))).toContain('heckles, wrong, number 1: {lead} is only filled in under')
     expect(broken((file) => (file.heckles.wrong[0].text = 'Bye, {wager}.'))).toContain('{wager} is only filled in under "heckles, wrongWithTopWager"')
-    expect(broken((file) => (file.heckles.wrong[0].text = 'Hi {name}.'))).toContain("the game doesn't know {name}")
+    expect(broken((file) => (file.heckles.wrong[0].text = 'Hi {nickname}.'))).toContain("the game doesn't know {nickname}")
   })
   test('a file with nothing in it', () => {
     expect(findHumorMistakes({}).length).toBeGreaterThan(5)

@@ -8,8 +8,50 @@
     "The answerRemarks show above everyone's answers now and then. {count} is replaced with a number, only in severalAgree.",
     "{lead} is replaced with the size of the lead that was lost. It only works in lameDuck.",
     "{wager} is replaced with the points that were bet. It only works in wrongWithTopWager.",
+    "The helpers are the Peeking Duck and Breadcrumbs, for players the host turns them on for. {name} is replaced with a player's name, only under copied. The plain lines show with heckles off. Joke about the duck or the player who was copied, never about needing help.",
     "House rule: mock the play, never the person. Kids, grandparents and coworkers all play."
   ],
+  "helpers": {
+    "peek": {
+      "emoji": "🦆",
+      "name": "Peeking Duck",
+      "ask": "Whose answer should the duck look at?",
+      "note": "Once per game. They will hear about it.",
+      "waiting": "Nobody has locked in yet. The duck is stretching its neck.",
+      "plain": "It could be right, or not.",
+      "lines": [
+        { "emoji": "🤷", "text": "The duck only reads. It doesn't fact-check." },
+        { "emoji": "🧾", "text": "Freshly borrowed. No refunds if it's nonsense." },
+        { "emoji": "🥸", "text": "The duck wore a disguise. Nobody was fooled." }
+      ]
+    },
+    "crumbs": {
+      "emoji": "🍞",
+      "name": "Breadcrumbs",
+      "askFreeform": "The duck drops the start of the answer.",
+      "askChoice": "The duck eats two wrong answers.",
+      "note": "Once per game.",
+      "button": "Drop the crumbs",
+      "start": "It starts with",
+      "lastNameStart": "The last name starts with",
+      "oneCharacter": "It's just one character.",
+      "plain": "The rest is up to you.",
+      "lines": [
+        { "emoji": "😋", "text": "The duck ate the rest. It isn't sorry." },
+        { "emoji": "🫧", "text": "A little soggy, but still a clue." },
+        { "emoji": "🧹", "text": "The duck would like you to sweep up after." }
+      ]
+    },
+    "copied": {
+      "plain": "{name} looked at your answer.",
+      "lines": [
+        { "emoji": "🦆", "text": "{name} ordered the Peeking Duck. You were the main course." },
+        { "emoji": "🕵", "text": "A duck just read your answer to {name}. Out loud." },
+        { "emoji": "📸", "text": "Smile! A duck took a picture of your answer for {name}." },
+        { "emoji": "🧐", "text": "The duck behind you was working for {name} all along." }
+      ]
+    }
+  },
   "heckleSettings": { "onByDefault": true, "showAboutOneIn": 3 },
   "streakBadges": {
     "right": [

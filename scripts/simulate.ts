@@ -87,10 +87,14 @@ class Phone {
  */
 function checkForLeaks(room: RoomView, raw: string) {
   assert(!raw.includes('simulated-'), 'a secret player token was sent out')
+  if (room.hostId !== room.youId) assert.equal(room.helperIds, null, 'only the host knows who has helpers')
+  if (!room.yourHelpers) assert.deepEqual([room.yourPeek, room.yourCrumbs, room.peekIds], [null, null, []])
   if (room.phase !== 'question' && room.phase !== 'calculating') return
   assert.deepEqual([room.correctAnswer, room.results, room.yourBadge], [null, null, null])
   assert.deepEqual(Object.keys(room.question!).sort(), ['category', 'difficulty', 'isTrueFalse', 'options', 'text'])
-  assert.equal(room.question!.options?.length ?? 4, room.question!.isTrueFalse ? 2 : 4)
+  // Two options have gone for someone who used Breadcrumbs.
+  assert.equal(room.question!.options?.length ?? 4, room.question!.isTrueFalse || (room.yourCrumbs && room.question!.options) ? 2 : 4)
+  if (room.yourPeek) assert.deepEqual(Object.keys(room.yourPeek).sort(), ['answer', 'line', 'name', 'playerId'])
   for (const player of room.players) {
     assert.deepEqual(Object.keys(player).sort(), ['connected', 'duck', 'hasPhoto', 'id', 'isReady', 'name', 'rank', 'score'])
   }
@@ -102,7 +106,7 @@ function checkForLeaks(room: RoomView, raw: string) {
   // And nowhere else in the message. Very short answers like "3" also show up
   // in scores and codes.
   const { text, options: _, ...rest } = room.question!
-  const withoutAllowed = JSON.stringify({ ...room, question: rest, yourAnswer: null, answers: null }).toLowerCase()
+  const withoutAllowed = JSON.stringify({ ...room, question: rest, yourAnswer: null, answers: null, yourPeek: null }).toLowerCase()
   const matches = findQuestion(text)
   if (!room.question!.options) assert(matches.some((question) => !needsChoices(question)), `"${text}" can't be typed`)
   for (const question of matches) {
@@ -189,6 +193,32 @@ async function changeLooks(phones: Phone[]) {
   assert(!d.photosReceived.has(c.you.id), 'a removed photo is gone')
 }
 
+/** The fourth phone has helpers, and is the only one of these four still thinking. */
+async function useHelpers(phones: Phone[]) {
+  const [author, second, third, helped] = phones
+  const answers = [author, second, third].map((phone) => phone.room!.yourAnswer!)
+  await waitUntil(() => helped.room!.peekIds.length === 3, 'three answers to look at')
+  assert.equal(helped.room!.answers, null)
+  second.send({ type: 'peek', playerId: author.you.id }) // has no helpers
+  helped.send({ type: 'peek', playerId: phones[5].you.id }) // hasn't answered
+  helped.send({ type: 'peek', playerId: author.you.id })
+  await waitUntil(() => helped.room!.yourPeek !== null && author.room!.copiedLines.length === 1, 'the peek')
+  assert.equal(helped.room!.yourPeek!.answer, answers[0])
+  helped.send({ type: 'peek', playerId: second.you.id }) // only once
+  helped.send({ type: 'crumbs' })
+  const { isTrueFalse, options } = helped.room!.question!
+  if (!isTrueFalse) {
+    await waitUntil(() => helped.room!.yourCrumbs !== null, 'the crumbs')
+    if (options) assert.equal(helped.room!.question!.options!.length, 2)
+    else assert(helped.room!.yourCrumbs!.hint)
+  }
+  assert.equal(helped.room!.yourPeek!.playerId, author.you.id)
+  for (const phone of phones) {
+    if (phone !== author) assert.deepEqual(phone.room!.copiedLines, [], 'only the one who was copied is told')
+    if (phone !== helped) assert.equal(phone.room!.yourPeek, null)
+  }
+}
+
 async function playGame(mode: 'typed' | 'choice', rounds: number, category: string) {
   const finalRound = rounds + 1
   const response = await fetch(`${server}/api/rooms`, { method: 'POST' })
@@ -207,6 +237,8 @@ async function playGame(mode: 'typed' | 'choice', rounds: number, category: stri
   host.send({ type: 'settings', settings: { mode, rounds } })
   await waitUntil(() => phones[5].room!.settings.mode === mode && phones[5].room!.settings.rounds === rounds, 'the settings')
   await waitForOpenRoom(code)
+  host.send({ type: 'helpers', playerId: phones[3].you.id, isOn: true })
+  await waitUntil(() => phones[3].room!.yourHelpers?.length === 2 && host.room!.helperIds!.length === 1, 'the helpers')
   host.send({ type: 'start' })
   // Just too late: refused without a word. An error would stop this test.
   const looks = JSON.stringify(host.room!.players.map(({ duck, hasPhoto }) => [duck, hasPhoto]))
@@ -238,6 +270,7 @@ async function playGame(mode: 'typed' | 'choice', rounds: number, category: stri
       if (index === 2 && round <= 2) {
         await waitUntil(() => phones.slice(0, 3).every((phone) => phone.room!.answers?.length === 2), 'three answers')
         await heckleEachOther([phones[0], phones[1], phones[2], phones[3]])
+        if (round === 2) await useHelpers(phones)
       }
       if (index === 3 && round === 1) {
         await waitUntil(() => phone.reactions.length > 0, 'the earlier heckles')
@@ -270,6 +303,7 @@ async function playGame(mode: 'typed' | 'choice', rounds: number, category: stri
 
   const { awards, players } = host.room!
   const bigAwards = awards.filter((award) => award.id !== 'insideJob') // that one is an extra
+  assert.deepEqual(phones[3].room!.yourHelpers, ['peek', 'crumbs'], 'new helpers for the next game')
   assert(bigAwards.length >= 3 && bigAwards.length <= 4)
   assert(phones.every((phone) => phone.room!.yourAward), 'everyone has an award of their own')
   for (const award of awards) {

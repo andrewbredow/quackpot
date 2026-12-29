@@ -112,8 +112,8 @@ function shortForms(answer: string): string[] {
  * Is this typed guess right? `wrong` are the question's wrong options. When
  * the answer is a person, their last name is enough.
  */
-export function isTypedAnswerRight(guess: string, answer: string, wrong: string[], isPerson = false): boolean {
-  return countTypos(guess, answer, wrong, isPerson) !== null
+export function isTypedAnswerRight(guess: string, answer: string, wrong: string[], isPerson = false, accept: string[] = []): boolean {
+  return countTypos(guess, answer, wrong, isPerson, accept) !== null
 }
 
 /**

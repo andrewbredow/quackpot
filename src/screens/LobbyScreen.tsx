@@ -3,6 +3,7 @@ import { MAX_PLAYERS } from '../../shared/config.ts'
 import type { AppInfo, PlayerView } from '../../shared/types.ts'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { Heckle } from '../components/Heckle.tsx'
+import { HelperSetting, YourHelpers } from '../components/HelperSetting.tsx'
 import { HomeScreenTip } from '../components/HomeScreenTip.tsx'
 import { InviteCard } from '../components/InviteCard.tsx'
 import { LookDialog } from '../components/LookDialog.tsx'
@@ -47,6 +48,7 @@ export function LobbyScreen({ room, you, isHost, send, changeLook, info }: GameS
           <button type="button" className="button secondary small change-look" onClick={() => setIsChangingLook(true)}>
             Change your look
           </button>
+          {room.yourHelpers && <YourHelpers />}
           <PlayerGrid players={room.players} hostId={room.hostId} youId={room.youId} onTapYou={() => setIsChangingLook(true)}>
             {(player) =>
               isHost &&
@@ -66,7 +68,9 @@ export function LobbyScreen({ room, you, isHost, send, changeLook, info }: GameS
             questionCount={room.questionCount}
             categories={info.categories}
             onChange={(settings) => send({ type: 'settings', settings })}
-          />
+          >
+            <HelperSetting room={room} send={send} />
+          </SettingsForm>
         ) : (
           <section className="panel">
             <h2>This game</h2>

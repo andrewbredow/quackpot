@@ -23,7 +23,14 @@ export type HeckleLine = { emoji: string; text: string }
 export type StreakBadge = { streak: number; emoji: string; name: string }
 export type AwardText = { id: AwardId; emoji: string; name: string; tagline: string; rule: string }
 
+export type HelperTexts = {
+  peek: { emoji: string; name: string; ask: string; note: string; waiting: string; plain: string; lines: HeckleLine[] }
+  crumbs: { emoji: string; name: string; askFreeform: string; askChoice: string; note: string; button: string; start: string; lastNameStart: string; oneCharacter: string; plain: string; lines: HeckleLine[] }
+  copied: { plain: string; lines: HeckleLine[] } // for the player whose answer was looked at
+}
+
 export type Humor = {
+  helpers: HelperTexts
   heckleSettings: { onByDefault: boolean; showAboutOneIn: number }
   streakBadges: { right: StreakBadge[]; wrong: StreakBadge[] }
   awards: AwardText[]
@@ -37,13 +44,13 @@ export const humor = data as unknown as Humor
 export const LONGEST_LINE = 60 // heckles and taglines
 export const LONGEST_NAME = 28 // badges and awards
 /** What the game fills in, and where. */
-const PLACEHOLDERS: Record<string, string> = { '{lead}': 'awards, lameDuck', '{wager}': 'heckles, wrongWithTopWager', '{count}': 'answerRemarks, severalAgree' }
+const PLACEHOLDERS: Record<string, string> = { '{lead}': 'awards, lameDuck', '{wager}': 'heckles, wrongWithTopWager', '{count}': 'answerRemarks, severalAgree', '{name}': 'helpers, copied' }
 const LONGEST_EMOJI = 12 // some emoji are made of several characters
 
 /** Lists everything that's wrong with a joke file, naming each bad entry. */
 export function findHumorMistakes(file: unknown): string[] {
   const mistakes: string[] = []
-  const { heckleSettings, streakBadges, awards, calculating, answerRemarks, heckles } = (file ?? {}) as Partial<Record<string, any>>
+  const { helpers, heckleSettings, streakBadges, awards, calculating, answerRemarks, heckles } = (file ?? {}) as Partial<Record<string, any>>
 
   const checkText = (where: string, field: string, value: unknown, longest: number) => {
     if (typeof value !== 'string' || !value.trim()) return void mistakes.push(`${where}: "${field}" is missing or empty`)
@@ -96,6 +103,18 @@ export function findHumorMistakes(file: unknown): string[] {
       checkEmoji(`${where}, number ${index + 1}`, line?.emoji)
       checkText(`${where}, number ${index + 1}`, 'text', line?.text, LONGEST_LINE)
     })
+  }
+  for (const helper of ['peek', 'crumbs'] as const) {
+    checkEmoji(`helpers, ${helper}`, helpers?.[helper]?.emoji)
+    checkText(`helpers, ${helper}`, 'name', helpers?.[helper]?.name, LONGEST_NAME)
+    const others = helper === 'peek' ? ['ask', 'note', 'waiting', 'plain'] : ['askFreeform', 'askChoice', 'note', 'button', 'start', 'lastNameStart', 'oneCharacter', 'plain']
+    for (const field of others) checkText(`helpers, ${helper}`, field, helpers?.[helper]?.[field], LONGEST_LINE)
+    checkLines(`helpers, ${helper}`, helpers?.[helper]?.lines)
+  }
+  checkText('helpers, copied', 'plain', helpers?.copied?.plain, LONGEST_LINE)
+  checkLines('helpers, copied', helpers?.copied?.lines)
+  for (const { text } of [{ text: helpers?.copied?.plain }, ...(helpers?.copied?.lines ?? [])]) {
+    if (typeof text === 'string' && !text.includes('{name}')) mistakes.push(`helpers, copied: "${text}" doesn't say who it was; use {name}`)
   }
   checkLines('calculating', calculating)
   for (const situation of REMARK_SITUATIONS) checkLines(`answerRemarks, ${situation}`, answerRemarks?.[situation])

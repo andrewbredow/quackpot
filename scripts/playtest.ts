@@ -15,7 +15,8 @@ import type { Browser, Page } from 'playwright'
 import type { Ratings } from '../shared/ratings.ts'
 import { DIFFICULTIES, type Question, type RoomView, type ServerMessage } from '../shared/types.ts'
 import { askedQuestions, original } from './data.ts'
-import { fullestScreens, showQuestion } from './pretend-rooms.ts'
+import { needsChoices } from '../shared/questions.ts'
+import { fullestScreens, showQuestion, withHelpers } from './pretend-rooms.ts'
 import { getTestServer } from './test-server.ts'
 
 const root = new URL('..', import.meta.url).pathname
@@ -152,9 +153,9 @@ function findLayoutProblems(): string[] {
   }
 
   // The votes, the bets and the foot of the box never need scrolling.
-  for (const element of document.querySelectorAll('.vote-option, .final-wagers .wager, .final-outcome, .locked-in footer')) {
+  for (const element of document.querySelectorAll('.vote-option, .final-wagers .wager, .final-outcome, .locked-in footer, .helper-button, .clue, .copied-notice, dialog, dialog > .button')) {
     const box = element.getBoundingClientRect()
-    if (box.bottom > innerHeight + 0.5) found.push(`${describe(element)} is outside the screen`)
+    if (box.bottom > innerHeight + 0.5 || box.top < -0.5) found.push(`${describe(element)} is outside the screen`)
   }
   const [list, ownScore] = [document.querySelector('.final-scores ol'), document.querySelector('.final-scores .you')]
   if (list && ownScore) {
@@ -243,6 +244,47 @@ async function answer(player: Player, isRight: boolean, wager: number | null) {
   else await player.page.locator('.options button').getByText(isRight ? question.answer : question.wrong[0], { exact: true }).click()
   if (wager !== null) await player.page.locator('.wagers').getByRole('button', { name: String(wager), exact: true }).click()
   await player.button('Lock it in').click()
+}
+
+/** The host turns helpers on for someone, in the lobby. */
+async function giveHelpers(host: Player, player: Player) {
+  await host.button('Nobody').click()
+  await host.page.getByRole('dialog').getByRole('switch', { name: player.name }).click()
+  await player.see(/are yours, once each per game/)
+  await look('helper-setting', [host, player])
+  await host.button('Done').click()
+  await host.button('1 player').waitFor()
+}
+
+/** `player` looks at `target`'s answer and gets a hint, while the others wait. */
+async function useHelpers(player: Player, target: Player, others: Player[]) {
+  const question = await readQuestion(player)
+  await player.button('Peeking Duck').click()
+  await look('peeking-duck', [player])
+  await player.page.getByRole('dialog').getByRole('button', { name: target.name }).click()
+  await player.button('Got it').waitFor()
+  await target.page.locator('.copied-notice').waitFor()
+  await look('peeked', [player, target])
+  await player.button('Got it').click()
+  assert((await player.page.locator('.clue').innerText()).includes(`${target.name}: `))
+  assert.equal(await player.button('Peeking Duck').count(), 0, 'once per game')
+
+  const isTrueFalse = question.kind === 'truefalse'
+  assert.equal(await player.button('Breadcrumbs').count(), isTrueFalse ? 0 : 1)
+  if (!isTrueFalse) {
+    await player.button('Breadcrumbs').click()
+    await player.button('Drop the crumbs').click()
+    await player.button('Got it').waitFor()
+    await look('crumbs', [player])
+    await player.button('Got it').click()
+    const options = await player.page.locator('.options button').allInnerTexts()
+    if (options.length > 0) assert(options.length === 2 && options.includes(question.answer), 'two options are left')
+    else await player.page.locator('.clue').nth(1).waitFor()
+  }
+  await look('clues', [player])
+  await player.page.reload() // what they learned is still there
+  await player.page.locator('.clue').first().waitFor()
+  for (const other of others) assert.equal(await other.page.locator('.copied-notice').count(), 0, 'nobody else is told')
 }
 
 /** Leaving always asks first, inside the game. */
@@ -390,6 +432,7 @@ async function typedGame(all: Player[]) {
   await look('lobby', all)
   await changeLooks(all)
 
+  await giveHelpers(ann, cat)
   await ann.button('Start the game').click()
   await Promise.all(all.map((player) => player.see('Question 1 of 10')))
   await look('question', all)
@@ -461,7 +504,10 @@ async function typedGame(all: Player[]) {
       assert.equal(await cat.page.locator('.wager.used').count(), 5, 'a reloaded phone still has its wagers')
       await look('after-reload', [cat])
     }
-    for (const [index, player] of all.entries()) await answer(player, (round + index) % 3 !== 0, round)
+    for (const [index, player] of all.entries()) {
+      if (round === 2 && player === cat) await useHelpers(cat, ann, [bob, dot])
+      await answer(player, (round + index) % 3 !== 0, round)
+    }
     await Promise.all(all.map((player) => player.see('Scores')))
     await noteJokes(all)
     if (await ann.page.locator('.streak-badge').count()) await look(`streak-${round}`, [ann])
@@ -523,12 +569,16 @@ async function choiceGame(all: Player[]) {
   }
   await Promise.all(all.map((player) => player.see(`${all.length} of 20 ducks in the pond`)))
   await others[0].see('Multiple choice')
+  await giveHelpers(ann, others[2])
   await ann.button('Start the game').click()
 
   for (let round = 1; round <= 5; round++) {
     await Promise.all(all.map((player) => player.see(`Question ${round} of 5`)))
     if (round <= 3) await look(`choice-question-${round}`, all)
-    for (const [index, player] of all.entries()) await answer(player, (round * index) % 2 === 0, 6 - round)
+    for (const [index, player] of all.entries()) {
+      if (round === 2 && player === others[2]) await useHelpers(player, others[0], [ann, others[1]])
+      await answer(player, (round * index) % 2 === 0, 6 - round)
+    }
     await Promise.all(all.map((player) => player.see('Scores')))
     if (round === 1) await look('choice-reveal', all)
     await noteJokes(all)
@@ -605,10 +655,17 @@ async function worstCases(browser: Browser, name: string, viewport: Size, withQu
   const fullest = fullestScreens(questions)
   await page.goto(`${server}/join/WXYZ`)
   await page.locator('h1.question').waitFor()
-  for (const { name: screen, view, heckles } of fullest) {
+  for (const { name: screen, view, heckles, opens = [] } of fullest) {
     show(view, heckles)
     await page.waitForTimeout(150)
     await look(`fullest-${screen}`, [player])
+    for (const button of opens) {
+      await player.button(button).click()
+      await page.locator('dialog').waitFor()
+      await look(`fullest-${screen}-${button.toLowerCase().replace(/ /g, '-')}`, [player])
+      await page.keyboard.press('Escape')
+      await page.locator('dialog').waitFor({ state: 'detached' })
+    }
     // The biggest answer opened, to heckle it.
     if (screen.startsWith('locked-in') && (await page.locator('.answer-button').count())) {
       await page.locator('.answer-button').first().click()
@@ -617,7 +674,22 @@ async function worstCases(browser: Browser, name: string, viewport: Size, withQu
       await page.locator('.answer-button').first().click()
     }
   }
+  // While typing with the keyboard open, helpers and what they said stay in view.
+  if (viewport.width < 600) {
+    for (const { name: screen, view } of fullest.filter((one) => one.name === 'helpers-typed-20' || one.name === 'helpers-typed-used')) {
+      show(view)
+      await page.locator('.answer-input').click()
+      await page.setViewportSize({ width: viewport.width, height: viewport.height - 260 })
+      await page.waitForTimeout(250)
+      await look(`keyboard-${screen}`, [player])
+      await page.setViewportSize(viewport)
+      await page.waitForTimeout(100)
+    }
+  }
   if (!withQuestions) return context.close()
+
+  // One of those rooms had another host. That notice would take up space.
+  if (await player.button('OK').count()) await player.button('OK').click()
 
   // Every 12th question, and all the long ones, as each kind of question screen.
   const sample = questions.filter((question, index) => index % 12 === 0 || question.text.length > 190)
@@ -641,6 +713,13 @@ async function worstCases(browser: Browser, name: string, viewport: Size, withQu
       await measure('options')
       await page.locator('.options button').first().click()
       await measure('wagers')
+    }
+    // Two helpers next to the main button, and what they said above the answer.
+    if (question.kind === 'choice' && !needsChoices(question)) {
+      const text = `${question.text}   `
+      show(withHelpers({ ...question, text }, 'typed', false, 2, true, 'Leonardo da Vinci'))
+      await page.waitForFunction((text) => document.querySelector('h1.question')?.textContent === text, text)
+      await measure('typed with two clues')
     }
     show(showQuestion({ ...question, text: `${question.text} ` }, question.kind === 'choice' ? 'typed' : 'choice', question.kind === 'choice'))
     await page.waitForFunction((text) => document.querySelector('h1.question')?.textContent === text, `${question.text} `)

@@ -17,6 +17,8 @@ It prints two addresses. Open the **Network** one (like `http://192.168.1.20:517
 
 One person taps **Start a game**. The others scan the QR code, open the link, or type the 4-letter room code. Open rooms, which is the default, also show up on everyone's home screen. A phone that locks or reloads comes back with its score.
 
+The host can turn on **Helpers** for any player, in the game options. That player gets one Peeking Duck (see the answer of someone who has locked in, who then hears about it) and one Breadcrumbs (the first letters of the answer, or two wrong options fewer) per game. Only the host and that player can see who has them.
+
 In the lobby, tap **Change your look** for another duck or a photo. There are 100 ducks, and nobody in a room has the same one.
 
 If the host leaves, another player becomes the host and the game carries on. A room leaves the list as soon as nobody is connected, or within two minutes if the server was cut off. Its data is deleted when the last player leaves, or half an hour after everyone lost their connection.
@@ -133,6 +135,8 @@ Some categories of Open Trivia DB are too small to play on their own, so `data/c
 The first name is what players see, the list has the original names. A category that isn't in the file shows up by itself. `npm run categories` checks the file and lists what the game has. Family mix and "A bit of everything" go by the original names, in `shared/config.ts`.
 
 ### Changing the jokes
+
+The helpers' names and texts are in the same file, under `helpers`; their rules are in `shared/helpers.ts`.
 
 Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json), one per line. Change them, then run `npm run humor`: it checks the file and names any entry with a mistake. The rules for who gets what are in `shared/awards.ts` and `shared/heckles.ts`.
 

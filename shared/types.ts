@@ -1,6 +1,7 @@
 // The shapes of the data shared by the server and the phones.
 
 import type { HeckleState } from './heckles.ts'
+import type { Hint } from './helpers.ts'
 import type { AwardId, HeckleLine, StreakBadge } from './humor.ts'
 import type { Reaction, ReactionCounts } from './reactions.ts'
 
@@ -60,6 +61,7 @@ export type Player = {
   name: string
   duck: number // place in the list in ducks.ts
   hasPhoto: boolean
+  hasHelpers?: boolean // the host turned them on, see helpers.ts
   connected: boolean
   disconnectedAt: number | null
 }
@@ -82,6 +84,11 @@ export type PlayerRecord = {
 
 export type Submission = { answer: string; wager: number | null; timeMs: number }
 
+/** What the Peeking Duck saw. The line is the joke that came with it. */
+export type Peek = { playerId: string; name: string; answer: string; line: HeckleLine; copiedLine: HeckleLine }
+/** In multiple choice the options that are left, or else a hint. */
+export type Crumbs = { options: string[] | null; hint: Hint | null; line: HeckleLine }
+
 export type Round = {
   number: number // from 1; the final comes after settings.rounds
   questionId: number // position in the questions list
@@ -90,6 +97,9 @@ export type Round = {
   options: string[] | null // shuffled buttons, or null when the answer is typed
   startedAt: number
   submissions: Record<string, Submission> // by player id
+  // Helpers used for this question, by the player who used them:
+  peeks: Record<string, Peek>
+  crumbs: Record<string, Crumbs>
 }
 
 export type FinalSetup = {
@@ -115,6 +125,7 @@ export type Room = {
   gamesStarted: number
   difficultyPlan: Difficulty[] | null // one for each question, in a mixed game with our ratings
   round: Round | null
+  helpersUsed: Record<string, Helper[]> // this game, by player id
   history: PlayerRecord[][] // one list per finished question
   final: FinalSetup | null
   heckles: HeckleState
@@ -155,6 +166,8 @@ export type ResultView = {
   points: number
 }
 
+export type Helper = 'peek' | 'crumbs'
+
 export type RoomView = {
   code: string
   phase: Phase
@@ -177,6 +190,13 @@ export type RoomView = {
   yourAnswer: string | null
   yourWager: number | null
   yourWagersLeft: number[]
+  // Helpers. Only the host is told who has them.
+  helperIds: string[] | null
+  yourHelpers: Helper[] | null // those you can still use this game; null if you don't have them
+  peekIds: string[] // whose answer you could look at right now
+  yourPeek: Pick<Peek, 'playerId' | 'name' | 'answer' | 'line'> | null
+  yourCrumbs: Pick<Crumbs, 'hint' | 'line'> | null
+  copiedLines: HeckleLine[] // someone looked at your answer
   // Everyone's answers so far, but only for players who can't answer any more:
   answers: AnswerRow[] | null
   hasRemarkSpace: boolean
@@ -209,6 +229,9 @@ export type RoomView = {
 export type Action =
   | { type: 'settings'; settings: Partial<Settings> }
   | { type: 'start' }
+  | { type: 'helpers'; playerId: string; isOn: boolean }
+  | { type: 'peek'; playerId: string }
+  | { type: 'crumbs' }
   | { type: 'answer'; answer: string; wager: number | null }
   | { type: 'correct'; playerId: string; correct: boolean }
   | { type: 'skip' }

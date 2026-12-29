@@ -1291,6 +1291,150 @@ button.mark {
   overflow-wrap: anywhere;
 }
 
+/* ---------- Helpers ---------- */
+
+/* Next to the main button, so that they stay in view while typing. */
+.answer-bar {
+  flex-direction: row;
+  gap: 8px;
+}
+.helper-button {
+  flex: none;
+  width: 60px;
+  min-height: 60px;
+  padding: 0;
+  border-radius: 18px;
+  background: var(--panel);
+  font-size: 30px;
+}
+/* What is left for the main button next to them. */
+.helper-button ~ .button {
+  padding: 8px 6px;
+  font-size: 22px;
+}
+.helper-button.waiting-duck {
+  opacity: 0.55;
+}
+.clues {
+  display: grid;
+  gap: 6px;
+}
+.clue {
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--row);
+  color: #fff;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+/* The keyboard leaves room for the start of a very long one. */
+.keyboard-open .clue {
+  display: -webkit-box;
+  overflow: hidden;
+  padding: 2px 12px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.keyboard-open .clues {
+  gap: 4px;
+}
+.clue strong {
+  font-size: 20px;
+}
+.dialog-time {
+  float: right;
+  margin-left: 12px;
+  font: 400 24px/32px 'Lilita One', sans-serif;
+}
+.confirm .helper-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* long names wrap */
+  gap: 8px;
+  max-height: 38vh;
+  margin-bottom: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.helper-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 6px 12px;
+  border: 2px solid var(--pond);
+  border-radius: 16px;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.confirm p.helper-result {
+  margin: 10px 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+/* Colors for a switch on white. */
+.helper-list .switch {
+  padding: 0 4px;
+  border: 0;
+}
+.helper-list .switch > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.helper-list .switch-track {
+  background: #6b838b;
+}
+.helper-list .switch[aria-checked='true'] .switch-track {
+  background: var(--pond);
+}
+.helper-list .switch[aria-checked='true'] .switch-track::after {
+  background: #fff;
+}
+.helper-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.helper-setting small {
+  display: block;
+  font-size: 18px;
+}
+.helper-setting > .button {
+  flex: none;
+  width: auto;
+  padding: 8px 16px;
+}
+.your-helpers {
+  margin: 0 0 16px;
+  text-align: center;
+}
+/* Over the timer and the category, which someone who has answered can miss for a moment. */
+.copied-notice {
+  position: absolute;
+  top: calc(var(--inset-top) + 56px);
+  right: 12px;
+  left: 12px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  animation: pop 0.25s;
+}
+
 /* ---------- Messages over the game ---------- */
 
 .confirm {
@@ -1469,6 +1613,22 @@ button.mark {
   }
   .remark {
     display: none;
+  }
+  /* The clues need the space more, and the bets have to stay in view. */
+  .content:has(> .clues) > .category {
+    display: none;
+  }
+  .clues {
+    gap: 4px;
+  }
+  .clue {
+    padding: 3px 10px;
+  }
+  .clue strong {
+    font-size: 18px;
+  }
+  .content:has(> .clues) > .question {
+    min-height: 62px;
   }
   .wrong .shout {
     font-size: 58px;

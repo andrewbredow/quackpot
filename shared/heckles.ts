@@ -39,6 +39,11 @@ function pickLine(state: HeckleState, lines: HeckleLine[], random: () => number)
   return line
 }
 
+/** For the helpers, which always say something: a joke, or the plain line with heckles off. */
+export function pickJoke(room: Room, { emoji = '🦆', plain, lines }: { emoji?: string; plain: string; lines: HeckleLine[] }, random: () => number): HeckleLine {
+  return room.settings.heckles ? pickLine(room.heckles, lines, random) : { emoji, text: plain }
+}
+
 // ---------- Lobby and skipped questions ----------
 
 export function heckleLobby(state: HeckleState, random: () => number): void {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ANSWER_SECONDS_CHOICES, ROUNDS_CHOICES } from '../../shared/config.ts'
 import type { CategoryInfo, Settings } from '../../shared/types.ts'
 import { CategorySelect } from './CategorySelect.tsx'
@@ -8,10 +9,12 @@ type Props = {
   questionCount: number
   categories: CategoryInfo[]
   onChange: (changes: Partial<Settings>) => void
+  /** The helpers, which are about players instead of settings. */
+  children: ReactNode
 }
 
 /** The host's game options. Every change goes to the server right away. */
-export function SettingsForm({ settings, questionCount, categories, onChange }: Props) {
+export function SettingsForm({ settings, questionCount, categories, onChange, children }: Props) {
   const needed = settings.rounds + 1 // and the final
   return (
     <section className="panel settings">
@@ -65,6 +68,7 @@ export function SettingsForm({ settings, questionCount, categories, onChange }: 
         isOn={settings.heckles}
         onChange={(heckles) => onChange({ heckles })}
       />
+      {children}
       <Switch
         label="Open room"
         hint="Anyone can see it on the home screen"

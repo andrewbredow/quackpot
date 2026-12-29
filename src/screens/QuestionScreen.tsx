@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { MAX_ANSWER_LENGTH } from '../../shared/config.ts'
 import { useSecondsLeft } from '../components/Countdown.tsx'
+import { Clues, HelperButtons } from '../components/Helpers.tsx'
 import { FitText } from '../components/FitText.tsx'
 import { LockedIn } from '../components/LockedIn.tsx'
 import { WagerPicker } from '../components/WagerPicker.tsx'
@@ -34,6 +35,11 @@ export function QuestionScreen({ room, you, endsAt, send, reactions, react }: Ga
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     if (hasAnswer) wagersRef.current?.querySelector<HTMLButtonElement>('button:enabled')?.focus()
   }
+
+  // Breadcrumbs may take away the option you had picked.
+  useEffect(() => {
+    if (answer && question.options && !question.options.includes(answer)) setAnswer('')
+  }, [question.options?.length])
 
   // Out of time: send whatever is there.
   useEffect(() => {
@@ -71,6 +77,7 @@ export function QuestionScreen({ room, you, endsAt, send, reactions, react }: Ga
     <form onSubmit={submit} className="question-form">
       <div className="content">
         {header}
+        <Clues room={room} />
 
         {!question.options && (
           <input
@@ -102,7 +109,8 @@ export function QuestionScreen({ room, you, endsAt, send, reactions, react }: Ga
         {!room.isFinal && (!hasTwoSteps || hasAnswer) && wagers}
       </div>
 
-      <div className="bottom">
+      <div className="bottom answer-bar">
+        {room.yourHelpers && <HelperButtons room={room} endsAt={endsAt} send={send} />}
         <button
           className="button"
           disabled={!hasAnswer}
