@@ -60,7 +60,7 @@ export function useRoom(code: string): RoomConnection {
     let failures = 0
     let reconnectTimer = 0
     let pongTimer = 0
-    let questionText: string | undefined
+    let subject = ''
     let yourDuck = 0
 
     function connect() {
@@ -82,8 +82,10 @@ export function useRoom(code: string): RoomConnection {
           failures = 0
           setRoom(message.room)
           yourDuck = message.room.players.find((player) => player.id === message.room.youId)?.duck ?? 0
-          if (message.room.question?.text !== questionText) setReactions(NO_REACTIONS) // a new question
-          questionText = message.room.question?.text
+          const { question, words, roundNumber } = message.room
+          const newSubject = `${question?.text} ${roundNumber} ${words?.review?.number}`
+          if (newSubject !== subject) setReactions(NO_REACTIONS) // a new question or category
+          subject = newSubject
           const { timeLeftMs } = message.room
           const newEnd = timeLeftMs === null ? null : performance.now() + timeLeftMs
           // Messages take a little more or less time to arrive. Don't let the

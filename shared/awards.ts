@@ -6,6 +6,7 @@
 
 import { finalWagersFor } from './config.ts'
 import { humor, type AwardId } from './humor.ts'
+import { wordHumor, type WordAwardId } from './wordHumor.ts'
 import { shuffle } from './questions.ts'
 import type { Award, PlayerRecord } from './types.ts'
 
@@ -15,9 +16,10 @@ const STREAK_WORTH_SHOWING = 3
 const TIMES_ASLEEP = 3 // unanswered questions for Decoy
 const TIMES_HELPED = 2 // corrections for Friend of the Host
 
-type Claim = { id: AwardId; playerId: string; strength: number; detail: string; isWeak?: boolean; lead?: number }
+export type AnyAwardId = AwardId | WordAwardId
+export type Claim = { id: AnyAwardId; playerId: string; strength: number; detail: string; isWeak?: boolean; lead?: number }
 
-function points(count: number): string {
+export function points(count: number): string {
   return count === 1 ? '1 point' : `${count} points`
 }
 
@@ -159,7 +161,7 @@ export function ordinal(number: number): string {
 }
 
 function toAward({ id, detail, lead }: Claim, playerIds: string[]): Award {
-  const { emoji, name, tagline } = humor.awards.find((award) => award.id === id)!
+  const { emoji, name, tagline } = [...humor.awards, ...wordHumor.awards].find((award) => award.id === id)!
   return { id, emoji, title: name, tagline: tagline.replace('{lead}', String(lead)), detail, playerIds }
 }
 
@@ -220,15 +222,43 @@ export function giveAwards(
     claims.push(...others.filter((claim) => claim !== null))
   }
 
-  const ranked = (id: AwardId) => claims.filter((claim) => claim.id === id).sort((a, b) => b.strength - a.strength)
+  // Everyone has a time; only slow ones count as an award of your own.
+  const averageTime = average(claims.filter((claim) => claim.id === 'sittingDuck').map((claim) => claim.strength))
+  return shareOut({
+    claims,
+    awardIds: humor.awards.map((award) => award.id),
+    present,
+    winners,
+    hostId,
+    scoreOf: (id) => finals.find((record) => record.playerId === id)!.score,
+    isPersonal: (claim) => claim.id !== 'sittingDuck' || claim.strength > averageTime,
+    random,
+  })
+}
+
+type Party = {
+  claims: Claim[]
+  awardIds: AnyAwardId[] // which can be won, in this game
+  favorites?: AnyAwardId[] // these go first, the rest in random order
+  present: string[]
+  winners: string[]
+  hostId: string | null
+  scoreOf: (playerId: string) => number
+  isPersonal?: (claim: Claim) => boolean // good enough for an award of your own
+  random: () => number
+}
+
+/** Hands out the awards. Every game does this the same way. */
+export function shareOut({ claims, awardIds, favorites = [], present, winners, hostId, scoreOf, isPersonal = () => true, random }: Party): { shared: Award[]; personal: Record<string, Award> } {
+  const ranked = (id: AnyAwardId) => claims.filter((claim) => claim.id === id).sort((a, b) => b.strength - a.strength)
 
   // Shared awards: Top Duck, then others in random order so that every game
   // ends a bit differently. The winners have theirs, so they're out of the
   // running for the rest.
   const shared = [toAward(ranked('topDuck')[0], winners)]
   const alreadyHasOne = new Set(winners)
-  const neverShared: AwardId[] = ['topDuck', 'insideJob', 'participationDuck']
-  const otherIds = shuffle(humor.awards.map((award) => award.id).filter((id) => !neverShared.includes(id)), random)
+  const neverShared: AnyAwardId[] = ['topDuck', 'insideJob', 'participationDuck']
+  const otherIds = [...favorites, ...shuffle(awardIds.filter((id) => !neverShared.includes(id) && !favorites.includes(id)), random)]
   const give = (claim: Claim | undefined) => {
     if (!claim || claim.isWeak || alreadyHasOne.has(claim.playerId) || shared.length === AWARDS_SHOWN_TO_ALL) return
     shared.push(toAward(claim, [claim.playerId]))
@@ -252,7 +282,6 @@ export function giveAwards(
   // you came closest to winning, if you were in the top three. An award that
   // someone else was just seen winning is theirs. If nothing is left:
   // Participation Duck.
-  const averageTime = average(present.map((id) => ranked('sittingDuck').find((claim) => claim.playerId === id)!.strength))
   const personal: Record<string, Award> = {}
   for (const id of present) {
     const sharedAward = shared.find((award) => award.playerIds.includes(id))
@@ -263,10 +292,10 @@ export function giveAwards(
     const placeOf = (claim: Claim) => ranked(claim.id).findIndex((other) => other.playerId === id)
     const mine = claims
       .filter((claim) => claim.playerId === id && !claim.isWeak && !shared.some((award) => award.id === claim.id))
-      .filter((claim) => claim.id !== 'sittingDuck' || claim.strength > averageTime) // everyone has a time; only slow ones count
+      .filter(isPersonal)
       .filter((claim) => placeOf(claim) < 3)
       .sort((a, b) => placeOf(a) - placeOf(b))
-    const participation: Claim = { id: 'participationDuck', playerId: id, strength: 0, detail: `Finished with ${points(finals.find((record) => record.playerId === id)!.score)}` }
+    const participation: Claim = { id: 'participationDuck', playerId: id, strength: 0, detail: `Finished with ${points(scoreOf(id))}` }
     personal[id] = toAward(mine[0] ?? participation, [id])
   }
   return { shared, personal }

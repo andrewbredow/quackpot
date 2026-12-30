@@ -1,6 +1,7 @@
 // The few plain web requests. Everything during a game goes over the
 // WebSocket instead, see useRoom.ts.
 
+import type { GameId } from '../shared/games.ts'
 import type { AppInfo, OpenRoom } from '../shared/types.ts'
 
 async function request<T>(path: string, body?: object): Promise<T> {
@@ -17,5 +18,5 @@ async function request<T>(path: string, body?: object): Promise<T> {
 
 export const getInfo = () => request<AppInfo>('/api/info')
 export const getOpenRooms = () => request<OpenRoom[]>('/api/rooms')
-export const createRoom = () => request<{ code: string }>('/api/rooms', {})
+export const createRoom = (game: GameId) => request<{ code: string }>('/api/rooms', { game })
 export const sendAccessCode = (code: string) => request<{ ok: true }>('/api/access', { code })

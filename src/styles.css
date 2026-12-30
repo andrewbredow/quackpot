@@ -501,8 +501,9 @@ select {
   width: 100%;
   height: clamp(110px, 24vh, 220px);
 }
-.home .pot-duck {
-  margin: -8px 0;
+.home .content > .pot-duck {
+  height: clamp(84px, 17vh, 160px); /* both games and the room code in view */
+  margin: -10px 0;
 }
 .join-form label {
   display: block;
@@ -576,6 +577,44 @@ select {
 }
 .photo-picker .button {
   padding: 8px 10px; /* one line, also on a small phone */
+}
+
+/* The games to choose from. */
+.game-menu {
+  display: grid;
+  gap: 10px;
+}
+.game-menu h2 {
+  margin: 0;
+}
+.game-card {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 14px;
+  min-height: 88px;
+  padding: 10px 16px 10px 12px;
+  border-radius: 20px;
+  background: var(--yellow);
+  color: var(--ink);
+  line-height: 1.25;
+  text-align: left;
+}
+.game-card:active {
+  transform: translateY(2px);
+}
+.game-card strong {
+  display: block;
+  font: 400 28px/1.15 'Lilita One', sans-serif;
+}
+.game-card svg {
+  width: 72px;
+  height: 68px;
+  margin: 0;
+}
+.lobby-game {
+  color: var(--yellow);
+  font: 400 24px/1.2 'Lilita One', sans-serif;
 }
 
 /* ---------- Lobby ---------- */
@@ -1690,6 +1729,214 @@ button.mark {
   line-height: 1.25;
   text-align: center;
   animation: pop 0.25s;
+}
+
+/* ---------- Quackronym ---------- */
+
+.egg {
+  display: block;
+  overflow: visible;
+}
+.rules li {
+  padding: 6px 0 6px 34px;
+  text-indent: -34px;
+}
+.rules li::before {
+  display: inline-block;
+  width: 34px;
+  content: '🥚';
+  text-indent: 0;
+}
+
+/* The duck sits on the egg, and hops off when it's there. */
+.letter-screen {
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  text-align: center;
+}
+.letter-screen h1 {
+  font-size: 38px;
+}
+.laying {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+.laying-duck {
+  z-index: 1;
+  display: flex;
+  margin-bottom: -44px;
+  animation: strain 0.45s ease-in-out infinite alternate;
+}
+.laying .egg {
+  height: min(230px, 36vh);
+  animation: wobble 0.3s ease-in-out infinite alternate;
+}
+.laid .laying-duck {
+  margin-bottom: 8px;
+  animation: pop 0.3s;
+}
+.laid .egg {
+  animation: pop 0.35s;
+}
+@keyframes strain {
+  to {
+    transform: scale(1.06, 0.94);
+  }
+}
+@keyframes wobble {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+.letter-line {
+  min-height: 56px;
+}
+
+.writing {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+/* Always in view, also with the keyboard open. */
+.letter-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 0 8px 16px;
+}
+.letter-bar .egg {
+  flex: none;
+  height: 62px;
+}
+.letter-bar .countdown {
+  flex: 1;
+}
+.word-list {
+  display: grid;
+  gap: 16px;
+}
+.word-list label {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.word-number {
+  flex: none;
+  min-width: 24px;
+  color: var(--mist);
+}
+.word-field {
+  position: relative;
+}
+.word-field input {
+  scroll-margin: 64px 0 12px; /* with the category above it */
+}
+.word-field:has(.word-check) input {
+  padding-right: 118px;
+}
+.word-check {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: #e3eef0;
+  color: var(--ink);
+  font-weight: 700;
+  transform: translateY(-50%);
+}
+.word-check.bad {
+  background: var(--red);
+  color: #fff;
+}
+.word-check.good {
+  background: var(--yellow);
+}
+/* Enter goes to the next field, so the space is better spent on the list. */
+.keyboard-open .writing .bottom {
+  display: none;
+}
+.keyboard-open .letter-bar {
+  padding: 6px 0 6px 16px;
+}
+.keyboard-open .letter-bar .egg {
+  height: 48px;
+}
+.keyboard-open .letter-bar .countdown {
+  padding-top: 0;
+}
+.written {
+  justify-content: center;
+}
+
+.word-review {
+  gap: 14px;
+}
+.word-review .category {
+  margin-bottom: 2px;
+}
+.word-review .answers {
+  flex: none;
+  overflow: visible;
+}
+.word-review .answer-line + .answer-line {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  margin-top: 4px;
+}
+.word-points {
+  flex: none;
+  min-width: 48px;
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--ink);
+  font: 400 24px/36px 'Lilita One', sans-serif;
+  text-align: center;
+}
+.word-points.none {
+  background: transparent;
+  color: var(--mist);
+}
+.answer-row.out .answer-words {
+  color: var(--mist);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.word-verdict {
+  display: block;
+  margin-top: 4px;
+  color: var(--yellow);
+  font-weight: 700;
+}
+.row-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.row-actions .heckle-buttons {
+  margin-top: 0;
+}
+.nobody {
+  padding: 24px 0;
+  text-align: center;
+}
+.review-buttons {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+.review-buttons .secondary {
+  flex: none;
+  width: auto;
 }
 
 /* ---------- Messages over the game ---------- */

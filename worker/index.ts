@@ -3,6 +3,7 @@
 
 import { BUILD } from '../shared/build.ts'
 import { addressKey } from '../shared/accessTries.ts'
+import { asGame } from '../shared/games.ts'
 import { listCategories } from '../shared/questions.ts'
 import { hasRatings } from '../shared/ratings.ts'
 import { refusalMessage } from '../shared/roomLimits.ts'
@@ -26,13 +27,15 @@ function randomCode(): string {
 
 async function createRoom(request: Request, ctx: ExecutionContext): Promise<Response> {
   const address = addressKey(request.headers.get('CF-Connecting-IP'))
+  // Without a game it's a phone with an older version, which only knows trivia.
+  const { game } = (await request.json<{ game?: unknown }>().catch(() => null)) ?? {}
   const limits = ctx.exports.RoomLimitsObject.getByName('limits')
   for (let attempt = 0; attempt < 10; attempt++) {
     const code = randomCode()
     const { verdict, waitMs } = await limits.claim(code, address)
     if (verdict === 'codeTaken') continue
     if (verdict !== 'ok') return Response.json({ message: refusalMessage(verdict, waitMs) }, { status: 429 })
-    const isNew = await ctx.exports.RoomObject.getByName(code).create(code)
+    const isNew = await ctx.exports.RoomObject.getByName(code).create(code, asGame(game))
     if (isNew) return Response.json({ code })
   }
   return Response.json({ message: 'Could not find a free room code. Please try again.' }, { status: 503 })

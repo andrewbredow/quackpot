@@ -17,9 +17,13 @@ import { FinalWagerScreen } from './FinalWagerScreen.tsx'
 import { GetReadyScreen } from './GetReadyScreen.tsx'
 import { LobbyScreen } from './LobbyScreen.tsx'
 import { MessageScreen } from './MessageScreen.tsx'
+import { LetterScreen } from './LetterScreen.tsx'
 import { QuestionScreen } from './QuestionScreen.tsx'
 import { RevealScreen } from './RevealScreen.tsx'
 import { VoteScreen } from './VoteScreen.tsx'
+import { WordReviewScreen } from './WordReviewScreen.tsx'
+import { WordScoresScreen } from './WordScoresScreen.tsx'
+import { WritingScreen } from './WritingScreen.tsx'
 
 /** What every screen inside a room gets. */
 export type GameScreenProps = {
@@ -34,7 +38,7 @@ export type GameScreenProps = {
 }
 
 /** These have none, or show it in their own way. */
-const HAVE_NO_TIMER: Phase[] = ['reveal', 'countdown', 'finalIntro']
+const HAVE_NO_TIMER: Phase[] = ['reveal', 'countdown', 'finalIntro', 'letter', 'writing', 'review', 'scores']
 
 type Props = { code: string; info: AppInfo; onExit: (message?: string) => void }
 
@@ -54,7 +58,7 @@ export function RoomScreen({ code, info, onExit }: Props) {
   const lastPhase = useRef(phase)
   const sawItEnd = useRef(false)
   if (phase !== lastPhase.current) {
-    sawItEnd.current = phase === 'reveal' && lastPhase.current === 'calculating'
+    sawItEnd.current = (phase === 'reveal' && lastPhase.current === 'calculating') || (phase === 'scores' && lastPhase.current === 'review')
     lastPhase.current = phase
   }
 
@@ -116,6 +120,14 @@ function renderPhase(props: GameScreenProps, info: AppInfo, isNewResult: boolean
       return <FinalWagerScreen {...props} />
     case 'awards':
       return <AwardsScreen {...props} categories={info.categories} />
+    case 'letter':
+      return <LetterScreen key={props.room.roundNumber} {...props} />
+    case 'writing':
+      return <WritingScreen key={props.room.roundNumber} {...props} />
+    case 'review':
+      return <WordReviewScreen {...props} />
+    case 'scores':
+      return <WordScoresScreen {...props} isNewResult={isNewResult} />
     default:
       return <UnknownScreen />
   }
@@ -155,6 +167,7 @@ function titleFor(room: RoomView): string {
   if (room.phase === 'lobby') return `Room ${room.code}`
   if (room.phase === 'countdown' || room.phase === 'finalIntro') return '' // the screen says it, much bigger
   if (room.phase === 'awards') return 'The awards'
+  if (room.game === 'words') return room.settings.words.rounds === 1 ? 'One round' : `Round ${room.roundNumber} of ${room.settings.words.rounds}`
   if (room.isFinal) return 'The Quackpot'
   return `Question ${room.roundNumber} of ${room.settings.rounds}`
 }

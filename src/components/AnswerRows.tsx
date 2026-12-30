@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MOST_SHOWN, REACTIONS, type Reaction } from '../../shared/reactions.ts'
-import type { AnswerRow, PlayerView, RoomView } from '../../shared/types.ts'
+import type { AnswerRow, RoomView } from '../../shared/types.ts'
+import { listNames } from '../labels.ts'
 import { playReaction } from '../sound.ts'
 import type { Reactions, RoomConnection } from '../useRoom.ts'
 import { Avatar } from './Avatar.tsx'
@@ -99,13 +100,4 @@ function AnswerRowContent({ row, room, counts }: { row: AnswerRow; room: RoomVie
       </span>
     </>
   )
-}
-
-/** "You, Nana and Priya", or "You, Nana and 5 more". */
-function listNames(players: PlayerView[], youId: string): string {
-  const names = players.filter((player) => player.id !== youId).map((player) => player.name)
-  if (names.length < players.length) names.unshift('You')
-  if (names.length === 1) return names[0]
-  if (names.length <= 3) return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
-  return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`
 }

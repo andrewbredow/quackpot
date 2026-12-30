@@ -1,0 +1,99 @@
+{
+  "readMe": [
+    "The jokes of Quackronym. The ones it shares with trivia, like Top Duck and the lobby, are in humor.json.",
+    "Change any line and run: npm run words. {letter} is the letter of the round, and only works under letter.",
+    "The letter lines always show; with heckles off it's the plain one. So do nobodyHadOne, votedOut and overruled, unless heckles are off.",
+    "House rule: mock the play, never the person. Kids, grandparents and coworkers all play."
+  ],
+  "letter": {
+    "laying": "The duck is working on it...",
+    "plain": "Your letter is {letter}.",
+    "lines": [
+      { "emoji": "🥚", "text": "Fresh out of the duck: {letter}." },
+      { "emoji": "😤", "text": "That took some effort. It's {letter}." },
+      { "emoji": "🪺", "text": "It's {letter}. The duck wants it back after." },
+      { "emoji": "🐣", "text": "Congratulations. It's {letter}." },
+      { "emoji": "🧾", "text": "It's {letter}. No returns, no exchanges." },
+      { "emoji": "🎩", "text": "{letter}. The duck considered worse ones." }
+    ]
+  },
+  "review": {
+    "nobodyHadOne": [
+      { "emoji": "🦗", "text": "Nobody. Not one of you. Let that sink in." },
+      { "emoji": "🕳", "text": "A group effort. The effort was zero." },
+      { "emoji": "🤐", "text": "At last, a moment of silence." },
+      { "emoji": "🏜", "text": "Nothing here but a light breeze." }
+    ],
+    "allTheSame": [
+      { "emoji": "🧠", "text": "One brain, shared by all of you." },
+      { "emoji": "👯", "text": "Everyone said it. So nobody gets it." },
+      { "emoji": "🐑", "text": "Original thinking has left the pond." }
+    ],
+    "someTheSame": [
+      { "emoji": "🤝", "text": "Great minds think alike. Zero points alike." },
+      { "emoji": "📠", "text": "Someone here has been copied. Or worse, agreed with." },
+      { "emoji": "💔", "text": "A perfectly good answer, ruined by company." },
+      { "emoji": "🪞", "text": "Two ducks, one thought, no points." }
+    ],
+    "allDifferent": [
+      { "emoji": "❄", "text": "All different. Your teachers would be so proud." },
+      { "emoji": "🗣", "text": "No copycats. Now convince each other." },
+      { "emoji": "🎪", "text": "All different. Some of them even answers." }
+    ],
+    "onlyOne": [
+      { "emoji": "🏝", "text": "One answer. The rest of you were just visiting." },
+      { "emoji": "🙋", "text": "One duck did the homework." },
+      { "emoji": "🎤", "text": "No competition. No excuses either." }
+    ],
+    "votedOut": [
+      { "emoji": "⚖", "text": "The flock has spoken. Rudely." },
+      { "emoji": "🚪", "text": "That answer has been shown the door." },
+      { "emoji": "🪦", "text": "Here lies an answer. It almost made sense." },
+      { "emoji": "👋", "text": "Out. It was a lovely try, on paper." },
+      { "emoji": "🌊", "text": "Overboard it goes." },
+      { "emoji": "🧑‍⚖️", "text": "No further quackery on this one." }
+    ],
+    "overruled": [
+      { "emoji": "🔨", "text": "The host has spoken. Democracy was nice." },
+      { "emoji": "👑", "text": "Overruled. Complaints go in the pond." },
+      { "emoji": "📜", "text": "The host checked the rules. The host is the rules." }
+    ]
+  },
+  "scores": {
+    "best": [
+      { "emoji": "🎓", "text": "Best of the round. Someone owns a dictionary." },
+      { "emoji": "🏅", "text": "Top of the round. Try to act surprised." },
+      { "emoji": "😏", "text": "Most points. You may now be unbearable." }
+    ],
+    "zero": [
+      { "emoji": "🥚", "text": "A goose egg. In a duck game." },
+      { "emoji": "🍃", "text": "Zero. You kept your conscience clean." },
+      { "emoji": "🧘", "text": "No points. Very calm. Very empty." }
+    ],
+    "matched": [
+      { "emoji": "🎭", "text": "Your answers were great. Everyone else's, too." },
+      { "emoji": "🪶", "text": "Try being weirder next round." },
+      { "emoji": "📻", "text": "You're thinking out loud. It must be that." }
+    ]
+  },
+  "awardWords": {
+    "readMe": "Words that win Potty Mouth and Dirty Mind. Plurals count by themselves. Swears count for Potty Mouth too, but the award doesn't repeat them.",
+    "potty": ["poop", "poo", "pee", "potty", "toilet", "fart", "farting", "gas", "burp", "belch", "butt", "bum", "bottom", "booger", "snot", "diaper", "plunger", "underwear", "undies", "underpants", "manure", "dung", "vomit", "puke", "barf", "toot", "turd", "tushy", "outhouse", "bidet", "laxative", "prune", "crap", "damn", "heck"],
+    "swears": ["shit", "bullshit", "shitty", "fuck", "fucking", "fucker", "ass", "asshole", "bitch", "bastard", "hell", "piss", "dick", "dickhead"],
+    "dirty": ["nut", "ball", "melon", "sausage", "wiener", "weenie", "hotdog", "banana", "bun", "peach", "eggplant", "cucumber", "pickle", "meatball", "jugs", "knockers", "naked", "nude", "bikini", "lingerie", "bra", "thong", "panties", "corset", "speedo", "kiss", "kissing", "lips", "massage", "handcuffs", "hose", "pole", "rod", "wood", "beaver", "rooster", "booty", "strip", "stripper", "honeymoon", "bedroom", "mattress", "moist", "spanking", "lubricant", "nipple", "breast", "thigh", "rump", "sexy", "sex", "hooters", "hussy", "pecker", "screw", "tickle", "snuggle", "skinny dipping", "cream pie"]
+  },
+  "awards": [
+    { "id": "pottyMouth", "emoji": "🧼", "name": "Potty Mouth", "tagline": "We were eating.", "rule": "Most answers with a word from the potty or swears list" },
+    { "id": "dirtyMind", "emoji": "🫣", "name": "Dirty Mind", "tagline": "Perfectly innocent word. We saw your face.", "rule": "Most answers with a word from the dirty list" },
+    { "id": "birdsOfAFeather", "emoji": "🪶", "name": "Bird of a Feather", "tagline": "Great minds. Shame about the points.", "rule": "Most answers someone else had too, at least 3" },
+    { "id": "fowlPlay", "emoji": "🚨", "name": "Fowl Play", "tagline": "It made sense in your head.", "rule": "Most answers voted out, at least 2" },
+    { "id": "offADucksBack", "emoji": "💧", "name": "Off a Duck's Back", "tagline": "They objected. You kept the points.", "rule": "Most votes against answers that counted anyway, at least 2" },
+    { "id": "tongueTwister", "emoji": "👅", "name": "Tongue Twister", "tagline": "Perfectly pretentious. Practically poetry.", "rule": "Most double points, at least 2" },
+    { "id": "emptyNest", "emoji": "🪹", "name": "Empty Nest", "tagline": "Clean lines. Lots of open space.", "rule": "Most blanks while connected, a quarter of the game or more" },
+    { "id": "alphabetSoup", "emoji": "🍲", "name": "Alphabet Soup", "tagline": "There was one letter. You picked another.", "rule": "Most answers with the wrong letter, at least 2" },
+    { "id": "rareBird", "emoji": "🦩", "name": "Rare Bird", "tagline": "Nobody else thought of it. Nobody else would.", "rule": "Most categories where only they scored, at least 2" },
+    { "id": "earlyBird", "emoji": "🐦", "name": "Early Bird", "tagline": "First to finish. Nobody said best.", "rule": "First to be done most often" },
+    { "id": "grumpyGoose", "emoji": "🪿", "name": "Grumpy Goose", "tagline": "The votes were secret. Until now.", "rule": "Cast the most votes against others, at least 3" },
+    { "id": "longBill", "emoji": "📏", "name": "Paid by the Letter", "tagline": "Why use one word when nine will do?", "rule": "Longest answer that counted, at least 18 characters" }
+  ]
+}

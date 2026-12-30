@@ -1,9 +1,13 @@
 // The shapes of the data shared by the server and the phones.
 
+import type { GameId } from './games.ts'
 import type { HeckleState } from './heckles.ts'
 import type { Hint } from './helpers.ts'
 import type { AwardId, HeckleLine, StreakBadge } from './humor.ts'
 import type { Reaction, ReactionCounts } from './reactions.ts'
+import type { WordCategory } from './wordCategories.ts'
+import type { WordAwardId } from './wordHumor.ts'
+import type { Reason, WordsState } from './words.ts'
 
 export type Difficulty = 'easy' | 'medium' | 'hard'
 export const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard']
@@ -23,6 +27,15 @@ export type Question = {
   everyday?: { typed?: Difficulty; choice: Difficulty } // our own rating, see ratings.ts
 }
 
+/** The options of Quackronym. */
+export type WordSettings = {
+  rounds: number
+  categories: number // in each round
+  seconds: number // to fill them in
+  doublePoints: boolean // two points if two words have the letter
+}
+
+/** The options of trivia, and those that every game has. */
 export type Settings = {
   rounds: number // questions before the final
   mode: 'typed' | 'choice'
@@ -33,6 +46,7 @@ export type Settings = {
   winnerPicks: boolean // the winner picks the next game's category
   heckles: boolean
   isPublic: boolean
+  words: WordSettings
 }
 
 export type Phase =
@@ -45,9 +59,14 @@ export type Phase =
   | 'vote' // the group votes on the final question's difficulty
   | 'finalWager'
   | 'awards'
+  // Only in Quackronym, which also has the lobby and the awards:
+  | 'letter' // the duck lays the letter
+  | 'writing'
+  | 'review' // everyone's answers, one category at a time
+  | 'scores' // after each round
 
 export type Award = {
-  id: AwardId
+  id: AwardId | WordAwardId
   emoji: string
   title: string
   tagline: string // the joke
@@ -116,6 +135,7 @@ export type FinalSetup = {
 
 export type Room = {
   code: string
+  game: GameId
   phase: Phase
   settings: Settings
   questionCount: number // how many questions fit the settings
@@ -137,6 +157,7 @@ export type Room = {
   pickerDone: boolean
   askedThisGame: number[]
   askedBefore: number[] // earlier games in this room
+  words: WordsState // only used in Quackronym
   lastActionAt: number // when a player last did something, see IDLE_ROOM_MS
 }
 
@@ -171,8 +192,30 @@ export type ResultView = {
 
 export type Helper = 'peek' | 'crumbs'
 
+/** An answer on screen in Quackronym, and what it's worth so far. */
+export type WordRowView = AnswerRow & {
+  points: number
+  reason: Reason | null // why it's worth nothing
+  byHost: boolean // the host decided
+  gotHostHelp: boolean
+  votes: number // against it: how many, never whose
+  needed: number // to throw it out
+  youVoted: boolean
+  canVote: boolean
+}
+
+export type WordsView = {
+  letter: string
+  categories: WordCategory[] // only while writing
+  yourAnswers: string[]
+  isDone: boolean
+  review: { number: number; count: number; category: string; rows: WordRowView[]; blankIds: string[] } | null
+  line: HeckleLine | null
+}
+
 export type RoomView = {
   code: string
+  game: GameId
   phase: Phase
   settings: Settings
   questionCount: number // how many questions fit the settings
@@ -224,13 +267,16 @@ export type RoomView = {
   yourAward: Award | null
   pickerId: string | null
   pickerDone: boolean
+  words: WordsView | null // only during a game of Quackronym
 }
 
 // ---------- Messages ----------
 
+export type SettingsChanges = Partial<Omit<Settings, 'words'>> & { words?: Partial<WordSettings> }
+
 /** What a player can do once they are in the room. */
 export type Action =
-  | { type: 'settings'; settings: Partial<Settings> }
+  | { type: 'settings'; settings: SettingsChanges }
   | { type: 'start' }
   | { type: 'helpers'; playerId: string; isOn: boolean }
   | { type: 'peek'; playerId: string }
@@ -245,6 +291,11 @@ export type Action =
   | { type: 'toLobby' }
   | { type: 'remove'; playerId: string }
   | { type: 'leave' }
+  // Quackronym, which also uses "next":
+  | { type: 'sheet'; answers: string[]; isDone: boolean } // also sent now and then while writing
+  | { type: 'voteOut'; rowId: string; isOut: boolean }
+  | { type: 'rule'; rowId: string; counts: boolean } // the host has the last word
+  | { type: 'back' }
 
 export type JoinMessage = { type: 'join'; token: string; name: string; photo: string | null; duck?: number | null }
 /** Changing your look in the lobby. Photos are big, so only sent when it's a new one; null removes it. */
@@ -267,7 +318,13 @@ export type ServerMessage =
 /** Why the server hung up, as WebSocket close codes. The phone does not reconnect after these. */
 export const CLOSE = { noRoom: 4404, full: 4429, removed: 4403, left: 4400, idle: 4410, tooMuch: 4413 } as const
 
-export type OpenRoom = { code: string; hostName: string; playerCount: number; isPlaying: boolean }
+export type OpenRoom = {
+  code: string
+  game: GameId
+  hostName: string
+  playerCount: number
+  isPlaying: boolean
+}
 
 export type CategoryInfo = { name: string; count: number }
 export type AppInfo = { needsAccessCode: boolean; categories: CategoryInfo[]; hasRatings: boolean; build: string }

@@ -11,9 +11,10 @@ import { DurableObject } from 'cloudflare:workers'
 import {
   EMPTY_ROOM_MS, IDLE_ROOM_MS, LIST_REFRESH_MS, MAX_CONNECTIONS, MAX_PHOTO_LENGTH, MOST_OVERSIZED_MESSAGES, STALE_MS, UNJOINED_MS,
 } from '../shared/config.ts'
-import { groupAnswers, maySeeAnswers } from '../shared/answers.ts'
+import { answersToHeckle, mayHeckle } from '../shared/answers.ts'
 import { BUILD } from '../shared/build.ts'
 import * as game from '../shared/game.ts'
+import type { GameId } from '../shared/games.ts'
 import { judgeMessage, type Allowance } from '../shared/messageLimit.ts'
 import { countReactions, isReaction, tap, type Reaction, type Taps } from '../shared/reactions.ts'
 import { CLOSE } from '../shared/types.ts'
@@ -52,9 +53,9 @@ export class RoomObject extends DurableObject<Env> {
   }
 
   /** Returns false if this code is already in use. */
-  async create(code: string): Promise<boolean> {
+  async create(code: string, gameId: GameId): Promise<boolean> {
     if (this.room) return false
-    this.room = game.createRoom(code, tools)
+    this.room = game.createRoom(code, tools, gameId)
     await this.saveAndTellEveryone()
     return true
   }
@@ -90,6 +91,10 @@ export class RoomObject extends DurableObject<Env> {
     // Nothing to save or schedule for these.
     if (message.type === 'react') return this.react(socket, message)
 
+    // What someone has written so far, in case their phone drops out. The others
+    // don't have to hear about that.
+    const isDraft = message.type === 'sheet' && !message.isDone && !game.isReady(this.room, playerOn(socket) ?? '')
+
     try {
       if (message.type === 'join') {
         if (!(await this.join(socket, message))) return // no good token, or already in
@@ -102,11 +107,12 @@ export class RoomObject extends DurableObject<Env> {
       if (message.type === 'join') socket.close(CLOSE.full, 'Room is full')
       return
     }
+    if (isDraft) return this.ctx.storage.put('room', this.room)
     // The last one out closes the room.
     if (this.room.players.length === 0) return this.deleteRoom()
     await this.saveAndTellEveryone()
     // Someone who has just answered, or came back, hasn't seen the heckles yet.
-    if ((message.type === 'answer' || message.type === 'join') && this.room?.round) this.sendReactions([socket])
+    if ((message.type === 'answer' || message.type === 'join') && this.room) this.sendReactions([socket])
   }
 
   /**
@@ -222,9 +228,9 @@ export class RoomObject extends DurableObject<Env> {
     const room = this.room!
     const attachment = attachmentOf(socket)
     if (!attachment?.playerId || !game.findPlayer(room, attachment.playerId)) return
-    if (!room.settings.heckles || !maySeeAnswers(room, attachment.playerId)) return
+    if (!room.settings.heckles || !mayHeckle(room, attachment.playerId)) return
     if (reaction !== null && !isReaction(reaction)) return
-    const row = groupAnswers(room).find(({ id }) => id === answerId)
+    const row = answersToHeckle(room).find(({ id }) => id === answerId)
     if (!row || row.playerIds.includes(attachment.playerId)) return // not your own
 
     const taps = tap(attachment.taps ?? null, roundName(room), row.id, reaction, Date.now())
@@ -243,11 +249,11 @@ export class RoomObject extends DurableObject<Env> {
       if (playerId && taps && taps.at >= (byPlayer.get(playerId)?.at ?? 0)) byPlayer.set(playerId, taps)
     }
     const round = roundName(room)
-    const answerIds = groupAnswers(room).map(({ id }) => id)
+    const answerIds = answersToHeckle(room).map(({ id }) => id)
     const counts = countReactions([...byPlayer.values()], round, answerIds)
     for (const socket of sockets) {
       const playerId = playerOn(socket)
-      if (!playerId || !maySeeAnswers(room, playerId)) continue
+      if (!playerId || !mayHeckle(room, playerId)) continue
       const own = byPlayer.get(playerId)
       const yours = own?.round === round ? own.byAnswer : {}
       send(socket, { type: 'reactions', counts, yours, heard: authors.includes(playerId) ? reaction : null })
@@ -370,6 +376,7 @@ export class RoomObject extends DurableObject<Env> {
       room.settings.isPublic && playerCount > 0
         ? {
             code: room.code,
+            game: room.game,
             hostName: game.findPlayer(room, room.hostId ?? '')?.name ?? '',
             playerCount,
             isPlaying: room.phase !== 'lobby' && room.phase !== 'awards',
@@ -392,8 +399,9 @@ export class RoomObject extends DurableObject<Env> {
   }
 }
 
-/** A different one for every question, also when one is skipped. */
+/** A different one for every question, also when one is skipped, and for every category. */
 function roundName(room: Room): string {
+  if (room.game === 'words') return `${room.gamesStarted}-${room.words.rounds.length}-${room.words.reviewing}`
   return `${room.gamesStarted}-${room.askedThisGame.length}`
 }
 

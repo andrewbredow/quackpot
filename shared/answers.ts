@@ -2,6 +2,7 @@
 // no longer answer get to see them, and never whether an answer is right.
 
 import type { AnswerRow, Room } from './types.ts'
+import { wordRowsOnScreen } from './wordView.ts'
 
 /**
  * The same answer, apart from capitals, spaces and punctuation. This is on
@@ -30,6 +31,16 @@ export function groupAnswers(room: Room): AnswerRow[] {
     else rows.set(key, { id: playerId, text: answer, playerIds: [playerId] })
   }
   return [...rows.values()]
+}
+
+/** Whether this player can heckle right now, in either game. */
+export function mayHeckle(room: Room, playerId: string): boolean {
+  return room.phase === 'review' || maySeeAnswers(room, playerId)
+}
+
+/** The answers they can do that to. */
+export function answersToHeckle(room: Room): AnswerRow[] {
+  return room.phase === 'review' ? wordRowsOnScreen(room) : room.round ? groupAnswers(room) : []
 }
 
 /** Only once you've answered or run out of time, so that nobody can copy. */

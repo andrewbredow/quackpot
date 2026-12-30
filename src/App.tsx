@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { GameId } from '../shared/games.ts'
 import type { AppInfo } from '../shared/types.ts'
 import { createRoom, getInfo } from './api.ts'
 import { AccessScreen } from './screens/AccessScreen.tsx'
@@ -13,7 +14,8 @@ import { load, save } from './storage.ts'
 /** Where the player is. "profile" asks for a name before joining or starting. */
 type Place =
   | { at: 'home'; message?: string }
-  | { at: 'profile'; code: string | null } // null: start a new room
+  | { at: 'profile'; code: string } // to join a room
+  | { at: 'profile'; code: null; game: GameId } // to start one
   | { at: 'room'; code: string }
 
 function placeFromAddress(): Place {
@@ -59,9 +61,9 @@ export function App() {
     setPlace({ at: 'home', message })
   }
 
-  async function enterRoom(code: string | null) {
+  async function enterRoom(room: { code: string } | { code: null; game: GameId }) {
     unlockSound()
-    const roomCode = code ?? (await createRoom()).code
+    const { code: roomCode } = room.code === null ? await createRoom(room.game) : room
     save('room', roomCode)
     if (location.pathname !== `/join/${roomCode}`) history.pushState(null, '', `/join/${roomCode}`)
     setPlace({ at: 'room', code: roomCode })
@@ -75,13 +77,13 @@ export function App() {
     return <RoomScreen key={place.code} code={place.code} info={info} onExit={goHome} />
   }
   if (place.at === 'profile') {
-    return <ProfileScreen code={place.code} onReady={() => enterRoom(place.code)} onBack={() => goHome()} />
+    return <ProfileScreen code={place.code} game={place.code === null ? place.game : null} onReady={() => enterRoom(place)} onBack={() => goHome()} />
   }
   return (
     <HomeScreen
       hasRatings={info.hasRatings}
       message={place.message}
-      onStart={() => setPlace({ at: 'profile', code: null })}
+      onStart={(game) => setPlace({ at: 'profile', code: null, game })}
       onJoin={(code) => setPlace({ at: 'profile', code })}
     />
   )

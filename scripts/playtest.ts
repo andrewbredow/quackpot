@@ -3,6 +3,7 @@
 //
 //   npm run playtest:setup   (once, to get the browsers)
 //   npm run playtest
+//   npm run playtest -- words   (only Quackronym, which is much faster)
 //
 // It starts its own server with its own storage. It fails on browser errors, a
 // page that scrolls, a main button outside the screen, and text or buttons that
@@ -16,7 +17,7 @@ import type { Ratings } from '../shared/ratings.ts'
 import { DIFFICULTIES, type Question, type RoomView, type ServerMessage } from '../shared/types.ts'
 import { askedQuestions, original } from './data.ts'
 import { needsChoices } from '../shared/questions.ts'
-import { fullestScreens, showQuestion, withHelpers } from './pretend-rooms.ts'
+import { fullestScreens, fullestWordScreens, showQuestion, withHelpers } from './pretend-rooms.ts'
 import { getTestServer } from './test-server.ts'
 
 const root = new URL('..', import.meta.url).pathname
@@ -44,7 +45,7 @@ const ratingsFile = `${root}node_modules/.test-ratings/ratings.json`
 mkdirSync(`${root}node_modules/.test-ratings`, { recursive: true })
 writeFileSync(ratingsFile, JSON.stringify(testRatings))
 
-const testServer = await getTestServer(process.argv[2], ratingsFile)
+const testServer = await getTestServer(process.argv.slice(2).find((argument) => argument.startsWith('http')), ratingsFile)
 const server = testServer.address
 const problems = new Set<string>()
 let screenNumber = 0
@@ -153,7 +154,7 @@ function findLayoutProblems(): string[] {
   }
 
   // The votes, the bets and the foot of the box never need scrolling.
-  for (const element of document.querySelectorAll('.big-number, .get-ready h1, .final-intro h1, .steps li, .vote-option, .final-wagers .wager, .final-outcome, .locked-in footer, .helper-button, .clue, .copied-notice, dialog, dialog > .button')) {
+  for (const element of document.querySelectorAll('.big-number, .get-ready h1, .final-intro h1, .steps li, .laying, .letter-screen h1, .letter-bar, .vote-option, .final-wagers .wager, .final-outcome, .locked-in footer, .helper-button, .clue, .copied-notice, dialog, dialog > .button')) {
     const box = element.getBoundingClientRect()
     if (box.bottom > innerHeight + 0.5 || box.top < -0.5) found.push(`${describe(element)} is outside the screen`)
   }
@@ -320,7 +321,7 @@ async function enterName(player: Player, button: string) {
 
 async function createRoom(host: Player): Promise<string> {
   await host.page.goto(server)
-  await host.button('Start a game').click()
+  await host.button('Trivia').click()
   await enterName(host, 'Create the room')
   return host.page.locator('.room-code').innerText()
 }
@@ -411,7 +412,7 @@ async function typedGame(all: Player[]) {
   await ann.button('Screen info').click()
   await look('screen-info', [ann])
   await ann.button('Close').click()
-  await ann.button('Start a game').click()
+  await ann.button('Trivia').click()
   await look('profile', [ann])
   await enterName(ann, 'Create the room')
   const code = await ann.page.locator('.room-code').innerText()
@@ -674,8 +675,108 @@ async function choiceGame(all: Player[]) {
 
 }
 
+/** A game of Quackronym, with one round of twelve and one of six. */
+async function wordGame(all: Player[]) {
+  const [ann, bob, cat, dot, ellie] = all
+  await ann.page.goto(server)
+  await bob.page.goto(server)
+  await bob.see('Start a game')
+  await look('words-home', [ann, bob])
+  await ann.button('Quackronym').click()
+  await enterName(ann, 'Create the room')
+  const code = await ann.page.locator('.room-code').innerText()
+  console.log(`Quackronym in room ${code}`)
+  for (const player of all.slice(1)) {
+    await player.page.goto(`${server}/join/${code}`)
+    await enterName(player, 'Join the game')
+  }
+  await Promise.all(all.map((player) => player.see(`${all.length} of 20 ducks in the pond`)))
+  await ann.page.getByRole('group', { name: 'Rounds' }).getByRole('button', { name: '2' }).click()
+  await bob.see('2 rounds, each with a new letter')
+  await look('words-lobby', [ann, bob])
+  await ann.button('Start the game').click()
+
+  for (let round = 1; round <= 2; round++) {
+    await Promise.all(all.map((player) => player.page.locator('.laid').waitFor()))
+    const letter = (await ann.page.locator('.laid .egg text').textContent())!.trim()
+    if (round === 1) await look('words-letter', all.slice(0, 2))
+    await Promise.all(all.map((player) => player.page.locator('.word-field input').first().waitFor()))
+    const fill = async (player: Player, answers: string[]) => {
+      for (const [index, answer] of answers.entries()) if (answer) await player.page.locator('.word-field input').nth(index).fill(answer)
+    }
+    const other = letter === 'Z' ? 'X' : 'Z'
+    await fill(ann, [`${letter}umble`, `${letter}ig ${letter}ag`, `${letter}oop`, `${letter}umble`])
+    await ann.see('Used')
+    await ann.see('×2')
+    await fill(bob, [`${letter}umbles`, `${letter}ocks`, `${other}ebra`])
+    await bob.see(`Not ${letter}`)
+    if (round === 1) {
+      await look('words-writing', all)
+      // Enter goes to the next field.
+      await ann.page.locator('.word-field input').first().press('Enter')
+      assert.equal(await ann.page.evaluate(() => document.activeElement?.id), 'word-1')
+      // What was written survives a reload.
+      await bob.page.waitForTimeout(3500)
+      await bob.page.reload()
+      await bob.page.locator('.word-field input').first().waitFor()
+      assert.equal(await bob.page.locator('.word-field input').nth(1).inputValue(), `${letter}ocks`)
+    }
+    for (const player of [cat, dot, ellie]) await fill(player, [`${letter}${player.name.slice(-3)}`])
+    await ann.button(/^Done with/).click()
+    await ann.see('Pens down!')
+    if (round === 1) await look('words-written', [ann])
+    await ann.button('Wait, one more thing').click()
+    assert.equal(await ann.page.locator('.word-field input').first().inputValue(), `${letter}umble`)
+    for (const player of all) await player.button(/^Done with/).click()
+
+    await Promise.all(all.map((player) => player.see('Category 1 of 12')))
+    await cat.see('Same answer, no points')
+    if (round === 1) await look('words-review', all)
+    await ann.button('Next category').click()
+    await Promise.all(all.map((player) => player.see('Category 2 of 12')))
+    // Bob's answer goes, with three votes of the four others.
+    const bobs = (player: Player) => player.page.locator('.answer-button', { hasText: 'ocks' })
+    for (const player of [cat, dot, ellie]) {
+      await bobs(player).click()
+      await player.button('Vote it out').click()
+      await player.button('Take back my vote').waitFor()
+    }
+    await bob.see('Voted out')
+    if (round === 1) {
+      await look('words-voted-out', all)
+      await bobs(cat).click()
+      await bobs(cat).click()
+      await cat.button('Ha!').click()
+      await bob.page.locator('.answer-counts', { hasText: '1' }).waitFor()
+      await bobs(ann).click()
+      await ann.button('Host: count it').click()
+      await bob.see('The host let it in')
+      await look('words-overruled', [ann, bob])
+    }
+    await ann.button('Next category').click()
+    await bob.see(`Doesn’t start with ${letter}`)
+    for (let number = 4; number <= 12; number++) {
+      await ann.button('Next category').click()
+      await Promise.all(all.map((player) => player.see(`Category ${number} of 12`)))
+      if (number === 5 && round === 1) await look('words-nobody', [ann])
+    }
+    await ann.button('See the scores').click()
+    await Promise.all(all.map((player) => player.see('Scores')))
+    // Ann: two words with the letter count double, plus one, and the first and last don't count.
+    await ann.see('3 points')
+    assert.equal(await scoreOf(bob, 'Ann'), 3 * round)
+    assert.equal(await scoreOf(ann, 'Bob'), 1)
+    if (round === 1) await look('words-scores', all)
+    await ann.button(round === 1 ? 'Next round' : 'See the awards').click()
+  }
+  await Promise.all(all.map((player) => player.see('Final scores')))
+  await look('words-awards', all)
+  await ann.button('Change the game options').click()
+  await ann.see('Game options')
+}
+
 /** Shows pretend rooms at a few sizes, with the longest questions and 20 players. */
-async function worstCases(browser: Browser, name: string, viewport: Size, withQuestions = true) {
+async function worstCases(browser: Browser, name: string, viewport: Size, withQuestions = true, onlyWords = false) {
   const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
   const page = await context.newPage()
   const player = new Player(name, page)
@@ -693,9 +794,9 @@ async function worstCases(browser: Browser, name: string, viewport: Size, withQu
       else if (String(message).includes('"join"')) show(fullest[0].view)
     })
   })
-  const fullest = fullestScreens(questions)
+  const fullest = [...(onlyWords ? [] : fullestScreens(questions)), ...fullestWordScreens(20), ...fullestWordScreens(2)]
   await page.goto(`${server}/join/WXYZ`)
-  await page.locator('h1.question').waitFor()
+  await page.locator('.top-bar').waitFor()
   for (const { name: screen, view, heckles, opens = [] } of fullest) {
     show(view, heckles)
     await page.waitForTimeout(150)
@@ -707,10 +808,10 @@ async function worstCases(browser: Browser, name: string, viewport: Size, withQu
       await page.keyboard.press('Escape')
       await page.locator('dialog').waitFor({ state: 'detached' })
     }
-    // The biggest answer opened, to heckle it.
-    if (screen.startsWith('locked-in') && (await page.locator('.answer-button').count())) {
+    // The biggest answer opened, to heckle it or vote on it.
+    if ((screen.startsWith('locked-in') || screen.startsWith('words-review')) && (await page.locator('.answer-button').count())) {
       await page.locator('.answer-button').first().click()
-      await page.locator('.heckle-buttons').waitFor()
+      await page.locator('.heckle-buttons, .row-actions').first().waitFor()
       await look(`fullest-${screen}-open`, [player])
       await page.locator('.answer-button').first().click()
     }
@@ -726,6 +827,26 @@ async function worstCases(browser: Browser, name: string, viewport: Size, withQu
       await page.setViewportSize(viewport)
       await page.waitForTimeout(100)
     }
+  }
+  if (viewport.width < 600) {
+    show(fullest.find((one) => one.name === 'words-writing-20')!.view)
+    const fields = page.locator('.word-field input')
+    await fields.first().click() // the keyboard only comes after a tap
+    await page.setViewportSize({ width: viewport.width, height: viewport.height - 260 })
+    await page.waitForTimeout(100)
+    for (const place of [0, 5]) {
+      await fields.nth(place).click()
+      await fields.nth(place).fill(place ? 'Waffles' : 'Pancakes')
+      await page.waitForTimeout(250)
+      const isInView = await fields.nth(place).evaluate((field) => {
+        const [box, label] = [field.getBoundingClientRect(), field.closest('li')!.querySelector('label')!.getBoundingClientRect()]
+        const list = document.querySelector('.content')!.getBoundingClientRect()
+        return label.top >= list.top - 1 && box.bottom <= list.bottom + 1
+      })
+      if (!isInView) problems.add(`${name}: category ${place + 1} is not in view while typing`)
+      await look(`keyboard-words-${place}`, [player])
+    }
+    await page.setViewportSize(viewport)
   }
   if (!withQuestions) return context.close()
 
@@ -813,7 +934,7 @@ async function iphoneApp(browser: Browser) {
     await page.goto(server)
     // The strips for the clock and the home bar.
     await page.addStyleTag({ content: ':root { --inset-top: 59px !important; --inset-bottom: 34px !important }' })
-    await page.getByRole('button', { name: 'Start a game' }).click()
+    await page.getByRole('button', { name: 'Trivia' }).click()
     await page.setViewportSize({ width: 393, height: then })
     await page.getByLabel('Your name').fill('Zoë')
     await page.getByRole('button', { name: 'Create the room' }).click()
@@ -837,7 +958,7 @@ async function iphoneApp(browser: Browser) {
  * rooms fails.
  */
 async function sitsStill(browser: Browser, name: string) {
-  const rooms = [{ code: 'QXYZ', hostName: 'Nana', playerCount: 3, isPlaying: false }]
+  const rooms = [{ code: 'QXYZ', game: 'trivia', hostName: 'Nana', playerCount: 3, isPlaying: false }]
   const answers = { 'no rooms': { json: [] }, 'open rooms': { json: rooms }, 'too many requests': { status: 429, body: 'Slow down' }, 'server trouble': { status: 500, json: { message: 'Oops' } } }
   await Promise.all(
     Object.entries(answers).map(async ([what, answer]) => {
@@ -934,7 +1055,7 @@ async function refreshes(browser: Browser) {
   await expectLoads(2, 'but only once, even if it still gets the old version')
 
   // In the lobby, back to the same room as the host.
-  await player.button('Start a game').click()
+  await player.button('Trivia').click()
   await enterName(player, 'Create the room')
   const code = await page.locator('.room-code').innerText()
   await player.button('5').click()
@@ -993,7 +1114,23 @@ const all = [
   await Player.create('Dot', safari, { width: 375, height: 550 }),
   await Player.create('Grandma Ellie', chrome, { width: 1280, height: 800 }),
 ]
+const onlyWords = process.argv.includes('words')
+async function playWords() {
+  const others = [await Player.create('Ann', chrome, { width: 360, height: 560 }), await Player.create('Bob', safari, { width: 390, height: 664 }), ...(await Promise.all([Player.create('Cat', chrome, { width: 412, height: 750 }), Player.create('Dot', safari, { width: 375, height: 550 }), Player.create('Grandma Ellie', chrome, { width: 1280, height: 800 })]))]
+  try {
+    await wordGame(others)
+  } catch (error) {
+    for (const { name, page } of others) await page.screenshot({ path: `${screens}/failed-words-${name}.png` }).catch(() => {})
+    throw error
+  }
+}
 try {
+  await playWords()
+  if (onlyWords) {
+    await worstCases(chrome, 'small', { width: 360, height: 560 }, false, true)
+    await worstCases(safari, 'iphone', { width: 390, height: 664 }, false, true)
+    await finish()
+  }
   await worstCases(chrome, 'small', { width: 360, height: 560 })
   await worstCases(safari, 'iphone-se', { width: 375, height: 550 })
   await worstCases(safari, 'iphone', { width: 390, height: 664 })
@@ -1010,18 +1147,23 @@ try {
   for (const { name, page } of all) await page.screenshot({ path: `${screens}/failed-${name}.png` }).catch(() => {})
   problems.add(`Stopped early: ${(error as Error).stack}`)
 }
-await chrome.close()
-await safari.close()
-testServer.stop()
+await finish()
 
-const badges = [...jokesSeen].filter((text) => text.includes(' in a row'))
-if (badges.length === 0) problems.add('no streak badge appeared, though Ann got ten right in a row')
-console.log(`Jokes seen: ${[...jokesSeen].join(' | ')}`)
+/** Says what went wrong, if anything. */
+async function finish(): Promise<never> {
+  await chrome.close()
+  await safari.close()
+  testServer.stop()
 
-if (problems.size > 0) {
-  console.error(`\n${problems.size} problems:`)
-  for (const problem of problems) console.error(`- ${problem}`)
-  process.exit(1)
+  const badges = [...jokesSeen].filter((text) => text.includes(' in a row'))
+  if (badges.length === 0 && !onlyWords) problems.add('no streak badge appeared, though Ann got ten right in a row')
+  console.log(`Jokes seen: ${[...jokesSeen].join(' | ')}`)
+
+  if (problems.size > 0) {
+    console.error(`\n${problems.size} problems:`)
+    for (const problem of problems) console.error(`- ${problem}`)
+    process.exit(1)
+  }
+  console.log(`${onlyWords ? 'Quackronym' : 'All games'} played through on ${all.length} screens, no problems. Pictures are in playtest-screens/.`)
+  process.exit(0)
 }
-console.log(`Both games played through on ${all.length} screens, no problems. Pictures are in playtest-screens/.`)
-process.exit(0)

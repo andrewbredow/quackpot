@@ -6,6 +6,7 @@ import { giveAwards } from './awards.ts'
 import * as config from './config.ts'
 import { DUCKS, isDuck, nextFreeDuck, type DuckLook } from './ducks.ts'
 import { currentCategory } from './groups.ts'
+import type { GameId } from './games.ts'
 import { heckleLobby, heckleResults, heckleSkip, noHeckles, pickCalculatingLine, startRemarks, updateRemark } from './heckles.ts'
 import { dropCrumbs, giveHelpersBack, peek } from './helpers.ts'
 import { humor } from './humor.ts'
@@ -13,7 +14,8 @@ import { countTypos } from './matching.ts'
 import { difficultyOf, hasRatings, mixFor } from './ratings.ts'
 import { countQuestions, pickFinalCategory, pickQuestion, pickRandom, shuffle } from './questions.ts'
 import { DIFFICULTIES } from './types.ts'
-import type { Action, Difficulty, Player, PlayerRecord, Question, Room, Settings } from './types.ts'
+import type { Action, Difficulty, Player, PlayerRecord, Question, Room, Settings, SettingsChanges } from './types.ts'
+import { changeWordSettings, finishWordPhase, handleWordAction, isDoneWriting, noWords, startWordGame, wordScore } from './words.ts'
 
 /** Things the rules need from outside. Tests pass in fake ones. */
 export type Tools = {
@@ -25,11 +27,12 @@ export type Tools = {
 /** A mistake we can explain to the player, like joining a full room. */
 export class GameError extends Error {}
 
-export function createRoom(code: string, tools: Tools): Room {
+export function createRoom(code: string, tools: Tools, game: GameId = 'trivia'): Room {
   return {
     code,
+    game,
     phase: 'lobby',
-    settings: { ...config.DEFAULT_SETTINGS, heckles: humor.heckleSettings.onByDefault },
+    settings: { ...config.DEFAULT_SETTINGS, words: { ...config.DEFAULT_SETTINGS.words }, heckles: humor.heckleSettings.onByDefault },
     questionCount: countQuestions(tools.questions, config.DEFAULT_SETTINGS),
     difficultyBeforeFamily: null,
     players: [],
@@ -49,6 +52,7 @@ export function createRoom(code: string, tools: Tools): Room {
     pickerDone: false,
     askedThisGame: [],
     askedBefore: [],
+    words: noWords(),
     lastActionAt: tools.now(),
   }
 }
@@ -234,6 +238,7 @@ function startGame(room: Room, tools: Tools): void {
   room.personalAwards = {}
   room.pickerId = null
   room.pickerDone = false
+  if (room.game === 'words') return startWordGame(room, tools)
   room.difficultyPlan = planDifficulties(room.settings, tools)
   startCountdown(room, tools)
 }
@@ -374,6 +379,7 @@ function updateScores(room: Room): void {
 }
 
 export function currentScore(room: Room, playerId: string): number {
+  if (room.game === 'words') return wordScore(room, playerId)
   const last = room.history[room.history.length - 1]
   return last?.find((record) => record.playerId === playerId)?.score ?? 0
 }
@@ -455,6 +461,7 @@ export function isReady(room: Room, playerId: string): boolean {
   if (room.phase === 'question') return playerId in room.round!.submissions
   if (room.phase === 'vote') return playerId in room.final!.votes
   if (room.phase === 'finalWager') return playerId in room.final!.wagers
+  if (room.phase === 'writing') return isDoneWriting(room, playerId)
   return false
 }
 
@@ -471,6 +478,7 @@ function moveOnIfEveryoneIsReady(room: Room, tools: Tools): void {
 
 /** Ends the current countdown. */
 export function finishPhase(room: Room, tools: Tools): void {
+  if (room.game === 'words') return finishWordPhase(room, tools)
   if (room.phase === 'question') startCalculating(room, tools)
   else if (room.phase === 'countdown') startRound(room, isFinalNext(room) ? room.settings.rounds + 1 : 1, tools)
   else if (room.phase === 'finalIntro') startVote(room, tools)
@@ -482,7 +490,7 @@ export function finishPhase(room: Room, tools: Tools): void {
 /** When the current countdown ends for the server, or null if there is none. */
 export function dueAt(room: Room): number | null {
   if (room.deadline === null) return null
-  const phonesMaySendSomething = room.phase === 'question' || room.phase === 'finalWager' || (room.phase === 'vote' && !room.final!.isClosed)
+  const phonesMaySendSomething = ['question', 'finalWager', 'writing'].includes(room.phase) || (room.phase === 'vote' && !room.final!.isClosed)
   return room.deadline + (phonesMaySendSomething ? config.GRACE_MS : 0)
 }
 
@@ -500,6 +508,10 @@ export function checkClock(room: Room, tools: Tools): void {
 export function handleAction(room: Room, playerId: string, action: Action, tools: Tools): void {
   const needHost = () => {
     if (room.hostId !== playerId) throw new GameError('Only the host can do that.')
+  }
+  if (room.game === 'words') {
+    handleWordAction(room, playerId, action, needHost, tools)
+    if (action.type === 'sheet') moveOnIfEveryoneIsReady(room, tools)
   }
 
   switch (action.type) {
@@ -608,9 +620,9 @@ export function handleAction(room: Room, playerId: string, action: Action, tools
   }
 }
 
-function changeSettings(room: Room, changes: Partial<Settings>, tools: Tools): void {
+function changeSettings(room: Room, changes: SettingsChanges, tools: Tools): void {
   const settings = room.settings
-  const { rounds, mode, trueFalse, answerSeconds, category, difficulty, winnerPicks, heckles, isPublic } = changes ?? {}
+  const { rounds, mode, trueFalse, answerSeconds, category, difficulty, winnerPicks, heckles, isPublic, words } = changes ?? {}
 
   if ((mode === 'typed' || mode === 'choice') && mode !== settings.mode) {
     settings.mode = mode
@@ -622,6 +634,7 @@ function changeSettings(room: Room, changes: Partial<Settings>, tools: Tools): v
   if (typeof winnerPicks === 'boolean') settings.winnerPicks = winnerPicks
   if (typeof heckles === 'boolean') settings.heckles = heckles
   if (typeof isPublic === 'boolean') settings.isPublic = isPublic
+  if (words) changeWordSettings(settings.words, words)
 
   const newCategory = currentCategory(tools.questions, category)
   if (newCategory && newCategory !== settings.category) changeCategory(room, newCategory)

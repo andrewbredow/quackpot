@@ -23,12 +23,12 @@ const EVERYONE = 'everyone'
 
 export const noHeckles = (): HeckleState => ({ used: [], isTurn: {}, lines: {}, lobby: null, skipped: null, calculating: null, isRemarkTurn: false, remark: null })
 
-function rollTheDice(random: () => number): boolean {
+export function rollTheDice(random: () => number): boolean {
   return random() < 1 / humor.heckleSettings.showAboutOneIn
 }
 
 /** A line nobody has seen this game. If there is none left, one from long ago. */
-function pickLine(state: HeckleState, lines: HeckleLine[], random: () => number): HeckleLine {
+export function pickLine(state: HeckleState, lines: HeckleLine[], random: () => number): HeckleLine {
   let choices = lines.filter((line) => !state.used.includes(line.text))
   if (choices.length === 0) {
     const oldestFirst = [...lines].sort((a, b) => state.used.indexOf(a.text) - state.used.indexOf(b.text))

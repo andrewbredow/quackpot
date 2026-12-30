@@ -13,6 +13,10 @@ const NEXT_STEP: Record<Phase, string> = {
   finalIntro: 'The game goes on by itself. After the last question it’s your turn.',
   vote: 'The game goes on by itself. After the last question it’s your turn.',
   finalWager: 'The game goes on by itself. After the last question it’s your turn.',
+  letter: 'The game goes on by itself. After this round you go through the answers.',
+  writing: 'After this round you decide when to go on.',
+  review: 'Tap the button below for the next category. You have the last word on answers.',
+  scores: 'Tap the button below when everyone is ready to go on.',
   awards: 'You can start another game with the button below.',
 }
 

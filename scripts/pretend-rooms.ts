@@ -6,6 +6,8 @@ import { HECKLE_GROUPS, humor, REMARK_SITUATIONS, type HeckleLine } from '../sha
 import { needsChoices } from '../shared/questions.ts'
 import type { PlayerRecord, Question, Room, RoomView, ServerMessage } from '../shared/types.ts'
 import { viewFor } from '../shared/view.ts'
+import { categoryGroups } from '../shared/wordCategories.ts'
+import { currentRound } from '../shared/words.ts'
 
 const NAMES = [
   'Wilhelmina W', 'Bartholomew JJ', 'Jo', 'Grandpa Joe', 'Maximiliana VI', 'Zoë', 'Uncle Rob', 'Pat', 'Christopher B', 'Alexandra Lee',
@@ -195,5 +197,46 @@ export function fullestScreens(questions: Question[]): PretendScreen[] {
   screens.push({ name: 'lobby', view: { ...view(), heckle: longestLine('waitingInLobby') }, opens: ['7 players'] })
   room.hostId = 'duck-1'
   screens.push({ name: 'lobby-guest', view: structuredClone(viewFor(room, 'duck-0', 0)) })
+  return screens
+}
+
+/** Quackronym at its fullest: twelve of the longest categories and answers, and 20 players. */
+export function fullestWordScreens(playerCount = NAMES.length): PretendScreen[] {
+  const tools: Tools = { questions: [], now: () => 0, random: Math.random }
+  const room = createRoom('WXYZ', tools, 'words')
+  NAMES.slice(0, playerCount).forEach((name, index) => join(room, `pretend-${index}`, name, false, tools))
+  room.players.forEach((player, index) => (player.id = `duck-${index}`))
+  room.hostId = 'duck-0'
+  const screens: PretendScreen[] = []
+  const show = (name: string, youId = 'duck-0', heckles?: ServerMessage) => screens.push({ name: `words-${name}-${playerCount}`, view: structuredClone(viewFor(room, youId, 0)), heckles })
+  const act = (index: number, action: Parameters<typeof handleAction>[2]) => handleAction(room, `duck-${index}`, action, tools)
+
+  show('lobby')
+  show('lobby-guest', 'duck-1')
+  act(0, { type: 'start' })
+  const round = currentRound(room)
+  round.letter = 'W'
+  const longest = Object.values(categoryGroups).flat().sort((a, b) => b.length - a.length)
+  round.categories = round.categories.map((_, index) => ({ text: longest[index], isPerson: false }))
+  show('letter')
+  finishPhase(room, tools)
+  show('writing')
+  const typed = ['Wonderfully wild and wobbly waterfowl', 'Waffles', 'waffle', 'Nothing with that letter at all, sorry!!', 'W', 'Wool', 'Wombat']
+  for (let index = 0; index < playerCount - 1; index++) {
+    act(index, { type: 'sheet', answers: round.categories.map((_, place) => (place % 4 === 3 ? '' : place === 0 ? (typed[index % 9] ?? `Word ${index}`) : typed[(index + place) % 7])), isDone: true })
+  }
+  show('written')
+  act(playerCount - 1, { type: 'sheet', answers: [], isDone: true })
+  const rows = round.rows[0]
+  for (let index = 1; index < playerCount / 2; index++) act(index, { type: 'voteOut', rowId: rows[0].id, isOut: true })
+  show('review', 'duck-0', { type: 'reactions', counts: Object.fromEntries(rows.map((row, index) => [row.id, index < 2 ? [5, 5, 5, 5] : [0, index % 3, 0, 1]])), yours: {}, heard: null })
+  show('review-guest', 'duck-1')
+  for (let index = 0; index < 3; index++) act(0, { type: 'next' })
+  show('review-nobody')
+  while (room.phase === 'review') act(0, { type: 'next' })
+  show('scores')
+  round.number = room.settings.words.rounds
+  act(0, { type: 'next' })
+  show('awards')
   return screens
 }

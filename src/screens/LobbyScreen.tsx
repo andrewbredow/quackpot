@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react'
 import { MAX_PLAYERS } from '../../shared/config.ts'
+import { GAMES } from '../../shared/games.ts'
 import type { AppInfo, PlayerView } from '../../shared/types.ts'
 import { PhotosContext } from '../components/Avatar.tsx'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
@@ -12,6 +13,7 @@ import { PlayerGrid } from '../components/PlayerGrid.tsx'
 import { QrCode } from '../components/QrCode.tsx'
 import { ScreenInfo } from '../components/ScreenInfo.tsx'
 import { SettingsForm } from '../components/SettingsForm.tsx'
+import { WordRules, WordSettingsForm } from '../components/WordSettingsForm.tsx'
 import { canGoFullScreen, goFullScreen } from '../fullScreen.ts'
 import { describeSettings } from '../labels.ts'
 import { loadDuck } from '../storage.ts'
@@ -48,6 +50,7 @@ export function LobbyScreen({ room, you, isHost, send, changeLook, info }: GameS
         <HomeScreenTip canExplain={false} />
 
         <section>
+          <p className="lobby-game">{GAMES[room.game].name}</p>
           <h2>
             {room.players.length} of {MAX_PLAYERS} ducks in the pond
           </h2>
@@ -69,7 +72,10 @@ export function LobbyScreen({ room, you, isHost, send, changeLook, info }: GameS
           <Heckle line={room.heckle} />
         </section>
 
-        {isHost ? (
+        {room.game === 'words' && <WordRules />}
+        {isHost && room.game === 'words' ? (
+          <WordSettingsForm settings={room.settings} onChange={(settings) => send({ type: 'settings', settings })} />
+        ) : isHost ? (
           <SettingsForm
             settings={room.settings}
             questionCount={room.questionCount}
@@ -82,7 +88,7 @@ export function LobbyScreen({ room, you, isHost, send, changeLook, info }: GameS
           <section className="panel">
             <h2>This game</h2>
             <ul className="plain-list">
-              {describeSettings(room.settings).map((line) => (
+              {describeSettings(room.game, room.settings).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>

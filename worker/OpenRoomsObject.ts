@@ -3,6 +3,7 @@
 
 import { DurableObject } from 'cloudflare:workers'
 import { LIST_REFRESH_MS } from '../shared/config.ts'
+import { asGame } from '../shared/games.ts'
 import type { OpenRoom } from '../shared/types.ts'
 
 type Entry = OpenRoom & { updatedAt: number }
@@ -30,6 +31,6 @@ export class OpenRoomsObject extends DurableObject<Env> {
       .filter(isFresh)
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .slice(0, 20)
-      .map(({ code, hostName, playerCount, isPlaying }) => ({ code, hostName, playerCount, isPlaying }))
+      .map(({ code, game, hostName, playerCount, isPlaying }) => ({ code, game: asGame(game), hostName, playerCount, isPlaying }))
   }
 }

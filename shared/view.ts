@@ -7,6 +7,7 @@ import { groupAnswers, maySeeAnswers } from './answers.ts'
 import { hasRemarkSpace, heckleOnScreen, remarkOnScreen, streakBadge } from './heckles.ts'
 import { helpersLeft, peekIdsFor } from './helpers.ts'
 import { countVotes, currentScore, isFinalNext, isFinalRound, isReady, scoreBefore, wagersLeft } from './game.ts'
+import { wordResultsFor, wordsViewFor } from './wordView.ts'
 import type { PlayerView, Room, RoomView } from './types.ts'
 
 export function viewFor(room: Room, youId: string, now: number): RoomView {
@@ -38,6 +39,7 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
 
   return {
     code: room.code,
+    game: room.game,
     phase,
     settings: room.settings,
     questionCount: room.questionCount,
@@ -47,7 +49,7 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
     youId,
     // How long is left, not the time it ends: phone clocks can't be trusted.
     timeLeftMs: room.deadline === null || (phase === 'vote' && final!.isClosed) ? null : Math.max(0, room.deadline - now),
-    roundNumber: isFinal ? room.settings.rounds + 1 : isCountdown ? 1 : (round?.number ?? 0),
+    roundNumber: room.game === 'words' ? room.words.rounds.length : isFinal ? room.settings.rounds + 1 : isCountdown ? 1 : (round?.number ?? 0),
     isFinal,
     question: showQuestion
       ? {
@@ -72,16 +74,16 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
     remark: remarkOnScreen(room, youId),
     correctAnswer: isReveal ? round!.question.answer : null,
     results:
-      records?.map((record) => ({
+      (phase === 'scores' ? wordResultsFor(room) : records?.map((record) => ({
         playerId: record.playerId,
         answered: record.answered,
         answer: record.answer,
         correct: record.correct,
         wager: record.wager,
         points: record.score - scoreBefore(room, record.playerId),
-      })) ?? null,
+      }))) ?? null,
     yourBadge: isReveal ? streakBadge(room.history, youId) : null,
-    heckle: heckleOnScreen(room, youId),
+    heckle: phase === 'scores' ? (room.settings.heckles ? (room.words.personal[youId] ?? null) : null) : heckleOnScreen(room, youId),
     final:
       isFinal && final
         ? {
@@ -97,5 +99,6 @@ export function viewFor(room: Room, youId: string, now: number): RoomView {
     yourAward: phase === 'awards' ? (room.personalAwards[youId] ?? null) : null,
     pickerId: phase === 'awards' ? room.pickerId : null,
     pickerDone: room.pickerDone,
+    words: wordsViewFor(room, youId),
   }
 }

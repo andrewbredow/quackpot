@@ -1,6 +1,6 @@
 # Quackpot
 
-A trivia game for up to 20 phones, in the same room or far apart. Bet big, answer right, or quack.
+Two party games for up to 20 phones, in the same room or far apart. In **Trivia** you bet big, answer right, or quack. In **Quackronym** everyone gets one letter and a list of categories, and nobody likes a copycat.
 
 ## Run it at home
 
@@ -15,7 +15,7 @@ It prints two addresses. Open the **Network** one (like `http://192.168.1.20:517
 
 ## Join a game
 
-One person taps **Start a game**. The others scan the QR code, open the link, or type the 4-letter room code. Open rooms, which is the default, also show up on everyone's home screen. A phone that locks or reloads comes back with its score.
+One person picks a game under **Start a game**. The others scan the QR code, open the link, or type the 4-letter room code. Open rooms, which is the default, also show up on everyone's home screen. A phone that locks or reloads comes back with its score.
 
 The host can turn on **Helpers** for any player, in the game options. That player gets, for every five questions in the game, one Peeking Duck (see the answer of someone who has locked in, who then hears about it) and one Breadcrumbs (the first letters of the answer, or two wrong options fewer). Only one of each works per question, also in the final. Only the host and that player can see who has them.
 
@@ -25,7 +25,7 @@ If the host leaves, another player becomes the host and the game carries on. A r
 
 For a screen without the browser's address bar, add the game to the home screen; the home page shows how. On Android that button only appears once the game is online, because Chrome wants https, but the lobby always has **Full screen**.
 
-## The rules
+## The rules of Trivia
 
 - Ten questions, or five or fifteen. For each one, wager from 1 up to the number of questions; every number can be used once. Right adds the wager, wrong adds nothing.
 - Then The Quackpot: see the category, vote on the difficulty, wager 0, 10 or 20 (0, 5 or 10 after five questions), and answer. Right adds the wager, wrong takes it away.
@@ -50,6 +50,28 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 - Heckles are on. The game's own ones show up about one time in three.
 - "A bit of everything" leaves out Video Games and Japanese Anime & Manga. You can still pick those by themselves.
 - The family mix starts on easy; the host can raise it.
+
+## The rules of Quackronym
+
+- Three rounds. In each, a duck lays a letter, and everyone has three minutes for the same twelve categories. The host can change all three numbers.
+- An answer has to start with the letter. "The" and "a" don't count, and of a person the last name is fine too.
+- One point for an answer nobody else has. The same answer is worth nothing to anyone, also with a typo in a long word. Two words with the letter, like Peter Pan, are worth two points; the host can turn that off.
+- You can use an answer once per list.
+- Then everyone goes through the answers, one category at a time. Tap an answer to vote it out: that takes more than half of the other players who are there. Nobody sees who voted.
+- The host has the last word on every answer, and can go back to an earlier category of the round.
+
+The letters are A to T without Q, and W. A room doesn't get the same letter or category again until it runs out.
+
+| File | What's in it |
+| --- | --- |
+| `data/word-categories.json` | The categories, all our own, in groups. Every list is a mix of the groups |
+| `data/word-humor.json` | The jokes, the awards, and the words that win Potty Mouth and Dirty Mind |
+| `shared/words.ts` | The rules |
+| `shared/wordMatching.ts` | The letter, double points, and which answers are the same |
+| `shared/wordAwards.ts` | Who wins which award |
+| `shared/games.ts` | The names of the games |
+
+After changing one of the data files, run `npm run words`, which names any mistake.
 
 ## Find your way in the code
 
@@ -151,13 +173,14 @@ Awards, streak badges and heckles are all in [`data/humor.json`](data/humor.json
 | `npm run build` | Checks the types and makes the version to deploy |
 | `npm run simulate` | Plays full games with 12 pretend phones, and crashes the server once |
 | `npm run limits` | Checks the safety limits: a full party of 20 must not notice them, a prankster must |
-| `npm run playtest` | Plays full games on the real screens in five browsers and saves pictures; needs `npm run playtest:setup` once |
+| `npm run playtest` | Plays full games on the real screens in five browsers and saves pictures; needs `npm run playtest:setup` once. Add `-- words` for only Quackronym |
 | `npm run ratings` | Checks the difficulty ratings and your corrections |
 | `npm run fixes` | Checks the corrected and left out questions |
 | `npm run trivia-api` | Checks our files about the questions of The Trivia API |
 | `npm run trivia-api:fetch -- music=300` | Gets more questions from The Trivia API |
 | `npm run categories` | Checks the combined categories and counts their questions |
 | `npm run humor` | Checks `data/humor.json` after you change the jokes |
+| `npm run words` | Checks the categories and jokes of Quackronym after you change them |
 | `npm run questions -- opentdb.json` | Rebuilds `data/questions.json` from an export |
 
 `simulate`, `limits` and `playtest` start their own server with their own storage, so test rooms never show up in your games.

@@ -1,17 +1,19 @@
 import { useState, type FormEvent } from 'react'
 import { MAX_NAME_LENGTH } from '../../shared/config.ts'
+import { GAMES, type GameId } from '../../shared/games.ts'
 import { Duck } from '../components/Duck.tsx'
 import { LookDialog } from '../components/LookDialog.tsx'
 import { load, loadDuck, save } from '../storage.ts'
 
 type Props = {
   code: string | null // null when starting a new room
+  game: GameId | null // only for a new room
   onReady: () => Promise<void>
   onBack: () => void
 }
 
 /** Asks for a name, and a look if they like, before going into a room. */
-export function ProfileScreen({ code, onReady, onBack }: Props) {
+export function ProfileScreen({ code, game, onReady, onBack }: Props) {
   const [name, setName] = useState(load('name') ?? '')
   const [photo, setPhoto] = useState(load('photo'))
   const [duck, setDuck] = useState(loadDuck) // null: never chose one
@@ -37,7 +39,7 @@ export function ProfileScreen({ code, onReady, onBack }: Props) {
         <button type="button" className="link-button" onClick={onBack}>
           Back
         </button>
-        <h1>{code ? `Joining room ${code}` : 'Start a game'}</h1>
+        <h1>{code ? `Joining room ${code}` : GAMES[game ?? 'trivia'].name}</h1>
 
         <label className="field">
           <span className="field-label">Your name</span>
