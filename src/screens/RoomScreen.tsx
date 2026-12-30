@@ -127,7 +127,8 @@ function renderPhase(props: GameScreenProps, info: AppInfo, isNewResult: boolean
     case 'review':
       return <WordReviewScreen {...props} />
     case 'scores':
-      return <WordScoresScreen {...props} isNewResult={isNewResult} />
+      // Someone may be looking back at the answers.
+      return props.room.words?.review ? <WordReviewScreen {...props} /> : <WordScoresScreen {...props} isNewResult={isNewResult} />
     default:
       return <UnknownScreen />
   }

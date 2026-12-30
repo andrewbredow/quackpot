@@ -10,7 +10,7 @@ import { pickLine, rollTheDice } from './heckles.ts'
 import type { HeckleLine } from './humor.ts'
 import { pickRandom } from './questions.ts'
 import type { Tools } from './game.ts'
-import type { Action, Room, WordSettings } from './types.ts'
+import type { Action, Room, Thumb, WordSettings } from './types.ts'
 import { giveWordAwards } from './wordAwards.ts'
 import { pickCategories, type WordCategory } from './wordCategories.ts'
 import { wordHumor, type ReviewSituation, type ScoreSituation } from './wordHumor.ts'
@@ -28,7 +28,7 @@ export type WordRow = {
   stack: number // how many words have the letter: a point for each, if that option is on
 }
 
-/** What a row came to, once the host has gone on. */
+/** What a row came to, once the host has gone on. The votes are those against it. */
 export type WordResult = WordRow & { points: number; reason: Reason | null; votes: string[]; gotHostHelp: boolean }
 
 export type WordRound = {
@@ -38,7 +38,7 @@ export type WordRound = {
   endsAt: number // when the time to write is up
   sheets: Record<string, { answers: string[]; doneAt: number | null }> // by player id
   rows: WordRow[][] // by category, once the time is up
-  votes: Record<string, string[]> // who is against a row, by rowKey
+  thumbs: Record<string, Record<string, Thumb>> // by rowKey and player id
   rulings: Record<string, boolean> // the host's last word, by rowKey
   results: WordResult[][] // by category, as far as the host has gone on
   points: Record<string, number> | null // by player id, once the round is over
@@ -48,6 +48,7 @@ export type WordRound = {
 export type WordsState = {
   rounds: WordRound[] // the last one is being played
   reviewing: number // which category is on screen
+  lookingBack: Record<string, number> // players who went to an earlier one by themselves
   usedLetters: string[] // also in earlier games in this room
   usedCategories: string[]
   line: HeckleLine | null // for everyone, about the letter or the category
@@ -55,7 +56,7 @@ export type WordsState = {
   personal: Record<string, HeckleLine> // about the round's scores
 }
 
-export const noWords = (): WordsState => ({ rounds: [], reviewing: 0, usedLetters: [], usedCategories: [], line: null, lineAbout: null, personal: {} })
+export const noWords = (): WordsState => ({ rounds: [], reviewing: 0, lookingBack: {}, usedLetters: [], usedCategories: [], line: null, lineAbout: null, personal: {} })
 
 export const currentRound = (room: Room): WordRound => room.words.rounds[room.words.rounds.length - 1]
 export const rowKey = (category: number, rowId: string) => `${category} ${rowId}`
@@ -80,7 +81,7 @@ function startLetter(room: Room, tools: Tools): void {
   words.usedLetters.push(letter)
   words.usedCategories.push(...categories.map((category) => category.text))
   words.rounds.push({
-    number: words.rounds.length + 1, letter, categories, endsAt: 0, sheets: {}, rows: [], votes: {}, rulings: {}, results: [], points: null, away: [],
+    number: words.rounds.length + 1, letter, categories, endsAt: 0, sheets: {}, rows: [], thumbs: {}, rulings: {}, results: [], points: null, away: [],
   })
   words.reviewing = 0
   const { first, plain, lines } = wordHumor.letter
@@ -157,6 +158,7 @@ function collectRows(room: Room, round: WordRound, index: number): WordRow[] {
 
 function showCategory(room: Room, index: number, tools: Tools): void {
   room.words.reviewing = index
+  room.words.lookingBack = {} // everyone follows the host
   const situation = situationOf(currentRound(room).rows[index])
   // Without any answers there is nothing else to look at.
   const isTurn = situation === 'nobodyHadOne' || rollTheDice(tools.random)
@@ -191,14 +193,19 @@ export function votesNeeded(room: Room, row: WordRow): number {
   return Math.floor(votersFor(room, row).length / 2) + 1
 }
 
-/** The votes that count: a player who left takes their vote along. */
-export function votesAgainst(room: Room, category: number, row: WordRow): string[] {
+/**
+ * Who gave which thumb. A player who left takes theirs along. Only thumbs down
+ * decide anything: saying nothing already means that it's fine.
+ */
+export function thumbsFor(room: Room, category: number, row: WordRow): Record<Thumb, string[]> {
   const voters = votersFor(room, row)
-  return (currentRound(room).votes[rowKey(category, row.id)] ?? []).filter((id) => voters.includes(id))
+  const given = Object.entries(currentRound(room).thumbs[rowKey(category, row.id)] ?? {}).filter(([id]) => voters.includes(id))
+  const whoGave = (wanted: Thumb) => given.filter(([, thumb]) => thumb === wanted).map(([id]) => id)
+  return { up: whoGave('up'), down: whoGave('down') }
 }
 
 export function judgeRow(room: Room, category: number, row: WordRow): WordResult {
-  const votes = votesAgainst(room, category, row)
+  const votes = thumbsFor(room, category, row).down
   const reason = row.problem ?? (votes.length >= votesNeeded(room, row) ? 'votedOut' : null)
   const ruling = currentRound(room).rulings[rowKey(category, row.id)]
   const counts = ruling ?? reason === null
@@ -212,17 +219,38 @@ function rowOnScreen(room: Room, rowId: unknown): WordRow | undefined {
   return room.phase === 'review' ? currentRound(room).rows[room.words.reviewing].find((row) => row.id === rowId) : undefined
 }
 
-function voteOut(room: Room, playerId: string, rowId: unknown, isOut: boolean, tools: Tools): void {
-  const row = rowOnScreen(room, rowId)
-  if (!row || row.problem || !votersFor(room, row).includes(playerId)) return
-  const { reviewing } = room.words
-  const key = rowKey(reviewing, row.id)
+/** The categories that have been shown: up to the one on screen, and all of them with the scores. */
+function isShown(room: Room, category: number): boolean {
+  if (!Number.isInteger(category) || category < 0) return false
+  if (room.phase === 'scores') return category < currentRound(room).categories.length
+  return room.phase === 'review' && category <= room.words.reviewing
+}
+
+/** Thumbs can change until the next round starts, also on an earlier category. */
+function giveThumb(room: Room, playerId: string, { category: number, rowId, thumb }: Extract<Action, { type: 'thumb' }>, tools: Tools): void {
+  const category = number - 1
+  if (!isShown(room, category) || (thumb !== 'up' && thumb !== 'down' && thumb !== null)) return
   const round = currentRound(room)
+  const row = round.rows[category].find((candidate) => candidate.id === rowId)
+  if (!row || row.problem || !votersFor(room, row).includes(playerId)) return
+  const key = rowKey(category, row.id)
   if (key in round.rulings) return // the host has decided
-  const wasOut = judgeRow(room, reviewing, row).reason !== null
-  const others = (round.votes[key] ?? []).filter((id) => id !== playerId)
-  round.votes[key] = isOut ? [...others, playerId] : others
-  noteChange(room, row, wasOut, 'votedOut', tools)
+  const wasOut = judgeRow(room, category, row).reason !== null
+  const { [playerId]: before, ...others } = round.thumbs[key] ?? {}
+  if (thumb === (before ?? null)) return
+  round.thumbs[key] = thumb ? { ...others, [playerId]: thumb } : others
+
+  if (room.phase === 'review' && category === room.words.reviewing) return noteChange(room, row, wasOut, 'votedOut', tools)
+  settle(room, category)
+  if (room.phase === 'scores') addUp(room)
+}
+
+/** One player goes to an earlier category, while the others stay where they are. */
+function lookBack(room: Room, playerId: string, number: number | null): void {
+  const { lookingBack, reviewing } = room.words
+  delete lookingBack[playerId]
+  if (number === null || !isShown(room, number - 1)) return
+  if (room.phase === 'scores' || number - 1 < reviewing) lookingBack[playerId] = number - 1
 }
 
 function rule(room: Room, rowId: unknown, counts: boolean, tools: Tools): void {
@@ -256,7 +284,7 @@ function goOn(room: Room, tools: Tools): void {
   const round = currentRound(room)
   if (room.phase === 'review') {
     // Now, because who is here decides how many votes it takes.
-    round.results[words.reviewing] = round.rows[words.reviewing].map((row) => judgeRow(room, words.reviewing, row))
+    settle(room, words.reviewing)
     if (words.reviewing + 1 < round.categories.length) showCategory(room, words.reviewing + 1, tools)
     else showScores(room, tools)
   } else if (room.phase === 'scores') {
@@ -275,12 +303,24 @@ function goBack(room: Room, tools: Tools): void {
   } else if (room.phase === 'review' && words.reviewing > 0) showCategory(room, words.reviewing - 1, tools)
 }
 
+function settle(room: Room, category: number): void {
+  const round = currentRound(room)
+  round.results[category] = round.rows[category].map((row) => judgeRow(room, category, row))
+}
+
+/** What the results of a round come to for everyone. */
+function addUp(room: Room): void {
+  const round = currentRound(room)
+  round.points = Object.fromEntries(room.players.map(({ id }) => [id, resultsOf(round, id).reduce((sum, result) => sum + result.points, 0)]))
+}
+
 export const resultsOf = (round: WordRound, playerId: string) => round.results.flat().filter((result) => result.playerIds.includes(playerId))
 
 function showScores(room: Room, tools: Tools): void {
   const { words } = room
   const round = currentRound(room)
-  round.points = Object.fromEntries(room.players.map(({ id }) => [id, resultsOf(round, id).reduce((sum, result) => sum + result.points, 0)]))
+  addUp(room)
+  words.lookingBack = {}
   room.phase = 'scores'
   setLine(room, null)
   words.personal = {}
@@ -322,8 +362,11 @@ export function handleWordAction(room: Room, playerId: string, action: Action, n
     case 'sheet':
       if (room.phase === 'writing') saveSheet(room, playerId, action.answers, action.isDone === true, tools)
       return
-    case 'voteOut':
-      voteOut(room, playerId, action.rowId, action.isOut === true, tools)
+    case 'thumb':
+      giveThumb(room, playerId, action, tools)
+      return
+    case 'lookBack':
+      lookBack(room, playerId, action.category)
       return
     case 'rule':
       needHost()

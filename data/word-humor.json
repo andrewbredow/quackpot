@@ -88,13 +88,13 @@
     { "id": "dirtyMind", "emoji": "🫣", "name": "Dirty Mind", "tagline": "Perfectly innocent word. We saw your face.", "rule": "Most answers with a word from the dirty list" },
     { "id": "birdsOfAFeather", "emoji": "🪶", "name": "Bird of a Feather", "tagline": "Great minds. Shame about the points.", "rule": "Most answers someone else had too, at least 3" },
     { "id": "fowlPlay", "emoji": "🚨", "name": "Fowl Play", "tagline": "It made sense in your head.", "rule": "Most answers voted out, at least 2" },
-    { "id": "offADucksBack", "emoji": "💧", "name": "Off a Duck's Back", "tagline": "They objected. You kept the points.", "rule": "Most votes against answers that counted anyway, at least 2" },
+    { "id": "offADucksBack", "emoji": "💧", "name": "Off a Duck's Back", "tagline": "They objected. You kept the points.", "rule": "Most thumbs down on answers that counted anyway, at least 2" },
     { "id": "tongueTwister", "emoji": "👅", "name": "Tongue Twister", "tagline": "Perfectly pretentious. Practically poetry.", "rule": "Most extra points from stacking, at least 2" },
     { "id": "emptyNest", "emoji": "🪹", "name": "Empty Nest", "tagline": "Clean lines. Lots of open space.", "rule": "Most blanks while connected, a quarter of the game or more" },
     { "id": "alphabetSoup", "emoji": "🍲", "name": "Alphabet Soup", "tagline": "There was one letter. You picked another.", "rule": "Most answers with the wrong letter, at least 2" },
     { "id": "rareBird", "emoji": "🦩", "name": "Rare Bird", "tagline": "Nobody else thought of it. Nobody else would.", "rule": "Most categories where only they scored, at least 2" },
     { "id": "earlyBird", "emoji": "🐦", "name": "Early Bird", "tagline": "First to finish. Nobody said best.", "rule": "First to be done most often" },
-    { "id": "grumpyGoose", "emoji": "🪿", "name": "Grumpy Goose", "tagline": "The votes were secret. Until now.", "rule": "Cast the most votes against others, at least 3" },
+    { "id": "grumpyGoose", "emoji": "🪿", "name": "Grumpy Goose", "tagline": "Never met an answer you liked.", "rule": "Gave the most thumbs down, at least 3" },
     { "id": "longBill", "emoji": "📏", "name": "Paid by the Letter", "tagline": "Why use one word when nine will do?", "rule": "Longest answer that counted, at least 18 characters" }
   ]
 }

@@ -47,6 +47,7 @@ function fixRound(letter: string, people: number[] = []) {
 function write(player: Player, ...answers: string[]) {
   act(player, { type: 'sheet', answers, isDone: true })
 }
+const thumb = (player: Player, author: Player, thumb: 'up' | 'down' | null, category = 1) => act(player, { type: 'thumb', category, rowId: author.id, thumb })
 function finishReview() {
   while (room.phase === 'review') act(ann, { type: 'next' })
 }
@@ -153,7 +154,11 @@ describe('a round', () => {
     expect(currentRound(room).sheets[ann.id].answers).toHaveLength(6)
     expect(currentRound(room).sheets[ann.id].answers[0]).toHaveLength(config.MAX_WORD_LENGTH)
     passTime()
-    act(bob, { type: 'voteOut', rowId: 'nobody', isOut: true })
+    for (const category of [1, 99, -1, 0.5, null, 'x']) {
+      act(bob, { type: 'thumb', category: category as number, rowId: 'nobody', thumb: 'down' })
+      act(bob, { type: 'lookBack', category: category as number })
+    }
+    act(bob, { type: 'thumb', category: 1, rowId: ann.id, thumb: 'sideways' as 'up' })
     act(ann, { type: 'rule', rowId: null as unknown as string, counts: true })
   })
 })
@@ -189,30 +194,57 @@ describe('answers', () => {
     expect(review().rows[0].points).toBe(1)
   })
 
-  test('it takes more than half of the others to throw one out', () => {
+  test('it takes more than half of the others to throw one out, and everyone sees who', () => {
     startWriting()
     write(ann, 'Pebbles')
     passTime()
-    const rowId = ann.id
-    act(ann, { type: 'voteOut', rowId, isOut: true }) // not your own
-    act(bob, { type: 'voteOut', rowId, isOut: true })
-    act(bob, { type: 'voteOut', rowId, isOut: true })
-    expect(review(bob).rows[0]).toMatchObject({ votes: 1, needed: 2, points: 1, youVoted: true })
-    expect(review(ann).rows[0]).toMatchObject({ canVote: false, youVoted: false })
-    act(cat, { type: 'voteOut', rowId, isOut: true })
-    expect(review().rows[0]).toMatchObject({ points: 0, reason: 'votedOut' })
+    thumb(ann, ann, 'down') // not your own
+    thumb(bob, ann, 'down')
+    thumb(bob, ann, 'down')
+    thumb(cat, ann, 'up')
+    expect(review(dot).rows[0]).toMatchObject({ thumbs: { up: [cat.id], down: [bob.id] }, needed: 2, points: 1 })
+    thumb(cat, ann, 'down')
+    expect(review().rows[0]).toMatchObject({ points: 0, reason: 'votedOut', thumbs: { up: [], down: [bob.id, cat.id] } })
     expect(wordHumor.review.votedOut).toContainEqual(view(ann).words!.line)
-    act(cat, { type: 'voteOut', rowId, isOut: false })
+    thumb(cat, ann, 'up')
     expect(review().rows[0].points).toBe(1)
     expect(view(ann).words!.line).toBeNull()
+    thumb(cat, ann, null)
+    expect(review().rows[0].thumbs).toEqual({ up: [], down: [bob.id] })
   })
 
-  test('nobody can see who voted', () => {
+  test('a thumb can change until the next round, and the scores follow', () => {
     startWriting()
-    write(ann, 'Pebbles')
+    write(ann, 'Pebbles', 'Pie')
     passTime()
-    act(bob, { type: 'voteOut', rowId: ann.id, isOut: true })
-    expect(Object.keys(review(cat).rows[0]).sort()).toEqual(['byHost', 'canVote', 'gotHostHelp', 'id', 'needed', 'playerIds', 'points', 'reason', 'text', 'votes', 'youVoted'])
+    thumb(bob, ann, 'down', 2) // hasn't been shown yet
+    act(bob, { type: 'lookBack', category: 2 })
+    expect(review(bob)).toMatchObject({ number: 1, isLookingBack: false })
+    act(ann, { type: 'next' })
+    expect(review().rows[0].thumbs.down).toEqual([])
+
+    act(bob, { type: 'lookBack', category: 1 })
+    expect(review(bob)).toMatchObject({ number: 1, isLookingBack: true })
+    expect(review(cat)).toMatchObject({ number: 2, isLookingBack: false })
+    thumb(bob, ann, 'down', 1)
+    thumb(cat, ann, 'down', 1)
+    expect(review(bob).rows[0].reason).toBe('votedOut')
+    act(ann, { type: 'next' })
+    expect(review(bob)).toMatchObject({ number: 3, isLookingBack: false })
+
+    finishReview()
+    expect(currentScore(room, ann.id)).toBe(1)
+    act(bob, { type: 'lookBack', category: 1 })
+    expect(review(bob).number).toBe(1)
+    expect(view(cat).words!.review).toBeNull()
+    thumb(bob, ann, 'up', 1)
+    expect(currentScore(room, ann.id)).toBe(2)
+    act(bob, { type: 'lookBack', category: null })
+    expect(view(bob).words!.review).toBeNull()
+
+    act(ann, { type: 'next' })
+    thumb(bob, ann, 'down', 1) // too late
+    expect(currentScore(room, ann.id)).toBe(2)
   })
 
   test('the host has the last word, and nobody else', () => {
@@ -235,9 +267,9 @@ describe('answers', () => {
     startWriting()
     for (const [player, word] of [[ann, 'Pie'], [bob, 'Pea'], [cat, 'Pig']] as const) write(player, word)
     passTime()
-    act(cat, { type: 'voteOut', rowId: ann.id, isOut: true })
+    thumb(cat, ann, 'down')
     act(cat, { type: 'leave' })
-    expect(review().rows.map(({ text, votes }) => [text, votes])).toEqual([['Pie', 0], ['Pea', 0]])
+    expect(review().rows.map(({ text, thumbs }) => [text, thumbs.down.length])).toEqual([['Pie', 0], ['Pea', 0]])
     finishReview()
     expect(room.phase).toBe('scores')
   })
@@ -330,7 +362,7 @@ describe('awards', () => {
       fixRound(letter)
       for (const [player, answers] of sheets) write(player, ...answers)
       if (room.phase === 'writing') passTime()
-      for (const [voter, author] of votes) act(voter, { type: 'voteOut', rowId: author.id, isOut: true })
+      for (const [voter, author] of votes) thumb(voter, author, 'down')
       finishReview()
       act(ann, { type: 'next' })
     }

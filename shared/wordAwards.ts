@@ -65,7 +65,7 @@ export function giveWordAwards(
     claim('fowlPlay', out, 2, `${count(out, 'answer')} thrown out`)
 
     const survived = mine.filter((row) => row.points > 0).reduce((sum, row) => sum + row.votes.length, 0)
-    claim('offADucksBack', survived, 2, `${count(survived, 'vote')} against answers that counted`)
+    claim('offADucksBack', survived, 2, `${count(survived, 'thumb')} down on answers that counted`)
 
     // Three words in one answer beat two answers with two.
     const extra = mine.reduce((sum, row) => sum + Math.max(0, row.points - 1), 0)
@@ -90,7 +90,7 @@ export function giveWordAwards(
     if (present.length >= 3) claim('earlyBird', first, 1, first === rounds.length && first > 1 ? 'First to finish, every round' : `First to finish in ${count(first, 'round')}`)
 
     const cast = everyRow.filter((row) => row.votes.includes(id)).length
-    claim('grumpyGoose', cast, FEWEST_VOTES_CAST, `Voted against ${count(cast, 'answer')}`)
+    claim('grumpyGoose', cast, FEWEST_VOTES_CAST, `Thumbs down for ${count(cast, 'answer')}`)
 
     const longest = mine.filter((row) => row.points > 0).map((row) => row.text).sort((a, b) => b.length - a.length)[0] ?? ''
     claim('longBill', longest.length, LONG_ANSWER, `“${longest}”`)

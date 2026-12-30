@@ -57,7 +57,7 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 - An answer has to start with the letter. "The" and "a" don't count, and of a person the last name is fine too.
 - One point for an answer nobody else has. The same answer is worth nothing to anyone, also with a typo in a long word. Points stack: every word with the letter is worth one, so Peter Pan gets two. The host can turn that off.
 - You can use an answer once per list.
-- Then everyone goes through the answers, one category at a time. Tap an answer to vote it out: that takes more than half of the other players who are there. Nobody sees who voted.
+- Then everyone goes through the answers, one category at a time. Give an answer a thumbs up or down, and everyone sees whose it is. It's out when more than half of the other players who are there have their thumb down. Thumbs can change until the next round starts: anyone can look back at earlier categories, also from the scores, which follow.
 - The host has the last word on every answer, and can go back to an earlier category of the round.
 
 The letters are A to T without Q, and W. A room doesn't get the same letter or category again until it runs out.

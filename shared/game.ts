@@ -80,6 +80,7 @@ export function upgradeRoom(saved: Room, tools: Tools): Room {
     heckles: { ...fresh.heckles, ...saved.heckles },
     round: saved.round && { ...saved.round, peeks: saved.round.peeks ?? {}, crumbs: saved.round.crumbs ?? {}, question: rename(saved.round.question) },
     final: saved.final && rename(saved.final),
+    words: { ...fresh.words, ...saved.words, rounds: (saved.words?.rounds ?? []).map((round) => ({ ...round, thumbs: round.thumbs ?? {} })) },
     history: (saved.history ?? []).map((records) => records.map(rename)),
   }
 }

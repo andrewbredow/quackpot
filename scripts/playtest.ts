@@ -742,15 +742,16 @@ async function wordGame(all: Player[]) {
     await Promise.all(all.map((player) => player.see('Category 2 of 12')))
     // Bob's answer goes, with three votes of the four others.
     const bobs = (player: Player) => player.page.locator('.answer-button', { hasText: 'ocks' })
+    const thumb = (player: Player, which: string) => player.page.locator('.answer-row', { hasText: 'ocks' }).getByRole('button', { name: new RegExp(`^Thumbs ${which}`) })
+    await thumb(dot, 'up').click()
     for (const player of [cat, dot, ellie]) {
-      await bobs(player).click()
-      await player.button('Vote it out').click()
-      await player.button('Take back my vote').waitFor()
+      await thumb(player, 'down').click()
+      await player.page.locator('.thumb.down[aria-pressed=true]').waitFor()
     }
-    await bob.see('Voted out')
+    await bob.see('Voted out by Cat, Dot and Grandma Ellie')
+    assert(await thumb(bob, 'down').isDisabled(), 'not on your own answer')
     if (round === 1) {
       await look('words-voted-out', all)
-      await bobs(cat).click()
       await bobs(cat).click()
       await cat.button('Ha!').click()
       await bob.page.locator('.answer-counts', { hasText: '1' }).waitFor()
@@ -772,7 +773,28 @@ async function wordGame(all: Player[]) {
     await ann.see('3 points')
     assert.equal(await scoreOf(bob, 'Ann'), 3 * round)
     assert.equal(await scoreOf(ann, 'Bob'), 1)
-    if (round === 1) await look('words-scores', all)
+    if (round === 1) {
+      await look('words-scores', all)
+      // Three look back from the scores: with their thumbs Ann loses two points, and gets them back.
+      const anns = (player: Player, which: string) => player.page.locator('.answer-row', { hasText: 'ag' }).getByRole('button', { name: new RegExp(`^Thumbs ${which}`) })
+      for (const player of [cat, dot, ellie]) {
+        await player.button('Back to the answers').click()
+        await player.see('Back to 12 of 12')
+        for (let number = 11; number >= 2; number--) {
+          await player.button('Previous category').click()
+          await player.see(`Back to ${number} of 12`)
+        }
+        await anns(player, 'down').click()
+      }
+      await cat.see('Voted out by you, Dot and Grandma Ellie')
+      await look('words-look-back', [cat, dot])
+      assert.equal(await scoreOf(ann, 'Ann'), 1)
+      await anns(cat, 'up').click()
+      await dot.see('2 of 3 thumbs down: you and Grandma Ellie')
+      assert.equal(await scoreOf(ann, 'Ann'), 3)
+      await cat.button('To the scores').click()
+      await cat.see('Scores')
+    }
     if (round === 1) {
       await ann.button('End game').click()
       await look('words-end-game', [ann])

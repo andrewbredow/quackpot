@@ -192,15 +192,16 @@ export type ResultView = {
 
 export type Helper = 'peek' | 'crumbs'
 
+export type Thumb = 'up' | 'down'
+
 /** An answer on screen in Quackronym, and what it's worth so far. */
 export type WordRowView = AnswerRow & {
   points: number
   reason: Reason | null // why it's worth nothing
   byHost: boolean // the host decided
   gotHostHelp: boolean
-  votes: number // against it: how many, never whose
-  needed: number // to throw it out
-  youVoted: boolean
+  thumbs: Record<Thumb, string[]> // who gave which, in the order they did
+  needed: number // thumbs down to throw it out
   canVote: boolean
 }
 
@@ -209,7 +210,14 @@ export type WordsView = {
   categories: WordCategory[] // only while writing
   yourAnswers: string[]
   isDone: boolean
-  review: { number: number; count: number; category: string; rows: WordRowView[]; blankIds: string[] } | null
+  review: {
+    number: number
+    count: number
+    category: string
+    rows: WordRowView[]
+    blankIds: string[]
+    isLookingBack: boolean // you went to an earlier one by yourself
+  } | null
   line: HeckleLine | null
 }
 
@@ -293,7 +301,8 @@ export type Action =
   | { type: 'leave' }
   // Quackronym, which also uses "next":
   | { type: 'sheet'; answers: string[]; isDone: boolean } // also sent now and then while writing
-  | { type: 'voteOut'; rowId: string; isOut: boolean }
+  | { type: 'thumb'; category: number; rowId: string; thumb: Thumb | null } // categories count from 1
+  | { type: 'lookBack'; category: number | null } // to one the host has shown before, or null to follow the host
   | { type: 'rule'; rowId: string; counts: boolean } // the host has the last word
   | { type: 'back' }
   | { type: 'endGame' } // after a round: straight to the final scores

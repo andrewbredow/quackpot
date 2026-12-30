@@ -42,7 +42,12 @@ export function WordScoresScreen({ room, isHost, isNewResult, send }: GameScreen
             </div>
           </>
         ) : (
-          <p className="bottom-note">Waiting for {host?.name ?? 'the host'} to go on</p>
+          <>
+            <p className="bottom-note">Waiting for {host?.name ?? 'the host'} to go on</p>
+            <button type="button" className="link-button" onClick={() => send({ type: 'lookBack', category: room.settings.words.categories })}>
+              Back to the answers
+            </button>
+          </>
         )}
       </div>
 

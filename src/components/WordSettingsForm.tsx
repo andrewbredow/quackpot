@@ -51,7 +51,7 @@ export function WordRules() {
         <li>Everyone gets the same letter and the same list. Write one answer for each category.</li>
         <li>Your answer has to start with the letter. For people, a last name works too.</li>
         <li>If someone else has the same answer, neither of you gets a point.</li>
-        <li>Doesn’t fit the category? The others can vote it out.</li>
+        <li>Doesn’t fit the category? It’s out when more than half of the others give it a thumbs down.</li>
       </ul>
     </section>
   )

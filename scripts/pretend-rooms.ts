@@ -228,7 +228,7 @@ export function fullestWordScreens(playerCount = NAMES.length): PretendScreen[] 
   show('written')
   act(playerCount - 1, { type: 'sheet', answers: [], isDone: true })
   const rows = round.rows[0]
-  for (let index = 1; index < playerCount / 2; index++) act(index, { type: 'voteOut', rowId: rows[0].id, isOut: true })
+  for (let index = 1; index < playerCount; index++) act(index, { type: 'thumb', category: 1, rowId: rows[0].id, thumb: index % 2 ? 'down' : 'up' })
   show('review', 'duck-0', { type: 'reactions', counts: Object.fromEntries(rows.map((row, index) => [row.id, index < 2 ? [5, 5, 5, 5] : [0, index % 3, 0, 1]])), yours: {}, heard: null })
   show('review-guest', 'duck-1')
   for (let index = 0; index < 3; index++) act(0, { type: 'next' })
