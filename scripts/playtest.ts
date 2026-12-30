@@ -831,6 +831,62 @@ async function iphoneApp(browser: Browser) {
 }
 
 /**
+ * Sitting on the first screen for a minute: nothing may reload or move. Also
+ * when something that isn't ours is blocked, like the statistics script that
+ * Cloudflare adds to the page and ad blockers stop, and when the list of open
+ * rooms fails.
+ */
+async function sitsStill(browser: Browser, name: string) {
+  const rooms = [{ code: 'QXYZ', hostName: 'Nana', playerCount: 3, isPlaying: false }]
+  const answers = { 'no rooms': { json: [] }, 'open rooms': { json: rooms }, 'too many requests': { status: 429, body: 'Slow down' }, 'server trouble': { status: 500, json: { message: 'Oops' } } }
+  await Promise.all(
+    Object.entries(answers).map(async ([what, answer]) => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })
+      const page = await context.newPage()
+      let loads = 0
+      page.on('load', () => loads++)
+      await page.route('**/api/rooms', (route) => route.fulfill(answer))
+      await page.route('https://statistics.example/**', (route) => route.abort())
+      await page.route(server, async (route) => {
+        const html = await (await route.fetch()).text()
+        await route.fulfill({ contentType: 'text/html', body: html.replace('</body>', '<script type="module" src="https://statistics.example/beacon.min.js"></script></body>') })
+      })
+      await page.goto(server)
+      await page.locator('.build').waitFor()
+      await page.waitForTimeout(3000)
+      await page.evaluate(() => {
+        const watched = window as unknown as { changes: number }
+        watched.changes = 0
+        new MutationObserver((list) => (watched.changes += list.length)).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })
+      })
+      await page.waitForTimeout(60_000)
+      if (loads !== 1) problems.add(`first screen, ${what} (${name}): loaded ${loads} times in a minute`)
+      const changes = await page.evaluate(() => (window as unknown as { changes?: number }).changes)
+      if (changes !== 0) problems.add(`first screen, ${what} (${name}): ${changes ?? 'unknown'} changes on the page in a minute`)
+      await context.close()
+    }),
+  )
+}
+
+/** Right after an update the game's own file may be missing. Then the page is empty, and loads again. */
+async function repairsItself(browser: Browser) {
+  const page = await (await browser.newContext()).newPage()
+  let loads = 0
+  page.on('load', () => loads++)
+  await page.route(server, async (route) => {
+    const html = await (await route.fetch()).text()
+    const isMissing = loads < 2
+    await route.fulfill({ contentType: 'text/html', body: isMissing ? html.replace(/src="\/src\/main\.tsx[^"]*"/, 'src="/assets/index-missing.js"') : html })
+  })
+  await page.route('**/assets/index-missing.js', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+  await page.goto(server)
+  await page.locator('.build').waitFor({ timeout: 20_000 })
+  await page.waitForTimeout(5000)
+  assert.equal(loads, 3, 'two loads without the file, one with, and then no more')
+  await page.context().close()
+}
+
+/**
  * A phone that hears from the server that there is a new version. It reloads
  * where that costs nothing, once, and ends up where it was.
  */
@@ -927,7 +983,8 @@ const PORTRAIT = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="12
 
 rmSync(screens, { recursive: true, force: true })
 mkdirSync(screens, { recursive: true })
-const chrome = await chromium.launch()
+// Chrome is careful with pages that a test has changed, when they are on a home network.
+const chrome = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks'] })
 const safari = await webkit.launch()
 const all = [
   await Player.create('Ann', chrome, { width: 360, height: 560 }),
@@ -945,6 +1002,7 @@ try {
   await worstCases(safari, 'iphone-14', { width: 390, height: 844 }, false)
   await worstCases(chrome, 'laptop', { width: 1280, height: 800 }, false)
   await iphoneApp(safari)
+  await Promise.all([sitsStill(chrome, 'chrome'), sitsStill(safari, 'safari'), repairsItself(chrome), repairsItself(safari)])
   await refreshes(chrome)
   await typedGame(all)
   await choiceGame(all)

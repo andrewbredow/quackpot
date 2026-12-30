@@ -18,19 +18,29 @@
     <script>
       // For a minute or two after an update, a server may not have the game's new
       // files yet, which would leave the page empty. Then load it again, a few times.
+      // Only for the game's own files: others, like the statistics script that
+      // Cloudflare adds, are often blocked, and the game doesn't need them.
+      // Don't write the folder's name as plain text here: phones with an older
+      // version look for it in this page, to see if the new files are ready.
       ;(function () {
         var hasFailed = false
         addEventListener(
           'error',
           function (event) {
             var file = event.target
-            if (hasFailed || !file || !(file.tagName === 'SCRIPT' || file.rel === 'stylesheet')) return
+            var isStyle = file.rel === 'stylesheet'
+            var address = (isStyle ? file.href : file.tagName === 'SCRIPT' && file.src) || ''
+            var isOurs = address.indexOf(location.origin) === 0 && /^\/assets\//.test(address.slice(location.origin.length))
+            if (hasFailed || !isOurs) return
             hasFailed = true
             try {
               var tries = Number(sessionStorage.getItem('quackpot.tries') || 0)
               if (tries >= 8) return
               sessionStorage.setItem('quackpot.tries', String(tries + 1))
-              setTimeout(function () { location.reload() }, 2000 + 2000 * tries)
+              setTimeout(function () {
+                var isEmpty = !document.getElementById('root').firstChild
+                if (isEmpty || isStyle) location.reload() // never a game that runs
+              }, 2000 + 2000 * tries)
             } catch (error) {
               // Can't remember how often, so don't start.
             }

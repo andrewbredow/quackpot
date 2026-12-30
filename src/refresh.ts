@@ -81,7 +81,7 @@ function reload(): void {
 async function isNewVersionReady(): Promise<boolean> {
   try {
     const page = await (await fetch('/', { cache: 'no-store' })).text()
-    const files = page.match(/\/assets\/[^"]+/g) ?? []
+    const files = [...page.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(([, file]) => file)
     if (files.length > 0 && files.every((file) => document.querySelector(`[src="${file}"], [href="${file}"]`))) return false // still the old one
     const types = await Promise.all(files.map(async (file) => (await fetch(file, { cache: 'no-store' })).headers.get('Content-Type') ?? ''))
     return types.every((type) => /javascript|css/.test(type)) // a missing file gives the page itself

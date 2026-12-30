@@ -17,7 +17,10 @@ export function HomeScreen({ hasRatings, message, onStart, onJoin }: Props) {
   useEffect(() => {
     // If this fails the list just stays as it was; joining by code still works.
     const refresh = () => {
-      if (document.visibilityState === 'visible') getOpenRooms().then(setOpenRooms, () => {})
+      if (document.visibilityState !== 'visible') return
+      // The same list again is no reason to draw anything.
+      const show = (rooms: OpenRoom[]) => setOpenRooms((shown) => (JSON.stringify(rooms) === JSON.stringify(shown) ? shown : rooms))
+      getOpenRooms().then(show, () => {})
     }
     refresh()
     const timer = setInterval(refresh, REFRESH_MS)
