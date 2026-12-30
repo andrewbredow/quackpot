@@ -9,7 +9,7 @@ import type { WordResult, WordRound } from './words.ts'
 
 const SHARED_WITH_TRIVIA: AnyAwardId[] = ['topDuck', 'deadDuck', 'silverDuck', 'insideJob', 'friendOfTheHost', 'participationDuck']
 /** The ones people talk about afterwards. */
-const FAVORITES: AnyAwardId[] = ['pottyMouth', 'dirtyMind']
+const FAVORITES: AnyAwardId[] = ['duckingProfane', 'pottyMouth', 'dirtyMind']
 const FEWEST_MATCHES = 3
 const FEWEST_VOTES_CAST = 3
 const LONG_ANSWER = 18 // characters
@@ -52,10 +52,13 @@ export function giveWordAwards(
 
     const { potty, swears, dirty } = wordHumor.awardWords
     const said = (list: string[]) => mine.filter((row) => hasWordFrom(row.text, list)).map((row) => row.text)
-    const quoted = said(potty)
-    const unquoted = said(swears).length
-    claim('pottyMouth', quoted.length + unquoted, 1, unquoted > 0 ? 'Wrote something we won’t repeat' : `Wrote “${quoted[0]}”${andMore(quoted)}`)
-    const suspicious = said(dirty)
+    const profane = said(swears)
+    claim('duckingProfane', profane.length, 1, profane.length === 1 ? 'Wrote something we won’t repeat' : `Wrote ${profane.length} things we won’t repeat`)
+    // The others quote the answer, so not one that also has a swear in it.
+    const quotable = (list: string[]) => said(list).filter((text) => !profane.includes(text))
+    const toilet = quotable(potty)
+    claim('pottyMouth', toilet.length, 1, `Wrote “${toilet[0]}”${andMore(toilet)}`)
+    const suspicious = quotable(dirty)
     claim('dirtyMind', suspicious.length, 1, `Wrote “${suspicious[0]}”${andMore(suspicious)}`)
 
     const matches = countOf((row) => row.reason === 'same')
@@ -92,7 +95,7 @@ export function giveWordAwards(
     const cast = everyRow.filter((row) => row.votes.includes(id)).length
     claim('grumpyGoose', cast, FEWEST_VOTES_CAST, `Thumbs down for ${count(cast, 'answer')}`)
 
-    const longest = mine.filter((row) => row.points > 0).map((row) => row.text).sort((a, b) => b.length - a.length)[0] ?? ''
+    const longest = mine.filter((row) => row.points > 0 && !profane.includes(row.text)).map((row) => row.text).sort((a, b) => b.length - a.length)[0] ?? ''
     claim('longBill', longest.length, LONG_ANSWER, `“${longest}”`)
 
     const helped = countOf((row) => row.gotHostHelp)

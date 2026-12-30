@@ -5,7 +5,7 @@ import data from '../data/word-humor.json' with { type: 'json' }
 import { LONGEST_LINE, LONGEST_NAME, type HeckleLine } from './humor.ts'
 
 export const WORD_AWARD_IDS = [
-  'pottyMouth', 'dirtyMind',
+  'duckingProfane', 'pottyMouth', 'dirtyMind',
   'birdsOfAFeather', 'fowlPlay', 'offADucksBack', 'tongueTwister', 'emptyNest',
   'alphabetSoup', 'rareBird', 'earlyBird', 'grumpyGoose', 'longBill',
 ] as const

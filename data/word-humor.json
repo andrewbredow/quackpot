@@ -78,13 +78,14 @@
     ]
   },
   "awardWords": {
-    "readMe": "Words that win Potty Mouth and Dirty Mind. Plurals count by themselves. Swears count for Potty Mouth too, but the award doesn't repeat them.",
-    "potty": ["poop", "poo", "pee", "potty", "toilet", "fart", "farting", "gas", "burp", "belch", "butt", "bum", "bottom", "booger", "snot", "diaper", "plunger", "underwear", "undies", "underpants", "manure", "dung", "vomit", "puke", "barf", "toot", "turd", "tushy", "outhouse", "bidet", "laxative", "prune", "crap", "damn", "heck"],
-    "swears": ["shit", "bullshit", "shitty", "fuck", "fucking", "fucker", "ass", "asshole", "bitch", "bastard", "hell", "piss", "dick", "dickhead"],
+    "readMe": "Words that win Ducking Profane (swears), Potty Mouth and Dirty Mind. Plurals count by themselves. Ducking Profane never repeats the word.",
+    "potty": ["poop", "poo", "pee", "potty", "toilet", "fart", "farting", "gas", "burp", "belch", "butt", "bum", "bottom", "booger", "snot", "diaper", "plunger", "underwear", "undies", "underpants", "manure", "dung", "vomit", "puke", "barf", "toot", "turd", "tushy", "outhouse", "bidet", "laxative", "prune"],
+    "swears": ["crap", "damn", "damned", "goddamn", "dammit", "heck", "motherfucker", "shit", "bullshit", "shitty", "fuck", "fucking", "fucker", "ass", "asshole", "bitch", "bastard", "hell", "piss", "dick", "dickhead"],
     "dirty": ["nut", "ball", "melon", "sausage", "wiener", "weenie", "hotdog", "banana", "bun", "peach", "eggplant", "cucumber", "pickle", "meatball", "jugs", "knockers", "naked", "nude", "bikini", "lingerie", "bra", "thong", "panties", "corset", "speedo", "kiss", "kissing", "lips", "massage", "handcuffs", "hose", "pole", "rod", "wood", "beaver", "rooster", "booty", "strip", "stripper", "honeymoon", "bedroom", "mattress", "moist", "spanking", "lubricant", "nipple", "breast", "thigh", "rump", "sexy", "sex", "hooters", "hussy", "pecker", "screw", "tickle", "snuggle", "skinny dipping", "cream pie"]
   },
   "awards": [
-    { "id": "pottyMouth", "emoji": "🧼", "name": "Potty Mouth", "tagline": "We were eating.", "rule": "Most answers with a word from the potty or swears list" },
+    { "id": "duckingProfane", "emoji": "🤬", "name": "Ducking Profane", "tagline": "Autocorrect did its best.", "rule": "Most answers with a word from the swears list" },
+    { "id": "pottyMouth", "emoji": "🧼", "name": "Potty Mouth", "tagline": "We were eating.", "rule": "Most answers with a word from the potty list" },
     { "id": "dirtyMind", "emoji": "🫣", "name": "Dirty Mind", "tagline": "Perfectly innocent word. We saw your face.", "rule": "Most answers with a word from the dirty list" },
     { "id": "birdsOfAFeather", "emoji": "🪶", "name": "Bird of a Feather", "tagline": "Great minds. Shame about the points.", "rule": "Most answers someone else had too, at least 3" },
     { "id": "fowlPlay", "emoji": "🚨", "name": "Fowl Play", "tagline": "It made sense in your head.", "rule": "Most answers voted out, at least 2" },

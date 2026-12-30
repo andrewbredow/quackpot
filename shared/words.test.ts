@@ -374,9 +374,10 @@ describe('awards', () => {
     const award = awardsAfter([[ann, best], [bob, ['Poop']]]).find(({ id }) => id === 'pottyMouth')
     expect(award).toMatchObject({ playerIds: [bob.id], detail: 'Wrote “Poop” and 1 more like it' })
   })
-  test('but never swears', () => {
-    const award = awardsAfter([[ann, best], [bob, ['Piss']]]).find(({ id }) => id === 'pottyMouth')
-    expect(award!.detail).not.toContain('iss”')
+  test('swears have an award of their own, and are never repeated', () => {
+    const awards = awardsAfter([[ann, best], [bob, ['Pissed-off poop, damn it all', 'Plain damn poop']]])
+    expect(awards.find(({ id }) => id === 'duckingProfane')).toMatchObject({ playerIds: [bob.id], detail: 'Wrote 4 things we won’t repeat' })
+    expect(awards.some(({ detail }) => /damn/i.test(detail))).toBe(false)
   })
   test('dirty mind', () => {
     expect(awardsAfter([[ann, best], [bob, ['Pickles']]]).find(({ id }) => id === 'dirtyMind')?.playerIds).toEqual([bob.id])

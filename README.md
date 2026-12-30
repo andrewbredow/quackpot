@@ -65,7 +65,7 @@ The letters are A to T without Q, and W. A room doesn't get the same letter or c
 | File | What's in it |
 | --- | --- |
 | `data/word-categories.json` | The categories, all our own, in groups. Every list is a mix of the groups |
-| `data/word-humor.json` | The jokes, the awards, and the words that win Potty Mouth and Dirty Mind |
+| `data/word-humor.json` | The jokes, the awards, and the words that win Ducking Profane, Potty Mouth and Dirty Mind |
 | `shared/words.ts` | The rules |
 | `shared/wordMatching.ts` | The letter, stacking points, and which answers are the same |
 | `shared/wordAwards.ts` | Who wins which award |
