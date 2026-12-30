@@ -709,7 +709,7 @@ async function wordGame(all: Player[]) {
     await ann.see('Used')
     await ann.see('×2')
     await fill(bob, [`${letter}umbles`, `${letter}ocks`, `${other}ebra`])
-    await bob.see(`Not ${letter}`)
+    await bob.see(new RegExp(`^(Not ${letter}|Last name\\?)$`)) // the second if the category is about people
     if (round === 1) {
       await look('words-writing', all)
       // Enter goes to the next field.
@@ -847,6 +847,7 @@ async function worstCases(browser: Browser, name: string, viewport: Size, withQu
       await look(`keyboard-words-${place}`, [player])
     }
     await page.setViewportSize(viewport)
+    await page.waitForTimeout(250) // the host's notice comes back with it
   }
   if (!withQuestions) return context.close()
 
@@ -1123,6 +1124,8 @@ async function playWords() {
     for (const { name, page } of others) await page.screenshot({ path: `${screens}/failed-words-${name}.png` }).catch(() => {})
     throw error
   }
+  // Everyone out, or the next game finds two rooms of Ann's.
+  await Promise.all(others.map(({ page }) => page.context().close()))
 }
 try {
   await playWords()
