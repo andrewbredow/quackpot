@@ -10,6 +10,8 @@ import type { GameScreenProps } from './RoomScreen.tsx'
 /** Your duck lays the letter of the round, and it hatches. Then the time starts by itself. */
 export function LetterScreen({ room, you, endsAt }: GameScreenProps) {
   const { letter, line } = room.words!
+  // The same on every phone, and another one for most letters.
+  const waiting = texts.laying[letter.charCodeAt(0) % texts.laying.length]
   // How long until it's there, also for someone who comes in halfway.
   const timeToGo = () => (endsAt === null ? 0 : endsAt - (LETTER_MS - LETTER_SHOWS_MS) - performance.now())
   const [isLaid, setIsLaid] = useState(() => timeToGo() <= 0)
@@ -40,7 +42,7 @@ export function LetterScreen({ room, you, endsAt }: GameScreenProps) {
             <Heckle line={line} />
           </>
         ) : (
-          <p className="heckle">{texts.laying}</p>
+          <p className="heckle">{waiting}</p>
         )}
       </div>
     </div>

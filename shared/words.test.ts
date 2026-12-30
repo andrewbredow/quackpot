@@ -110,7 +110,7 @@ describe('a round', () => {
   test('goes from the letter to writing, and tells the categories only then', () => {
     act(ann, { type: 'start' })
     expect(room.phase).toBe('letter')
-    expect(view(bob).words!.line!.text).toMatch(/^Congratulations, it's an? [A-W]!$/)
+    expect(view(bob).words!.line!.text).not.toContain('{')
     expect(view(bob).words!.categories).toEqual([])
     passTime()
     expect(view(bob).words!.categories).toHaveLength(6)
@@ -334,6 +334,23 @@ describe('scores', () => {
     startWriting()
     passTime()
     expect(() => act(bob, { type: 'next' })).toThrow('Only the host')
+  })
+
+  test('every round has another joke about the letter, also in the next games', () => {
+    act(ann, { type: 'settings', settings: { words: { rounds: 4 } } })
+    const { length } = wordHumor.letter.lines
+    for (let game = 0; game < 8; game++) {
+      act(ann, { type: 'start' })
+      for (let round = 1; round <= 4; round++) {
+        const used = room.words.usedBirths
+        expect(new Set(used).size).toBe(used.length)
+        if (game * 4 + round === length) expect(used).toHaveLength(length)
+        passTime()
+        passTime()
+        finishReview()
+        act(ann, { type: 'next' })
+      }
+    }
   })
 
   test('a room plays every letter before one comes back', () => {

@@ -1,21 +1,37 @@
 {
   "readMe": [
     "The jokes of Quackronym. The ones it shares with trivia, like Top Duck and the lobby, are in humor.json.",
-    "Change any line and run: npm run words. {letter} is the letter of the round, and only works under letter. \"a {letter}\" turns into \"an\" by itself. The first one always opens a game.",
+    "Change any line and run: npm run words. {letter} is the letter of the round, and only works under letter. \"a {letter}\" turns into \"an\" by itself. The laying lines show before it's out. All of them are about hatching, births and babies, and none comes back in a room until the rest have been.",
     "The letter lines always show; with heckles off it's the plain one. So do nobodyHadOne, votedOut and overruled, unless heckles are off.",
     "House rule: mock the play, never the person. Kids, grandparents and coworkers all play."
   ],
   "letter": {
-    "laying": "The duck is working on it...",
+    "laying": [
+      "The duck is working on it...",
+      "Breathe, duck, breathe...",
+      "Someone boil water. No, not for soup.",
+      "Push! Not you. The duck.",
+      "The duck would like you all to look away.",
+      "Any minute now. The duck said that an hour ago."
+    ],
     "plain": "Your letter is {letter}.",
-    "first": { "emoji": "🐣", "text": "Congratulations, it's a {letter}!" },
     "lines": [
-      { "emoji": "🥚", "text": "Fresh out of the duck: {letter}." },
-      { "emoji": "😤", "text": "That took some effort. It's {letter}." },
-      { "emoji": "🪺", "text": "It's {letter}. The duck wants it back after." },
+      { "emoji": "🐣", "text": "Congratulations, it's a {letter}!" },
       { "emoji": "🍼", "text": "It's a healthy {letter}. The duck is resting." },
-      { "emoji": "🧾", "text": "It's {letter}. No returns, no exchanges." },
-      { "emoji": "🎩", "text": "{letter}. The duck considered worse ones." }
+      { "emoji": "👶", "text": "A bouncing baby {letter}. It has your bill." },
+      { "emoji": "🎉", "text": "It's a {letter}! Someone tell the grandducks." },
+      { "emoji": "😤", "text": "Twelve hours of labor, and it's a {letter}." },
+      { "emoji": "🪺", "text": "Everyone, meet {letter}. Mind the wet feathers." },
+      { "emoji": "🧶", "text": "We knitted a Q. It's a {letter}." },
+      { "emoji": "🩺", "text": "The doctor says it's a {letter}. The duck wants a recount." },
+      { "emoji": "🧾", "text": "It's a {letter}. No returns. We asked." },
+      { "emoji": "💤", "text": "It's a {letter}. Nobody is sleeping tonight." },
+      { "emoji": "👣", "text": "It's a {letter}! It has its mother's feet." },
+      { "emoji": "🐥", "text": "One crack, one push, one {letter}." },
+      { "emoji": "📛", "text": "They named it {letter}. It was a long night." },
+      { "emoji": "🛁", "text": "It's a {letter}. Somebody please wipe it off." },
+      { "emoji": "📸", "text": "Baby's first photo. {letter} blinked." },
+      { "emoji": "🥚", "text": "Fresh out of the duck: {letter}." }
     ]
   },
   "review": {

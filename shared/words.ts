@@ -51,12 +51,13 @@ export type WordsState = {
   lookingBack: Record<string, number> // players who went to an earlier one by themselves
   usedLetters: string[] // also in earlier games in this room
   usedCategories: string[]
+  usedBirths: string[] // jokes about the letter, also in earlier games
   line: HeckleLine | null // for everyone, about the letter or the category
   lineAbout: string | null // the row it's about, if it's about one
   personal: Record<string, HeckleLine> // about the round's scores
 }
 
-export const noWords = (): WordsState => ({ rounds: [], reviewing: 0, lookingBack: {}, usedLetters: [], usedCategories: [], line: null, lineAbout: null, personal: {} })
+export const noWords = (): WordsState => ({ rounds: [], reviewing: 0, lookingBack: {}, usedLetters: [], usedCategories: [], usedBirths: [], line: null, lineAbout: null, personal: {} })
 
 export const currentRound = (room: Room): WordRound => room.words.rounds[room.words.rounds.length - 1]
 export const rowKey = (category: number, rowId: string) => `${category} ${rowId}`
@@ -84,11 +85,23 @@ function startLetter(room: Room, tools: Tools): void {
     number: words.rounds.length + 1, letter, categories, endsAt: 0, sheets: {}, rows: [], thumbs: {}, rulings: {}, results: [], points: null, away: [],
   })
   words.reviewing = 0
-  const { first, plain, lines } = wordHumor.letter
-  const line = !room.settings.heckles ? { emoji: '🥚', text: plain } : words.rounds.length === 1 ? first : pickLine(room.heckles, lines, tools.random)
+  const line = room.settings.heckles ? pickBirth(words, tools) : { emoji: '🥚', text: wordHumor.letter.plain }
   setLine(room, { ...line, text: fillInLetter(line.text, letter) })
   room.phase = 'letter'
   room.deadline = tools.now() + config.LETTER_MS
+}
+
+/** A different one every round, also in the next games, until the room has had them all. */
+function pickBirth(words: WordsState, tools: Tools): HeckleLine {
+  const { lines } = wordHumor.letter
+  let fresh = lines.filter(({ text }) => !words.usedBirths.includes(text))
+  if (fresh.length === 0) {
+    words.usedBirths = words.usedBirths.slice(-Math.floor(lines.length / 2)) // not the last few again
+    fresh = lines.filter(({ text }) => !words.usedBirths.includes(text))
+  }
+  const line = pickRandom(fresh, tools.random)
+  words.usedBirths.push(line.text)
+  return line
 }
 
 /** "It's a {letter}" becomes "It's a D" or "It's an F", the way you say them. */

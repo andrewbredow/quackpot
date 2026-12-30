@@ -21,7 +21,7 @@ const WORD_LISTS = ['potty', 'swears', 'dirty'] as const
 
 export type WordHumor = {
   awardWords: Record<(typeof WORD_LISTS)[number], string[]>
-  letter: { laying: string; plain: string; first: HeckleLine; lines: HeckleLine[] }
+  letter: { laying: string[]; plain: string; lines: HeckleLine[] }
   review: Record<ReviewSituation, HeckleLine[]>
   scores: Record<ScoreSituation, HeckleLine[]>
   awards: { id: WordAwardId; emoji: string; name: string; tagline: string; rule: string }[]
@@ -48,9 +48,9 @@ export function findWordHumorMistakes(file: unknown): string[] {
     })
   }
 
-  checkText('letter, laying', letter?.laying, LONGEST_LINE)
+  if (!Array.isArray(letter?.laying) || letter.laying.length === 0) mistakes.push('letter, laying: needs a list with at least one line')
+  else letter.laying.forEach((text: unknown, index: number) => checkText(`letter, laying, number ${index + 1}`, text, LONGEST_LINE))
   checkText('letter, plain', letter?.plain, LONGEST_LINE, true)
-  checkLines('letter, first', [letter?.first], true)
   checkLines('letter, lines', letter?.lines, true)
   for (const situation of REVIEW_SITUATIONS) checkLines(`review, ${situation}`, review?.[situation])
   for (const situation of SCORE_SITUATIONS) checkLines(`scores, ${situation}`, scores?.[situation])
