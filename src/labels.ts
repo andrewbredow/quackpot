@@ -1,6 +1,6 @@
 // Wording that several screens share.
 
-import { FAMILY, MIXED } from '../shared/config.ts'
+import { FAMILY, MINI_GAME, MIXED } from '../shared/config.ts'
 import type { GameId } from '../shared/games.ts'
 import type { Difficulty, PlayerView, Settings } from '../shared/types.ts'
 
@@ -35,11 +35,11 @@ export function listNames(players: PlayerView[], youId: string, you = 'You'): st
 
 export function describeSettings(game: GameId, settings: Settings): string[] {
   if (game === 'words') {
-    const { rounds, categories, seconds, doublePoints } = settings.words
+    const { rounds, categories, seconds, stackingPoints } = settings.words
     return [
       rounds === 1 ? '1 round' : `${rounds} rounds, each with a new letter`,
-      `${categories} categories in ${describeSeconds(seconds)}`,
-      ...(doublePoints ? ['Double points for two words with the letter'] : []),
+      `${categories === MINI_GAME ? 'Mini game: ' : ''}${categories} categories in ${describeSeconds(seconds)}`,
+      ...(stackingPoints ? ['Stacking points: one for every word with the letter'] : []),
     ]
   }
   return [

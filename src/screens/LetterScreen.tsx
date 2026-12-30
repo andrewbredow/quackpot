@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { letter as texts } from '../../data/word-humor.json'
 import { LETTER_MS, LETTER_SHOWS_MS } from '../../shared/config.ts'
 import { Avatar } from '../components/Avatar.tsx'
-import { Egg } from '../components/Egg.tsx'
+import { Egg, HatchedEgg } from '../components/Egg.tsx'
 import { Heckle } from '../components/Heckle.tsx'
 import { countingQuack, quack } from '../sound.ts'
 import type { GameScreenProps } from './RoomScreen.tsx'
 
-/** Your duck lays the letter of the round. Then the time starts by itself. */
+/** Your duck lays the letter of the round, and it hatches. Then the time starts by itself. */
 export function LetterScreen({ room, you, endsAt }: GameScreenProps) {
   const { letter, line } = room.words!
   // How long until it's there, also for someone who comes in halfway.
@@ -31,7 +31,7 @@ export function LetterScreen({ room, you, endsAt }: GameScreenProps) {
         <span className="laying-duck">
           <Avatar player={you} size={130} />
         </span>
-        <Egg key={String(isLaid)} letter={isLaid ? letter : undefined} />
+        {isLaid ? <HatchedEgg letter={letter} /> : <Egg />}
       </div>
       <div className="letter-line" role="status">
         {isLaid ? (

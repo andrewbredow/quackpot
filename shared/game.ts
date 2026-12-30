@@ -76,7 +76,7 @@ export function upgradeRoom(saved: Room, tools: Tools): Room {
     // The countdown of the final used to come before the vote.
     phase: saved.phase === 'countdown' && saved.final === null && saved.history.length > 0 ? 'finalIntro' : saved.phase,
     hostTokens: saved.hostTokens ?? (hostToken ? [hostToken] : []),
-    settings: rename({ ...fresh.settings, ...settings }),
+    settings: rename({ ...fresh.settings, ...settings, words: { ...fresh.settings.words, ...settings.words } }),
     heckles: { ...fresh.heckles, ...saved.heckles },
     round: saved.round && { ...saved.round, peeks: saved.round.peeks ?? {}, crumbs: saved.round.crumbs ?? {}, question: rename(saved.round.question) },
     final: saved.final && rename(saved.final),

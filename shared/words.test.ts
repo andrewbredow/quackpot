@@ -5,8 +5,8 @@ import type { Action, Player, Room, RoomView } from './types.ts'
 import { viewFor } from './view.ts'
 import { categoryGroups, findCategoryMistakes, pickCategories } from './wordCategories.ts'
 import { findWordHumorMistakes, wordHumor } from './wordHumor.ts'
-import { hasWordFrom, isBlank, isDouble, isSameAnswer, startsWithLetter } from './wordMatching.ts'
-import { currentRound, situationOf } from './words.ts'
+import { countStack, hasWordFrom, isBlank, isSameAnswer, startsWithLetter } from './wordMatching.ts'
+import { currentRound, fillInLetter, situationOf } from './words.ts'
 
 let time: number
 let tools: Tools
@@ -62,10 +62,15 @@ describe('matching', () => {
     expect(startsWithLetter('Dolly Parton', 'P', true)).toBe(true)
     expect(startsWithLetter('Dolly Parton', 'P', false)).toBe(false)
   })
-  test('double points', () => {
-    expect(isDouble('Peter Pan', 'P', false)).toBe(true)
-    expect(isDouble('Pan the Man', 'P', false)).toBe(false)
-    expect(isDouble('Tim the Cat', 'T', false)).toBe(false)
+  test('stacking points, for any number of words', () => {
+    const count = (answer: string, letter = 'P', isPerson = false) => countStack(answer, letter, isPerson)
+    expect([count('Pan the Man'), count('Peter Pan'), count('Peter Piper’s pickles'), count('Purple polka-dot pig pajamas')]).toEqual([1, 2, 3, 4])
+    expect(count('Tim the Cat', 'T')).toBe(1)
+    expect(count('Big Peter Pan')).toBe(0)
+    expect(count('Dolly Parton', 'P', true)).toBe(1)
+  })
+  test('an F and a D', () => {
+    expect([fillInLetter('It’s a {letter}!', 'D'), fillInLetter('It’s a {letter}!', 'F'), fillInLetter('Get {letter}.', 'A')]).toEqual(['It’s a D!', 'It’s an F!', 'Get A.'])
   })
   test('the same answer', () => {
     for (const [a, b] of [['Pancake', 'the pancakes'], ['pankake', 'Pancake'], ['Hot dog', 'hotdog'], ['Café', 'cafe']]) expect(isSameAnswer(a, b)).toBe(true)
@@ -104,6 +109,7 @@ describe('a round', () => {
   test('goes from the letter to writing, and tells the categories only then', () => {
     act(ann, { type: 'start' })
     expect(room.phase).toBe('letter')
+    expect(view(bob).words!.line!.text).toMatch(/^Congratulations, it's an? [A-W]!$/)
     expect(view(bob).words!.categories).toEqual([])
     passTime()
     expect(view(bob).words!.categories).toHaveLength(6)
@@ -168,8 +174,15 @@ describe('answers', () => {
     expect(review().rows.map(({ text, points, reason }) => [text, points, reason])).toEqual([['Pie', 1, null], ['Pancakes', 1, null], ['Pancake', 0, 'repeat']])
   })
 
-  test('double points can be off', () => {
-    act(ann, { type: 'settings', settings: { words: { doublePoints: false } } })
+  test('three words are three points', () => {
+    startWriting()
+    write(ann, 'Peter Piper’s pickles')
+    passTime()
+    expect(review().rows[0].points).toBe(3)
+  })
+
+  test('stacking points can be off', () => {
+    act(ann, { type: 'settings', settings: { words: { stackingPoints: false } } })
     startWriting()
     write(ann, 'Peter Pan')
     passTime()
@@ -230,7 +243,7 @@ describe('answers', () => {
   })
 
   test('what there is to say about them', () => {
-    const row = (count: number, problem: 'same' | 'letter' | null = null) => ({ id: 'x', text: 'x', playerIds: Array(count).fill('x'), problem, isDouble: false })
+    const row = (count: number, problem: 'same' | 'letter' | null = null) => ({ id: 'x', text: 'x', playerIds: Array(count).fill('x'), problem, stack: 1 })
     expect(situationOf([])).toBe('nobodyHadOne')
     expect(situationOf([row(1)])).toBe('onlyOne')
     expect(situationOf([row(1, 'letter')])).toBeNull()
@@ -270,6 +283,19 @@ describe('scores', () => {
     expect(view(ann).players.map((player) => player.score)).toEqual([3, 1, 0, 0])
     act(ann, { type: 'start' })
     expect(currentScore(room, ann.id)).toBe(0)
+  })
+
+  test('the host can end the game after any round', () => {
+    startWriting()
+    write(ann, 'Pie')
+    act(ann, { type: 'endGame' })
+    expect(room.phase).toBe('writing')
+    passTime()
+    finishReview()
+    expect(() => act(bob, { type: 'endGame' })).toThrow('Only the host')
+    act(ann, { type: 'endGame' })
+    expect(room.phase).toBe('awards')
+    expect(room.awards[0]).toMatchObject({ id: 'topDuck', playerIds: [ann.id] })
   })
 
   test('only the host goes on', () => {
@@ -348,7 +374,17 @@ describe('awards', () => {
 describe('settings and older rooms', () => {
   test('only known values', () => {
     act(ann, { type: 'settings', settings: { words: { rounds: 99, seconds: 7, categories: 12 } } })
-    expect(room.settings.words).toEqual({ rounds: 2, categories: 12, seconds: 180, doublePoints: true })
+    expect(room.settings.words).toEqual({ rounds: 2, categories: 12, seconds: 180, stackingPoints: true })
+  })
+  test('the time follows the number of categories, until the host picks one', () => {
+    const secondsAfter = (words: Partial<Room['settings']['words']>) => {
+      act(ann, { type: 'settings', settings: { words } })
+      return room.settings.words.seconds
+    }
+    expect([3, 6, 9, 12].map((categories) => secondsAfter({ categories }))).toEqual([45, 90, 150, 180])
+    expect(config.WORD_SECONDS_CHOICES).toEqual(expect.arrayContaining(Object.values(config.WORD_DEFAULT_SECONDS)))
+    expect(secondsAfter({ seconds: 240 })).toBe(240)
+    expect(secondsAfter({ categories: 12 })).toBe(240) // it already was 12
   })
   test('rooms don’t share them', () => {
     expect(createRoom('POND', tools).settings.words.rounds).toBe(3)

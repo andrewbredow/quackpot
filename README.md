@@ -53,9 +53,9 @@ Some details that are easy to change, mostly in `shared/config.ts`:
 
 ## The rules of Quackronym
 
-- Three rounds. In each, a duck lays a letter, and everyone has three minutes for the same twelve categories. The host can change all three numbers.
+- Three rounds. In each, a duck lays a letter, and everyone has three minutes for the same twelve categories. The host can change all three numbers; with three categories it's a mini game. The time follows the number of categories (45 seconds for 3, 1½ minutes for 6, 2½ for 9), until the host picks another. After each round the host can also end the game.
 - An answer has to start with the letter. "The" and "a" don't count, and of a person the last name is fine too.
-- One point for an answer nobody else has. The same answer is worth nothing to anyone, also with a typo in a long word. Two words with the letter, like Peter Pan, are worth two points; the host can turn that off.
+- One point for an answer nobody else has. The same answer is worth nothing to anyone, also with a typo in a long word. Points stack: every word with the letter is worth one, so Peter Pan gets two. The host can turn that off.
 - You can use an answer once per list.
 - Then everyone goes through the answers, one category at a time. Tap an answer to vote it out: that takes more than half of the other players who are there. Nobody sees who voted.
 - The host has the last word on every answer, and can go back to an earlier category of the round.
@@ -67,7 +67,7 @@ The letters are A to T without Q, and W. A room doesn't get the same letter or c
 | `data/word-categories.json` | The categories, all our own, in groups. Every list is a mix of the groups |
 | `data/word-humor.json` | The jokes, the awards, and the words that win Potty Mouth and Dirty Mind |
 | `shared/words.ts` | The rules |
-| `shared/wordMatching.ts` | The letter, double points, and which answers are the same |
+| `shared/wordMatching.ts` | The letter, stacking points, and which answers are the same |
 | `shared/wordAwards.ts` | Who wins which award |
 | `shared/games.ts` | The names of the games |
 

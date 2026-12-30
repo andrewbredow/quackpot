@@ -303,6 +303,7 @@ select {
 }
 .choice button {
   flex: 1 1 auto;
+  min-width: 56px;
   min-height: 56px;
   padding: 0 6px;
   border-radius: 12px;
@@ -1778,7 +1779,29 @@ button.mark {
   animation: pop 0.3s;
 }
 .laid .egg {
-  animation: pop 0.35s;
+  animation: none;
+}
+.hatchling {
+  animation: hatch 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes hatch {
+  from {
+    transform: translateY(52px) scaleY(0.7);
+  }
+}
+.shell-top {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fly-off 0.9s ease-out both;
+}
+@keyframes fly-off {
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(90px, -110px) rotate(150deg);
+  }
 }
 @keyframes strain {
   to {
@@ -1932,6 +1955,11 @@ button.mark {
 .review-buttons {
   display: flex;
   gap: 10px;
+  width: 100%;
+}
+.score-links {
+  display: flex;
+  justify-content: space-between;
   width: 100%;
 }
 .review-buttons .secondary {
@@ -2164,8 +2192,9 @@ button.mark {
     animation: none !important;
     transition: none !important;
   }
-  /* No diving: they are simply gone. */
+  /* No diving or flying: they are simply gone. */
   .diver.gone,
+  .shell-top,
   .splashes {
     visibility: hidden;
   }

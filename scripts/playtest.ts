@@ -694,10 +694,16 @@ async function wordGame(all: Player[]) {
   await ann.page.getByRole('group', { name: 'Rounds' }).getByRole('button', { name: '2' }).click()
   await bob.see('2 rounds, each with a new letter')
   await look('words-lobby', [ann, bob])
+  await ann.button('Mini: 3').click()
+  await bob.see('Mini game: 3 categories in 45 seconds')
+  await look('words-lobby-mini', [ann])
+  await ann.button('12').click()
+  await bob.see('12 categories in 3 minutes')
   await ann.button('Start the game').click()
 
   for (let round = 1; round <= 2; round++) {
     await Promise.all(all.map((player) => player.page.locator('.laid').waitFor()))
+    await ann.page.waitForTimeout(1000) // for the shell to fly off
     const letter = (await ann.page.locator('.laid .egg text').textContent())!.trim()
     if (round === 1) await look('words-letter', all.slice(0, 2))
     await Promise.all(all.map((player) => player.page.locator('.word-field input').first().waitFor()))
@@ -707,7 +713,7 @@ async function wordGame(all: Player[]) {
     const other = letter === 'Z' ? 'X' : 'Z'
     await fill(ann, [`${letter}umble`, `${letter}ig ${letter}ag`, `${letter}oop`, `${letter}umble`])
     await ann.see('Used')
-    await ann.see('×2')
+    await ann.see('+2')
     await fill(bob, [`${letter}umbles`, `${letter}ocks`, `${other}ebra`])
     await bob.see(new RegExp(`^(Not ${letter}|Last name\\?)$`)) // the second if the category is about people
     if (round === 1) {
@@ -762,17 +768,36 @@ async function wordGame(all: Player[]) {
     }
     await ann.button('See the scores').click()
     await Promise.all(all.map((player) => player.see('Scores')))
-    // Ann: two words with the letter count double, plus one, and the first and last don't count.
+    // Ann: two words with the letter are two points, plus one, and the first and last don't count.
     await ann.see('3 points')
     assert.equal(await scoreOf(bob, 'Ann'), 3 * round)
     assert.equal(await scoreOf(ann, 'Bob'), 1)
     if (round === 1) await look('words-scores', all)
+    if (round === 1) {
+      await ann.button('End game').click()
+      await look('words-end-game', [ann])
+      await ann.button('Play on').click()
+    }
     await ann.button(round === 1 ? 'Next round' : 'See the awards').click()
   }
   await Promise.all(all.map((player) => player.see('Final scores')))
   await look('words-awards', all)
+
+  // A mini game that the host ends after one round.
   await ann.button('Change the game options').click()
-  await ann.see('Game options')
+  await ann.button('Mini: 3').click()
+  await bob.see('Mini game: 3 categories in 45 seconds')
+  await ann.button('Start the game').click()
+  await Promise.all(all.map((player) => player.page.locator('.word-field input').first().waitFor()))
+  assert.equal(await ann.page.locator('.word-field input').count(), 3)
+  for (const player of all) {
+    await player.page.locator('.word-field input').first().fill('Quack')
+    await player.button(/^Done with/).click()
+  }
+  for (const next of ['Next category', 'Next category', 'See the scores']) await ann.button(next).click()
+  await ann.button('End game').click()
+  await ann.page.getByRole('dialog').getByRole('button', { name: 'End game' }).click()
+  await Promise.all(all.map((player) => player.see('Final scores')))
 }
 
 /** Shows pretend rooms at a few sizes, with the longest questions and 20 players. */

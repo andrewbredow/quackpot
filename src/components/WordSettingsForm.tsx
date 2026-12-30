@@ -1,4 +1,4 @@
-import { WORD_CATEGORIES_CHOICES, WORD_ROUNDS_CHOICES, WORD_SECONDS_CHOICES } from '../../shared/config.ts'
+import { MINI_GAME, WORD_CATEGORIES_CHOICES, WORD_ROUNDS_CHOICES, WORD_SECONDS_CHOICES } from '../../shared/config.ts'
 import type { Settings, SettingsChanges } from '../../shared/types.ts'
 import { describeSeconds } from '../labels.ts'
 import { Choice, Switch } from './Choice.tsx'
@@ -9,7 +9,7 @@ const asOptions = (numbers: number[]) => numbers.map((number) => ({ value: Strin
 
 /** The host's options for Quackronym. */
 export function WordSettingsForm({ settings, onChange }: Props) {
-  const { rounds, categories, seconds, doublePoints } = settings.words
+  const { rounds, categories, seconds, stackingPoints } = settings.words
   return (
     <section className="panel settings">
       <h2>Game options</h2>
@@ -18,7 +18,7 @@ export function WordSettingsForm({ settings, onChange }: Props) {
         label="Categories in each round"
         value={String(categories)}
         onChange={(categories) => onChange({ words: { categories: Number(categories) } })}
-        options={asOptions(WORD_CATEGORIES_CHOICES)}
+        options={WORD_CATEGORIES_CHOICES.map((number) => ({ value: String(number), label: number === MINI_GAME ? `Mini: ${number}` : String(number) }))}
       />
       <label className="field">
         <span className="field-label">Time to write</span>
@@ -31,10 +31,10 @@ export function WordSettingsForm({ settings, onChange }: Props) {
         </select>
       </label>
       <Switch
-        label="Double points"
-        hint="For two words with the letter, like Peter Pan"
-        isOn={doublePoints}
-        onChange={(doublePoints) => onChange({ words: { doublePoints } })}
+        label="Stacking points"
+        hint="A point for every word with the letter. Peter Pan gets 2"
+        isOn={stackingPoints}
+        onChange={(stackingPoints) => onChange({ words: { stackingPoints } })}
       />
       <Switch label="Heckles" hint="Sarcastic remarks about how it’s going" isOn={settings.heckles} onChange={(heckles) => onChange({ heckles })} />
       <Switch label="Open room" hint="Anyone can see it on the home screen" isOn={settings.isPublic} onChange={(isPublic) => onChange({ isPublic })} />
@@ -51,7 +51,7 @@ export function WordRules() {
         <li>Everyone gets the same letter and the same list. Write one answer for each category.</li>
         <li>Your answer has to start with the letter. For people, a last name works too.</li>
         <li>If someone else has the same answer, neither of you gets a point.</li>
-        <li>Doesn’t fit the category? The others can vote it out. The host has the last word.</li>
+        <li>Doesn’t fit the category? The others can vote it out.</li>
       </ul>
     </section>
   )

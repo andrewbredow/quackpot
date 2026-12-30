@@ -32,7 +32,7 @@ export type WordSettings = {
   rounds: number
   categories: number // in each round
   seconds: number // to fill them in
-  doublePoints: boolean // two points if two words have the letter
+  stackingPoints: boolean // a point for every word with the letter
 }
 
 /** The options of trivia, and those that every game has. */
@@ -296,6 +296,7 @@ export type Action =
   | { type: 'voteOut'; rowId: string; isOut: boolean }
   | { type: 'rule'; rowId: string; counts: boolean } // the host has the last word
   | { type: 'back' }
+  | { type: 'endGame' } // after a round: straight to the final scores
 
 export type JoinMessage = { type: 'join'; token: string; name: string; photo: string | null; duck?: number | null }
 /** Changing your look in the lobby. Photos are big, so only sent when it's a new one; null removes it. */

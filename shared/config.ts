@@ -46,10 +46,14 @@ export const EMPTY_ROOM_MS = 30 * 60_000
 /** The letters that enough words start with. */
 export const WORD_LETTERS = [...'ABCDEFGHIJKLMNOPRSTW']
 export const WORD_ROUNDS_CHOICES = [1, 2, 3, 4]
-export const WORD_CATEGORIES_CHOICES = [6, 9, 12]
-export const WORD_SECONDS_CHOICES = [60, 90, 120, 150, 180, 240, 300]
+/** With three it's a mini game. */
+export const WORD_CATEGORIES_CHOICES = [3, 6, 9, 12]
+export const MINI_GAME = 3
+/** How long a list of that many gets, until the host picks another time. */
+export const WORD_DEFAULT_SECONDS: Record<number, number> = { 3: 45, 6: 90, 9: 150, 12: 180 }
+export const WORD_SECONDS_CHOICES = [30, 45, 60, 90, 120, 150, 180, 240, 300]
 /** Long enough to see the egg, the letter and the joke. */
-export const LETTER_MS = 4500
+export const LETTER_MS = 5000
 /** The letter comes out this long after the start. */
 export const LETTER_SHOWS_MS = 1800
 export const MAX_WORD_LENGTH = 40
@@ -116,7 +120,7 @@ export const DEFAULT_SETTINGS: Settings = {
   winnerPicks: true,
   heckles: true, // a new room asks data/humor.json instead
   isPublic: true, // the access code already keeps strangers out
-  words: { rounds: 3, categories: 12, seconds: 180, doublePoints: true },
+  words: { rounds: 3, categories: 12, seconds: 180, stackingPoints: true },
 }
 
 /** What you can bet on the final. Less in a short game, or only the final would count. */

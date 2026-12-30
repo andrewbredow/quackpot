@@ -67,8 +67,9 @@ export function giveWordAwards(
     const survived = mine.filter((row) => row.points > 0).reduce((sum, row) => sum + row.votes.length, 0)
     claim('offADucksBack', survived, 2, `${count(survived, 'vote')} against answers that counted`)
 
-    const doubles = countOf((row) => row.points === 2)
-    claim('tongueTwister', doubles, 2, `Got double points ${doubles === 1 ? 'once' : doubles === 2 ? 'twice' : `${doubles} times`}`)
+    // Three words in one answer beat two answers with two.
+    const extra = mine.reduce((sum, row) => sum + Math.max(0, row.points - 1), 0)
+    claim('tongueTwister', extra, 2, `Stacked up ${count(extra, 'extra point')}`)
 
     const wrongLetters = countOf((row) => row.reason === 'letter')
     claim('alphabetSoup', wrongLetters, 2, `${count(wrongLetters, 'answer')} with the wrong letter`)

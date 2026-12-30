@@ -34,9 +34,9 @@ export function startsWithLetter(answer: string, letter: string, isPerson: boole
   return (isPerson ? words : words.slice(0, 1)).some((word) => word.startsWith(letter.toLowerCase()))
 }
 
-/** Two or more words with the letter, like "Peter Pan". */
-export function isDouble(answer: string, letter: string, isPerson: boolean): boolean {
-  return startsWithLetter(answer, letter, isPerson) && wordsOf(answer).filter((word) => word.startsWith(letter.toLowerCase())).length >= 2
+/** How many words have the letter, as long as the answer counts at all: 2 for "Peter Pan", 3 for "Peter Piper's pickles". */
+export function countStack(answer: string, letter: string, isPerson: boolean): number {
+  return startsWithLetter(answer, letter, isPerson) ? wordsOf(answer).filter((word) => word.startsWith(letter.toLowerCase())).length : 0
 }
 
 /** Typos in long words are the same answer. Short ones are too often another word: "bear" and "beer". */

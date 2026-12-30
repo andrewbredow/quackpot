@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { Heckle } from '../components/Heckle.tsx'
 import { ScoreList } from '../components/ScoreList.tsx'
 import type { GameScreenProps } from './RoomScreen.tsx'
@@ -6,6 +8,7 @@ import type { GameScreenProps } from './RoomScreen.tsx'
 export function WordScoresScreen({ room, isHost, isNewResult, send }: GameScreenProps & { isNewResult: boolean }) {
   const yours = room.results!.find((result) => result.playerId === room.youId)
   const host = room.players.find((player) => player.id === room.hostId)
+  const [isEnding, setIsEnding] = useState(false)
   const isLast = room.roundNumber >= room.settings.words.rounds
 
   return (
@@ -27,14 +30,32 @@ export function WordScoresScreen({ room, isHost, isNewResult, send }: GameScreen
             <button type="button" className="button" onClick={() => send({ type: 'next' })}>
               {isLast ? 'See the awards' : 'Next round'}
             </button>
-            <button type="button" className="link-button" onClick={() => send({ type: 'back' })}>
-              Back to the answers
-            </button>
+            <div className="score-links">
+              <button type="button" className="link-button" onClick={() => send({ type: 'back' })}>
+                Back to the answers
+              </button>
+              {!isLast && (
+                <button type="button" className="link-button" onClick={() => setIsEnding(true)}>
+                  End game
+                </button>
+              )}
+            </div>
           </>
         ) : (
           <p className="bottom-note">Waiting for {host?.name ?? 'the host'} to go on</p>
         )}
       </div>
+
+      {isEnding && (
+        <ConfirmDialog
+          title="End the game?"
+          text="You skip the rounds that are left and go to the awards and the final scores."
+          confirmLabel="End game"
+          cancelLabel="Play on"
+          onConfirm={() => send({ type: 'endGame' })}
+          onCancel={() => setIsEnding(false)}
+        />
+      )}
     </>
   )
 }

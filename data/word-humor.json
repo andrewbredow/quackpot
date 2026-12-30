@@ -1,18 +1,19 @@
 {
   "readMe": [
     "The jokes of Quackronym. The ones it shares with trivia, like Top Duck and the lobby, are in humor.json.",
-    "Change any line and run: npm run words. {letter} is the letter of the round, and only works under letter.",
+    "Change any line and run: npm run words. {letter} is the letter of the round, and only works under letter. \"a {letter}\" turns into \"an\" by itself. The first one always opens a game.",
     "The letter lines always show; with heckles off it's the plain one. So do nobodyHadOne, votedOut and overruled, unless heckles are off.",
     "House rule: mock the play, never the person. Kids, grandparents and coworkers all play."
   ],
   "letter": {
     "laying": "The duck is working on it...",
     "plain": "Your letter is {letter}.",
+    "first": { "emoji": "🐣", "text": "Congratulations, it's a {letter}!" },
     "lines": [
       { "emoji": "🥚", "text": "Fresh out of the duck: {letter}." },
       { "emoji": "😤", "text": "That took some effort. It's {letter}." },
       { "emoji": "🪺", "text": "It's {letter}. The duck wants it back after." },
-      { "emoji": "🐣", "text": "Congratulations. It's {letter}." },
+      { "emoji": "🍼", "text": "It's a healthy {letter}. The duck is resting." },
       { "emoji": "🧾", "text": "It's {letter}. No returns, no exchanges." },
       { "emoji": "🎩", "text": "{letter}. The duck considered worse ones." }
     ]
@@ -88,7 +89,7 @@
     { "id": "birdsOfAFeather", "emoji": "🪶", "name": "Bird of a Feather", "tagline": "Great minds. Shame about the points.", "rule": "Most answers someone else had too, at least 3" },
     { "id": "fowlPlay", "emoji": "🚨", "name": "Fowl Play", "tagline": "It made sense in your head.", "rule": "Most answers voted out, at least 2" },
     { "id": "offADucksBack", "emoji": "💧", "name": "Off a Duck's Back", "tagline": "They objected. You kept the points.", "rule": "Most votes against answers that counted anyway, at least 2" },
-    { "id": "tongueTwister", "emoji": "👅", "name": "Tongue Twister", "tagline": "Perfectly pretentious. Practically poetry.", "rule": "Most double points, at least 2" },
+    { "id": "tongueTwister", "emoji": "👅", "name": "Tongue Twister", "tagline": "Perfectly pretentious. Practically poetry.", "rule": "Most extra points from stacking, at least 2" },
     { "id": "emptyNest", "emoji": "🪹", "name": "Empty Nest", "tagline": "Clean lines. Lots of open space.", "rule": "Most blanks while connected, a quarter of the game or more" },
     { "id": "alphabetSoup", "emoji": "🍲", "name": "Alphabet Soup", "tagline": "There was one letter. You picked another.", "rule": "Most answers with the wrong letter, at least 2" },
     { "id": "rareBird", "emoji": "🦩", "name": "Rare Bird", "tagline": "Nobody else thought of it. Nobody else would.", "rule": "Most categories where only they scored, at least 2" },

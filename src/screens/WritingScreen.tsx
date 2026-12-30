@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { MAX_WORD_LENGTH } from '../../shared/config.ts'
 import type { WordCategory } from '../../shared/wordCategories.ts'
-import { isBlank, isDouble, isSameAnswer, startsWithLetter } from '../../shared/wordMatching.ts'
+import { countStack, isBlank, isSameAnswer, startsWithLetter } from '../../shared/wordMatching.ts'
 import { Countdown, useSecondsLeft } from '../components/Countdown.tsx'
 import { Egg } from '../components/Egg.tsx'
 import { WaitingFor } from '../components/WaitingFor.tsx'
@@ -111,7 +111,7 @@ export function WritingScreen({ room, endsAt, send }: GameScreenProps) {
                       spellCheck={false}
                       enterKeyHint={index === categories.length - 1 ? 'done' : 'next'}
                     />
-                    <Check answers={answers} index={index} letter={letter} categories={categories} hasDouble={room.settings.words.doublePoints} />
+                    <Check answers={answers} index={index} letter={letter} categories={categories} canStack={room.settings.words.stackingPoints} />
                   </div>
                 </li>
               ))}
@@ -128,10 +128,10 @@ export function WritingScreen({ room, endsAt, send }: GameScreenProps) {
   )
 }
 
-type CheckProps = { answers: string[]; index: number; letter: string; categories: WordCategory[]; hasDouble: boolean }
+type CheckProps = { answers: string[]; index: number; letter: string; categories: WordCategory[]; canStack: boolean }
 
-/** What the game can tell already: a wrong letter, a word you've used, or double points. */
-function Check({ answers, index, letter, categories, hasDouble }: CheckProps) {
+/** What the game can tell already: a wrong letter, a word you've used, or stacking points. */
+function Check({ answers, index, letter, categories, canStack }: CheckProps) {
   const answer = answers[index]
   if (isBlank(answer) || /^\s*(t|th|the|a|an)$/i.test(answer)) return null // it may become "The ..."
   const hasLetter = (place: number) => startsWithLetter(answers[place], letter, categories[place].isPerson)
@@ -142,6 +142,6 @@ function Check({ answers, index, letter, categories, hasDouble }: CheckProps) {
   }
   const isUsed = answers.some((other, place) => place < index && !isBlank(other) && hasLetter(place) && isSameAnswer(other, answer))
   if (isUsed) return <span className="word-check bad">Used</span>
-  if (hasDouble && isDouble(answer, letter, categories[index].isPerson)) return <span className="word-check good">×2</span>
-  return null
+  const stack = canStack ? countStack(answer, letter, categories[index].isPerson) : 0
+  return stack > 1 ? <span className="word-check good">+{stack}</span> : null
 }

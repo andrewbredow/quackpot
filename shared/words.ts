@@ -14,7 +14,7 @@ import type { Action, Room, WordSettings } from './types.ts'
 import { giveWordAwards } from './wordAwards.ts'
 import { pickCategories, type WordCategory } from './wordCategories.ts'
 import { wordHumor, type ReviewSituation, type ScoreSituation } from './wordHumor.ts'
-import { isBlank, isDouble, isSameAnswer, startsWithLetter } from './wordMatching.ts'
+import { countStack, isBlank, isSameAnswer, startsWithLetter } from './wordMatching.ts'
 
 /** Why an answer doesn't count. */
 export type Reason = 'letter' | 'repeat' | 'same' | 'votedOut'
@@ -25,7 +25,7 @@ export type WordRow = {
   text: string
   playerIds: string[]
   problem: Exclude<Reason, 'votedOut'> | null // what the game found by itself
-  isDouble: boolean // worth two points, if that option is on
+  stack: number // how many words have the letter: a point for each, if that option is on
 }
 
 /** What a row came to, once the host has gone on. */
@@ -83,11 +83,17 @@ function startLetter(room: Room, tools: Tools): void {
     number: words.rounds.length + 1, letter, categories, endsAt: 0, sheets: {}, rows: [], votes: {}, rulings: {}, results: [], points: null, away: [],
   })
   words.reviewing = 0
-  const line = pickLine(room.heckles, wordHumor.letter.lines, tools.random)
-  setLine(room, room.settings.heckles ? line : { emoji: '🥚', text: wordHumor.letter.plain })
-  words.line!.text = words.line!.text.replace('{letter}', letter)
+  const { first, plain, lines } = wordHumor.letter
+  const line = !room.settings.heckles ? { emoji: '🥚', text: plain } : words.rounds.length === 1 ? first : pickLine(room.heckles, lines, tools.random)
+  setLine(room, { ...line, text: fillInLetter(line.text, letter) })
   room.phase = 'letter'
   room.deadline = tools.now() + config.LETTER_MS
+}
+
+/** "It's a {letter}" becomes "It's a D" or "It's an F", the way you say them. */
+export function fillInLetter(text: string, letter: string): string {
+  const article = 'AEFHILMNORSX'.includes(letter) ? 'an' : 'a'
+  return text.replace(/\ba \{letter\}/, `${article} ${letter}`).replace('{letter}', letter)
 }
 
 function startWriting(room: Room, tools: Tools): void {
@@ -142,7 +148,7 @@ function collectRows(room: Room, round: WordRound, index: number): WordRow[] {
     const problem = !hasLetter ? 'letter' : isRepeat ? 'repeat' : null
     const twin = rows.find((row) => row.problem === problem && isSameAnswer(row.text, text))
     if (twin) twin.playerIds.push(id)
-    else rows.push({ id, text, playerIds: [id], problem, isDouble: isDouble(text, round.letter, isPerson) })
+    else rows.push({ id, text, playerIds: [id], problem, stack: countStack(text, round.letter, isPerson) })
   }
   for (const row of rows) if (!row.problem && row.playerIds.length > 1) row.problem = 'same'
   const place = (row: WordRow) => [null, 'same', 'repeat', 'letter'].indexOf(row.problem)
@@ -196,7 +202,8 @@ export function judgeRow(room: Room, category: number, row: WordRow): WordResult
   const reason = row.problem ?? (votes.length >= votesNeeded(room, row) ? 'votedOut' : null)
   const ruling = currentRound(room).rulings[rowKey(category, row.id)]
   const counts = ruling ?? reason === null
-  const points = !counts ? 0 : row.isDouble && room.settings.words.doublePoints ? 2 : 1
+  // One the host lets in may not have the letter at all, and still is a point.
+  const points = !counts ? 0 : room.settings.words.stackingPoints ? Math.max(1, row.stack) : 1
   return { ...row, votes, points, reason: counts ? null : (reason ?? 'votedOut'), gotHostHelp: counts && reason !== null }
 }
 
@@ -326,6 +333,10 @@ export function handleWordAction(room: Room, playerId: string, action: Action, n
       needHost()
       goOn(room, tools)
       return
+    case 'endGame':
+      needHost()
+      if (room.phase === 'scores') finishWordGame(room, tools)
+      return
     case 'back':
       needHost()
       goBack(room, tools)
@@ -334,9 +345,12 @@ export function handleWordAction(room: Room, playerId: string, action: Action, n
 }
 
 export function changeWordSettings(settings: WordSettings, changes: Partial<WordSettings>): void {
-  const { rounds, categories, seconds, doublePoints } = changes ?? {}
+  const { rounds, categories, seconds, stackingPoints } = changes ?? {}
   if (rounds && config.WORD_ROUNDS_CHOICES.includes(rounds)) settings.rounds = rounds
-  if (categories && config.WORD_CATEGORIES_CHOICES.includes(categories)) settings.categories = categories
+  if (categories && categories !== settings.categories && config.WORD_CATEGORIES_CHOICES.includes(categories)) {
+    settings.categories = categories
+    settings.seconds = config.WORD_DEFAULT_SECONDS[categories]
+  }
   if (seconds && config.WORD_SECONDS_CHOICES.includes(seconds)) settings.seconds = seconds
-  if (typeof doublePoints === 'boolean') settings.doublePoints = doublePoints
+  if (typeof stackingPoints === 'boolean') settings.stackingPoints = stackingPoints
 }
