@@ -60,7 +60,11 @@ export function WritingScreen({ room, endsAt, send }: GameScreenProps) {
     if (event.key !== 'Enter') return
     event.preventDefault()
     const next = listRef.current!.querySelectorAll('input')[index + 1]
-    if (next) next.focus()
+    if (next) {
+      // First to its place, so that Safari has no reason to slide the page, see visibleHeight.ts.
+      next.scrollIntoView({ block: 'center' })
+      next.focus({ preventScroll: true })
+    }
     else event.currentTarget.blur()
   }
 

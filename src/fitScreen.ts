@@ -30,3 +30,19 @@ export function fitScreen(measured: Measurements): Fit {
   if (!isIphoneApp || !isPortrait || !isBelievable) return { height, safeBottom: insetBottom }
   return { height, safeBottom: Math.max(0, insetBottom - shortfall) }
 }
+
+export type KeyboardSigns = {
+  isTyping: boolean // a field has the focus
+  visible: number // visualViewport
+  screen: number
+  isTouchScreen: boolean
+}
+
+const ALWAYS_SHORT = 500
+/** With the browser's own bars, a phone without a keyboard still shows over three quarters of its screen. */
+const SHARE_LEFT = 0.7
+
+/** Nothing says that there is a keyboard, except that a good part of the screen is gone. */
+export function hasKeyboard({ isTyping, visible, screen, isTouchScreen }: KeyboardSigns): boolean {
+  return isTyping && (visible < ALWAYS_SHORT || (isTouchScreen && visible < screen * SHARE_LEFT))
+}

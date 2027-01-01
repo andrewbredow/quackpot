@@ -140,6 +140,7 @@ ol {
 
 .screen {
   position: relative;
+  top: var(--visible-top, 0px); /* when Safari slides the page, see visibleHeight.ts */
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -1887,6 +1888,10 @@ button.mark {
 /* Enter goes to the next field, so the space is better spent on the list. */
 .keyboard-open .writing .bottom {
   display: none;
+}
+/* Room to bring the last field to the middle too, with the keyboard well below it. */
+.keyboard-open .word-list {
+  padding-bottom: 30vh;
 }
 .keyboard-open .letter-bar {
   padding: 6px 0 6px 16px;

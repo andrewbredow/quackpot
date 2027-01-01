@@ -5,17 +5,35 @@
 // phone's address bar stays put. CSS can do most of this (100dvh), except that
 // an iPhone's keyboard covers the page without telling CSS, and that an iPhone
 // changes its mind when opened from the home screen (see fitScreen.ts).
+//
+// Safari also slides the whole page up when a field gets the focus less than 50
+// points above the keyboard, without telling the page's layout. The top of the
+// screen is then gone, and below the list there is nothing. So fields go to the
+// middle of their list, where Safari leaves them alone, and if it slides the page
+// anyway, the screen moves along.
 
-import { fitScreen } from './fitScreen.ts'
+import { fitScreen, hasKeyboard } from './fitScreen.ts'
 import { isIphoneApp } from './homeScreen.ts'
 
-const KEYBOARD_HEIGHT_LIMIT = 500
 // An iPhone can correct its height a moment after opening, without an event.
 const MEASURE_AGAIN_MS = [50, 300, 1000, 2500]
+/** Safari's slide takes about this long. */
+const SLIDE_MS = 400
 
 export function trackVisibleHeight(): void {
   const viewport = window.visualViewport
   if (!viewport) return // old browser: 100dvh from the stylesheet will do
+
+  let slideTimer = 0
+  /** Keeps the screen on the part you can see, and then asks Safari to slide back. */
+  function followSlide() {
+    // Some iPhones go on reporting a slide when the keyboard has gone. There is no room for one then.
+    const room = Math.max(0, window.innerHeight - viewport!.height)
+    const top = viewport!.scale > 1.01 ? 0 : Math.min(room, Math.max(0, viewport!.offsetTop))
+    document.documentElement.style.setProperty('--visible-top', `${top}px`)
+    clearTimeout(slideTimer)
+    if (top > 0) slideTimer = window.setTimeout(() => window.scrollTo(0, 0), SLIDE_MS)
+  }
 
   function update() {
     if (viewport!.scale > 1.01) return // zoomed in with two fingers: leave it alone
@@ -36,11 +54,12 @@ export function trackVisibleHeight(): void {
 
     const field = document.activeElement
     const isTyping = field instanceof HTMLInputElement && field.type !== 'file'
-    const hasKeyboard = isTyping && viewport!.height < KEYBOARD_HEIGHT_LIMIT
-    root.classList.toggle('keyboard-open', hasKeyboard)
+    const isKeyboardOpen = hasKeyboard({ isTyping, visible: viewport!.height, screen: window.screen.height, isTouchScreen: matchMedia('(pointer: coarse)').matches })
+    root.classList.toggle('keyboard-open', isKeyboardOpen)
     // An iPhone also pushes the page up to show the field. It already fits.
     window.scrollTo(0, 0)
-    if (hasKeyboard) field.scrollIntoView({ block: 'nearest' })
+    followSlide()
+    if (isKeyboardOpen) field!.scrollIntoView({ block: 'center' })
   }
   function updateNowAndLater() {
     update()
@@ -48,6 +67,7 @@ export function trackVisibleHeight(): void {
   }
 
   viewport.addEventListener('resize', update)
+  viewport.addEventListener('scroll', followSlide)
   window.addEventListener('resize', update)
   window.addEventListener('orientationchange', updateNowAndLater)
   window.addEventListener('pageshow', updateNowAndLater)

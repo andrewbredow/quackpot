@@ -18,6 +18,7 @@ import { DIFFICULTIES, type Question, type RoomView, type ServerMessage } from '
 import { askedQuestions, original } from './data.ts'
 import { needsChoices } from '../shared/questions.ts'
 import { fullestScreens, fullestWordScreens, showQuestion, withHelpers } from './pretend-rooms.ts'
+import { addIphoneKeyboard, seenAboveKeyboard } from './iphone-keyboard.ts'
 import { getTestServer } from './test-server.ts'
 
 const root = new URL('..', import.meta.url).pathname
@@ -1037,6 +1038,62 @@ async function sitsStill(browser: Browser, name: string) {
   )
 }
 
+/** Writing a whole list on an iPhone without ever closing the keyboard: the timer, your field and the next category stay in view. */
+async function iphoneTyping(browser: Browser) {
+  const view = fullestWordScreens(5).find(({ name }) => name === 'words-writing-5')!.view
+  const phones = [['se', 375, 553, 260], ['iphone', 390, 664, 300], ['max', 440, 790, 250]] as const
+  for (const [phone, width, height, keyboard] of phones) {
+    for (const how of ['enter', 'arrows', 'slides'] as const) {
+      const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
+      const page = await context.newPage()
+      await addIphoneKeyboard(page, keyboard, how === 'slides')
+      await page.addInitScript(() => {
+        localStorage.setItem('quackpot.name', 'Me')
+        localStorage.setItem('quackpot.room', 'WXYZ')
+      })
+      await page.routeWebSocket(/\/socket$/, (socket) => {
+        socket.onMessage((message) => {
+          if (message === 'ping') socket.send('pong')
+          else if (String(message).includes('"join"')) socket.send(JSON.stringify({ type: 'room', room: view }))
+        })
+      })
+      await page.goto(`${server}/join/WXYZ`)
+      const fields = page.locator('.word-field input')
+      await fields.first().click()
+      for (let index = 0; index < 12; index++) {
+        await page.waitForTimeout(600)
+        const seen = await seenAboveKeyboard(page)
+        const hidden = await page.evaluate(
+          ({ top, height, index }) => {
+            const list = document.querySelector('.content')!.getBoundingClientRect()
+            const isSeen = (element: Element | undefined, from: number) => {
+              const box = element?.getBoundingClientRect()
+              return !box || (box.top >= Math.max(top, from) - 1 && box.bottom <= top + height + 1)
+            }
+            const labels = document.querySelectorAll('.word-list label')
+            const things = { timer: isSeen(document.querySelector('.letter-bar')!, 0), field: isSeen(document.activeElement!, list.top), category: isSeen(labels[index], list.top), 'next category': isSeen(labels[index + 1], list.top) }
+            return Object.entries(things).filter(([, isSeen]) => !isSeen).map(([name]) => name)
+          },
+          { ...seen, index },
+        )
+        for (const thing of hidden) {
+          if (phone === 'se' && thing === 'next category') continue // only its first line fits
+          problems.add(`typing on ${phone}, ${how}, category ${index + 1}: the ${thing} is out of view`)
+        }
+        if (index === 10) await page.screenshot({ path: `${screens}/00-typing-${phone}-${how}.png`, clip: { x: 0, y: seen.top, width, height: seen.height } })
+        // Enter, or the arrows above the keyboard, which the page doesn't hear about.
+        if (how === 'enter') await page.keyboard.press('Enter')
+        else if (index < 11) await fields.nth(index + 1).evaluate((field: HTMLInputElement) => field.focus())
+      }
+      await fields.last().evaluate((field: HTMLInputElement) => field.blur())
+      await page.waitForTimeout(600)
+      const end = await page.locator('.bottom .button').evaluate((button) => button.getBoundingClientRect().bottom)
+      if (end > height || end < height - 40) problems.add(`typing on ${phone}, ${how}: the button ends at ${end} of ${height} without the keyboard`)
+      await context.close()
+    }
+  }
+}
+
 /** Right after an update the game's own file may be missing. Then the page is empty, and loads again. */
 async function repairsItself(browser: Browser) {
   const page = await (await browser.newContext()).newPage()
@@ -1176,6 +1233,7 @@ async function playWords() {
 }
 try {
   await playWords()
+  await iphoneTyping(safari)
   if (onlyWords) {
     await worstCases(chrome, 'small', { width: 360, height: 560 }, false, true)
     await worstCases(safari, 'iphone', { width: 390, height: 664 }, false, true)
